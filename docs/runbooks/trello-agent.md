@@ -47,7 +47,7 @@ Trello MCP tersedia untuk semua paket Trello dan tidak memerlukan paket berbayar
 
 ## Mengaktifkan pemindahan kartu
 
-MCP hanya menyediakan kemampuan membaca dan menulis; agent tidak otomatis tahu kapan harus memindahkan kartu. Tempel isi [prompt Trello agent](../prompts/trello-agent.md) ke custom instructions/agent rules masing-masing. Alternatifnya, prompt tersebut dapat dijadikan usulan perubahan `AGENTS.md` lewat PR agar berlaku untuk semua agent di repo.
+MCP hanya menyediakan kemampuan membaca dan menulis; agent tidak otomatis tahu kapan harus memindahkan kartu. Tempel isi [prompt Trello agent](../prompts/trello-agent.md) ke custom instructions/agent rules masing-masing. Aturan yang sama sudah diringkas di `AGENTS.md` (dan salinannya, `CLAUDE.md`) agar berlaku untuk semua agent di repo.
 
 Agent juga perlu mengetahui status PR. Jika agent tidak memiliki akses ke GitHub, beri tahu agent saat PR dibuka atau di-merge; jangan biarkan agent menebak status `Done`.
 

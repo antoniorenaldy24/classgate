@@ -11,6 +11,13 @@ Berlaku untuk semua AI agent (Claude Code, Codex, Cursor, Copilot, dll.) yang di
 3. Pastikan semua tugas di kolom "Bergantung" sudah ada di `develop`, atau gunakan implementasi palsu (fake) dari `interfaces.py`.
 4. Buat cabang dari `develop`: `<lab>/<ID>-<slug>`, contoh `st/ST-05-sync-client`.
 
+## Trello
+
+- Bila MCP Trello tersedia, ikuti [docs/runbooks/trello-agent.md](docs/runbooks/trello-agent.md) dan [docs/prompts/trello-agent.md](docs/prompts/trello-agent.md).
+- Saat mulai mengerjakan satu ID tugas, pindahkan kartu `[ID]` ke **In Progress**. Saat PR dibuka, pindahkan ke **Review**. Setelah PR di-merge ke `develop`, pindahkan ke **Done**.
+- Jangan memindahkan ke **Done** sebelum merge, jangan memindahkan kartu orang lain tanpa izin, dan jangan mengubah isi kartu tanpa diminta.
+- Jika MCP Trello tidak tersedia atau status tidak jelas, jangan menebak; minta manusia memindahkan kartu.
+
 ## Selama bekerja
 
 - Ubah file **hanya** di path milik tugas (lihat SSOT §2 dan §16.2). Butuh mengubah path lain? Berhenti dan laporkan ke manusia.

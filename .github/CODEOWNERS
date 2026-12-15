@@ -3,9 +3,8 @@
 #   @farisalfarizi001 = Hersanda Muhammad Alfarizi (Sistem Cerdas)
 #   @hajeyyyyy        = Mohammad Rahman Hakim (Sistem Terdistribusi)
 #
-# Aturan GitHub: baris PALING BAWAH yang cocok yang berlaku.
-# Setiap path diberi 2 pemilik (pemilik + lab terdampak) karena persetujuan
-# pembuat PR tidak dihitung; validatornya selalu orang lain di daftar itu.
+# Rujukan reviewer per path (opsional). Tidak ada review yang wajib dan semua
+# kolaborator boleh mengubah path mana pun.
 
 # Bawaan: semua orang
 *                                         @antoniorenaldy24 @farisalfarizi001 @hajeyyyyy
@@ -47,8 +46,7 @@
 /tools/sim/                               @hajeyyyyy @farisalfarizi001
 /tests/load/                              @hajeyyyyy @antoniorenaldy24
 
-# Milik bersama: aktifkan aturan "2 approvals" untuk cabang main,
-# dan untuk path ini wajibkan label contract-change (lihat SSOT §16.6)
+# Milik bersama: boleh diubah langsung oleh kolaborator aktif (SSOT §16.6).
 /contracts/                               @antoniorenaldy24 @farisalfarizi001 @hajeyyyyy
 /node/classgate_node/interfaces.py        @antoniorenaldy24 @farisalfarizi001 @hajeyyyyy
 /SSOT.md                                  @antoniorenaldy24 @farisalfarizi001 @hajeyyyyy

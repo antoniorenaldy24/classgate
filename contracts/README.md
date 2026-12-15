@@ -1,6 +1,6 @@
 # Kontrak antar-modul
 
-Folder ini milik bersama. Kontrak v1 disusun pada tugas **J-01**; perubahannya wajib melalui PR berlabel `contract-change` dan persetujuan ketiga anggota tim. Jangan mengubah kontrak dari tugas lain.
+Folder ini milik bersama. Kontrak v1 disusun pada tugas **J-01**. Perubahan kontrak boleh langsung di `develop`; tidak ada label `contract-change` atau persetujuan tiga orang yang wajib. Naikkan versi dan beri tahu tim bila bentuk data berubah.
 
 Berkas kontrak v1:
 
@@ -16,4 +16,4 @@ Berkas kontrak v1:
 - `fixtures/impor/` — CSV impor data induk dan jadwal J-03.
 - `fixtures/scenarios/` — event emas dan expected J-03.
 
-Kontrak v1 dibekukan pada akhir M0 dan diberi tag `contracts-v1` setelah merge. Setelah itu perubahan kontrak hanya lewat ADR dan PR `contract-change` dengan persetujuan ketiga anggota tim.
+Kontrak v1 dibekukan pada akhir M0 dan diberi tag `contracts-v1` setelah merge. Perubahan sesudahnya boleh langsung di `develop`; untuk perubahan besar, tulis ADR singkat.

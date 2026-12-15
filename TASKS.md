@@ -1,12 +1,12 @@
 # ClassGate — TASKS
 
-Rujukan: `SSOT.md` v1.3.0. Satu tugas = satu kartu Trello = satu cabang = satu PR (boleh beberapa PR kecil untuk tugas L, beri akhiran `a`, `b`).
+Rujukan: `SSOT.md` v1.4.0. Satu tugas = satu kartu Trello. Bekerja langsung di `develop`; cabang dan PR opsional (beri akhiran `a`, `b` bila tugas L dipecah).
 
 ## Cara membaca
 
 - **ID**: `J-` bersama, `SC-` Sistem Cerdas (Hersanda), `ST-` Sistem Terdistribusi (Rahman), `RPL-` Rekayasa Perangkat Lunak (Renaldy).
-- **Validator**: lab yang wajib menyetujui PR (sesuai `CODEOWNERS`). "Semua" = 3 orang.
-- **Ukuran**: S ≤ 0,5 hari, M ≈ 1–2 hari, L ≈ 3–4 hari (pecah menjadi beberapa PR).
+- **Validator**: rujukan reviewer yang paling relevan; tidak wajib menyetujui.
+- **Ukuran**: perkiraan S ≤ 0,5 hari, M ≈ 1–2 hari, L ≈ 3–4 hari; pecah bila perlu.
 - **Uji**: kasus uji C500 (SSOT §14.2) yang harus dapat dijalankan setelah tugas selesai.
 - **Prioritas**: Must / Should / Could (mengikuti C200.01).
 - Tugas boleh dimulai bila semua tugas di kolom "Bergantung" sudah `Done`, **atau** antarmuka palsu (fake) yang dibutuhkan sudah ada di `develop`.
@@ -52,12 +52,11 @@ ST-09 kamera + SC-13 PQT ─► SC-12 kalibrasi ─► M4 pilot
 ## Bersama (J)
 
 ### J-00 Siapkan repositori, perlindungan cabang, dan Trello
-- **Pemilik**: pemilik repo (buat repo publik, undang kolaborator, ruleset, secret scanning) + RPL (Renaldy: isi awal repo, Trello) · **Validator**: Semua · **Ukuran**: S · **Milestone**: M0 · **Prioritas**: Must
-- **Hasil**: repo publik `classgate` dengan `SSOT.md`, `TASKS.md`, `AGENTS.md`, `CLAUDE.md` (salinan `AGENTS.md`), `.github/CODEOWNERS`, `.github/pull_request_template.md`, `.gitignore` (§17 SSOT), `.env.example`; cabang `main` + `develop` terlindungi (SSOT §16.1); papan Trello dengan list, label, Power-Up GitHub; seluruh kartu dari dokumen ini.
+- **Pemilik**: pemilik repo (buat repo publik, undang kolaborator) + RPL (Renaldy: isi awal repo, Trello) · **Validator**: Semua · **Ukuran**: S · **Milestone**: M0 · **Prioritas**: Must
+- **Hasil**: repo publik `classgate` dengan `SSOT.md`, `TASKS.md`, `AGENTS.md`, `CLAUDE.md` (salinan `AGENTS.md`), `.github/CODEOWNERS`, `.github/pull_request_template.md`, `.gitignore` (§17 SSOT), `.env.example`; cabang `main` + `develop`; papan Trello dengan list, label; seluruh kartu dari dokumen ini.
 - **Kriteria terima**:
-  - [ ] Push langsung ke `main`/`develop` ditolak, diuji dengan akun anggota lain **dan** akun pemilik repo (bypass list kosong).
-  - [ ] Secret scanning + push protection aktif: commit berisi token uji palsu ditolak.
-  - [ ] PR yang menyentuh `contracts/` meminta review 3 orang secara otomatis.
+  - [ ] Repo publik dapat diakses; Renaldy dan Hersanda dapat menulis ke `develop` (sudah menjadi collaborator atau diberi akses setara).
+  - [ ] CI berjalan pada push/PR; tidak wajib memblokir.
   - [ ] Setiap ID tugas di dokumen ini punya kartu Trello.
 
 ### J-01 Kontrak v1 (dibekukan di akhir M0)
@@ -72,7 +71,7 @@ ST-09 kamera + SC-13 PQT ─► SC-12 kalibrasi ─► M4 pilot
 - **Pemilik**: RPL · **Validator**: ST · **Ukuran**: M · **Milestone**: M0 · **Prioritas**: Must
 - **Hasil**: `.github/workflows/ci.yml` (Python 3.12: `uv sync`, `ruff check`, `ruff format --check`, `mypy shared`, `pytest --cov`, validasi `contracts/`, `gitleaks`), `Makefile` (`setup`, `check`, `test`, `e2e-skeleton`, `demo-*`), `pyproject.toml` untuk `shared`, `node`, `hub`, `pre-commit`.
 - **Kriteria terima**:
-  - [ ] CI berjalan pada setiap PR ke `develop`/`main` dan menjadi status wajib.
+  - [ ] CI berjalan pada setiap push/PR ke `develop`/`main`.
   - [ ] `make check` lokal = CI.
   - [ ] Commit berisi string mirip kunci rahasia gagal di CI.
 
@@ -93,7 +92,7 @@ ST-09 kamera + SC-13 PQT ─► SC-12 kalibrasi ─► M4 pilot
 
 ### J-05 Rilis milestone ke `main`
 - **Pemilik**: RPL · **Validator**: Semua · **Ukuran**: S per milestone · **Milestone**: M0–M5 · **Prioritas**: Must
-- **Hasil**: PR `develop → main` per milestone dengan daftar tugas, hasil uji, GIF/video demo, tag `v0.<M>.0`.
+- **Hasil**: merge `develop → main` per milestone dengan daftar tugas, hasil uji, tag `v0.<M>.0`.
 
 ### J-06 Lab uji internal: kamera asli lebih awal + pintu tiruan (SSOT §15.1)
 - **Pemilik**: ST (kamera, jaringan, MediaMTX) + SC (geometri, gate line) · **Validator**: SC / ST silang · **Ukuran**: M · **Milestone**: M0 (beli) – M1 (siap) · **Prioritas**: Must
@@ -199,7 +198,7 @@ ST-09 kamera + SC-13 PQT ─► SC-12 kalibrasi ─► M4 pilot
 - **Validator**: ST · **Ukuran**: M · **Milestone**: M4 · **Prioritas**: Must · **Bergantung**: SC-10, SC-13
 - **Hasil**: `tools/calibrate/`: skor asli vs impostor, `tau_match` dengan FMR < 1%, `delta_margin`, `tau_pad` (APCER ≤ 5%, BPCER minimum), aturan tiga untuk batas atas FMR; laporan `docs/c500/akurasi.md`.
 - **Kriteria terima**:
-  - [ ] Nilai baru diusulkan lewat PR yang mengubah `parameter_sistem` awal + catatan audit.
+  - [ ] Nilai baru diusulkan dengan mengubah `parameter_sistem` awal + catatan audit.
 - **Uji**: TC-33.
 
 ### SC-13 Logika PQT dan profil penempatan
@@ -216,8 +215,8 @@ ST-09 kamera + SC-13 PQT ─► SC-12 kalibrasi ─► M4 pilot
 - **Uji**: TC-14, TC-15.
 
 ### SC-15 Review makna event pada StatusDeriver dan AIG
-- **Validator**: – (SC adalah validator wajib untuk RPL-06, RPL-07, RPL-10) · **Ukuran**: S berulang · **Milestone**: M2–M3 · **Prioritas**: Must
-- **Hasil**: review PR dan tambahan kasus uji tepi dari sisi visi (lintasan ganda, `PAD_REJECT` lalu `DETECTED`, `clock_suspect`).
+- **Validator**: – (SC adalah reviewer utama untuk RPL-06, RPL-07, RPL-10; tidak wajib memblokir) · **Ukuran**: S berulang · **Milestone**: M2–M3 · **Prioritas**: Must
+- **Hasil**: review makna event dan tambahan kasus uji tepi dari sisi visi (lintasan ganda, `PAD_REJECT` lalu `DETECTED`, `clock_suspect`).
 
 ### SC-16 Laporan akurasi lapangan C500
 - **Validator**: RPL · **Ukuran**: M · **Milestone**: M5 · **Prioritas**: Must · **Bergantung**: M4

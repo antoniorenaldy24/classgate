@@ -2,13 +2,13 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.3.0 |
-| Tanggal | 14 Desember 2026 |
+| Versi SSOT | 1.4.0 |
+| Tanggal | 16 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
-| Pemilik dokumen | Ketiga anggota tim (perubahan wajib disetujui 3 orang, lihat §16.6) |
+| Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
 | Lingkup | Implementasi C400 dan pengujian C500 untuk **1 kelas percontohan** di SMA Muhammadiyah 7 Surabaya |
 
-> **Aturan utama.** Jika kode, kartu Trello, pesan chat, atau keluaran AI agent bertentangan dengan dokumen ini, **dokumen ini yang benar**. Jika dokumen ini salah, perbaiki dokumennya lewat PR (§16.6) — jangan diam-diam menyimpang di kode.
+> **Aturan utama.** Jika kode, kartu Trello, pesan chat, atau keluaran AI agent bertentangan dengan dokumen ini, **dokumen ini yang benar**. Jika dokumen ini salah, perbaiki langsung di `develop` (§16.6) — jangan diam-diam menyimpang di kode.
 >
 > Hierarki rujukan: **SSOT.md → C300 → C200.01 → C100**. SSOT boleh lebih baru dari C300; perbedaannya dicatat di §1.3.
 
@@ -78,13 +78,13 @@ ClassGate mencatat kehadiran siswa **per sesi pelajaran** secara pasif: kamera d
 | **ST** | Mohammad Rahman Hakim | Sistem Terdistribusi / Jaringan & Keamanan | Edge–hub, sinkronisasi, keamanan, infrastruktur | `shared/`, `node/classgate_node/{store,sync,health,indicator,fallback}/`, `hub/classgate_hub/{ingest,dispatcher}/`, `infra/`, `firmware/`, `tools/sim/` |
 | **RPL** | Renaldy Antonio | Rekayasa Perangkat Lunak | Project lead, backend hub, UI, kualitas | `hub/classgate_hub/` (selain ingest, dispatcher, ess), `hub/templates/`, `.github/`, `tests/e2e/` |
 
-Folder `contracts/` dan file `SSOT.md` dimiliki **bersama** (perubahan butuh persetujuan 3 orang).
+Folder `contracts/` dan file `SSOT.md` dimiliki **bersama**; perubahan dicatat di §16.6.
 
 ---
 
 ## 3. Invarian (aturan yang tidak boleh dilanggar)
 
-Setiap PR yang melanggar salah satu invarian ini **wajib ditolak** oleh validator, walaupun CI hijau.
+Setiap perubahan yang melanggar salah satu invarian ini harus diperbaiki, walaupun CI hijau.
 
 | Kode | Invarian |
 |---|---|
@@ -266,7 +266,7 @@ Empat prinsip arsitektur (dari C300):
 
 ## 6. Teknologi yang dikunci
 
-Mengganti apa pun di tabel ini wajib lewat ADR (§16.6).
+Mengganti apa pun di tabel ini sebaiknya lewat ADR (§16.6).
 
 | Lapisan | Pilihan | Versi | Catatan |
 |---|---|---|---|
@@ -345,7 +345,7 @@ classgate/
 
 ## 8. Kontrak antar-modul
 
-Kontrak adalah alasan tiga orang bisa bekerja paralel. Setiap modul hanya boleh bergantung pada kontrak, bukan pada isi modul lain. **Kontrak v1 dibekukan di akhir M0**; perubahan sesudahnya lewat PR berlabel `contract-change` dengan persetujuan 3 orang dan kenaikan versi.
+Kontrak adalah alasan tiga orang bisa bekerja paralel. Setiap modul hanya boleh bergantung pada kontrak, bukan pada isi modul lain. **Kontrak v1 dibekukan di akhir M0**; perubahan sesudahnya boleh langsung di `develop`; naikkan versi dan beri tahu tim bila bentuk data berubah.
 
 ### 8.1 Enum (`contracts/enums.yaml`)
 
@@ -893,90 +893,59 @@ Aturan L2:
 
 ## 16. Alur kerja tim
 
-### 16.1 Cabang
+### 16.1 Cabang dan alur cepat
 
-| Cabang | Fungsi | Perlindungan |
+| Cabang | Fungsi | Aturan |
 |---|---|---|
-| `main` | Rilis stabil per milestone (tag `v0.M.x`) | Hanya dari `develop` lewat PR rilis; 2 persetujuan; CI hijau; checklist demo milestone |
-| `develop` | Integrasi harian | Hanya lewat PR; CI hijau; 1 persetujuan Code Owner; percakapan harus selesai; cabang harus terbaru |
-| `<lab>/<TASK-ID>-<slug>` | Kerja satu tugas, contoh `sc/SC-07-quality-gate` | Bebas; hapus setelah merge |
+| `main` | Rilis stabil per milestone (tag `v0.M.x`) | Menerima merge dari `develop` saat rilis; tidak ada PR wajib |
+| `develop` | Integrasi harian bersama | Bebas di-push oleh kolaborator dan AI agent |
+| `<lab>/<TASK-ID>-<slug>` | Cabang kerja opsional | Bebas; tidak wajib |
 
-Tidak ada push langsung ke `main` atau `develop` (termasuk admin repo). Merge memakai **squash**, judul commit = judul PR.
+Alur utama: commit langsung ke `develop`, lalu merge `develop` ke `main` saat milestone siap. Tidak ada kewajiban PR, review, validator, label `contract-change`, atau ruleset. CI tetap berjalan sebagai sinyal. Jangan force-push `main` atau `develop`.
 
-**Repo publik** (disetujui mitra dan dosen pembimbing, 14-12-2026). Perlindungan cabang gratis untuk repo publik, jadi pemilik repo boleh siapa pun di tim; dua anggota lain menjadi kolaborator (hak tulis). Pengaturan yang dilakukan pemilik repo:
+**Repo publik.** Jangan pernah memasukkan ke Git: isi `.env`; sandi/akun RTSP kamera; SSID dan sandi Wi-Fi sekolah; token WhatsApp/Meta; kredensial tunnel Cloudflare (`*.json` hasil `cloudflared tunnel create`, `cert.pem`); kunci Ed25519/AES node; IP asli perangkat sekolah dan domain/hostname internal; data, foto, atau rekaman siswa, guru, dan relawan; nomor telepon asli. Bila terlanjur ter-commit: **ganti rahasianya dulu** (rotasi), baru bersihkan riwayat. Menghapus commit saja tidak cukup karena repo publik bisa sudah disalin orang.
 
-1. Settings → General → Pull Requests: hanya **squash merge**; aktifkan *Automatically delete head branches*.
-2. Settings → Rules → Rulesets, dua ruleset aktif:
-   - `protect-develop` (target `develop`): *Restrict deletions*, *Block force pushes*, *Require a pull request before merging* (1 persetujuan, *Require review from Code Owners*, *Dismiss stale approvals*, *Require conversation resolution*), *Require status checks to pass* (job CI, *branch up to date*).
-   - `protect-main` (target `main`): sama, dengan 2 persetujuan.
-   - **Bypass list dikosongkan**, sehingga pemilik repo pun tidak bisa push langsung.
-3. Settings → Code security: aktifkan *Secret scanning* dan *Push protection*.
-4. Settings → Actions → General: *Require approval for all external contributors* untuk workflow dari fork; workflow tidak memakai `pull_request_target` dan tidak memegang rahasia produksi.
-5. PR berlabel `contract-change` (menyentuh `contracts/`, `SSOT.md`, `.github/`): GitHub hanya mewajibkan satu Code Owner, sehingga syarat "ketiganya" dijaga oleh aturan tim: yang menekan merge memastikan dua anggota selain pembuat PR sudah menyetujui.
-6. Lisensi kode (file `LICENSE`) diputuskan bersama dosen pembimbing; tanpa file `LICENSE`, orang lain hanya boleh melihat, tidak boleh memakai ulang.
+### 16.2 Reviewer
 
-**Karena repo publik, yang tidak boleh pernah masuk Git** (tambahan untuk INV-13 dan §17): isi `.env`; sandi/akun RTSP kamera; SSID dan sandi Wi-Fi sekolah; token WhatsApp/Meta; kredensial tunnel Cloudflare (`*.json` hasil `cloudflared tunnel create`, `cert.pem`); kunci Ed25519/AES node; IP asli perangkat sekolah dan domain/hostname internal; data, foto, atau rekaman siswa, guru, dan relawan; nomor telepon asli. Bila terlanjur ter-commit: **ganti rahasianya dulu** (rotasi), baru bersihkan riwayat. Menghapus commit saja tidak cukup karena repo publik bisa sudah disalin orang.
+Tidak ada validator wajib. Kolom **Validator** di `TASKS.md` dan `.github/CODEOWNERS` hanya rujukan siapa yang paling relevan untuk dimintai pendapat. Review tidak menahan push atau merge.
 
-### 16.2 Siapa validator
+### 16.3 Pemeriksaan
 
-Validator ditentukan otomatis oleh `.github/CODEOWNERS`: setiap path punya pemilik + lab yang terdampak. GitHub tidak menghitung persetujuan dari pembuat PR, jadi validatornya selalu lab lain yang terdaftar di path itu.
-
-| Path yang disentuh PR | Validator wajib |
-|---|---|
-| `node/**/vision/`, `node/**/enroll/`, `tools/benchmark/`, `tools/pqt/`, `tools/calibrate/` | ST (pemakai event) atau RPL |
-| `node/**/store/`, `sync/`, `health/`, `indicator/`, `fallback/`, `main.py`, `shared/`, `infra/`, `firmware/`, `tools/sim/` | SC atau RPL |
-| `hub/**` (selain ingest, dispatcher, ess) | ST atau SC |
-| `hub/**/ingest/`, `hub/**/dispatcher/` | RPL |
-| `hub/**/ess/` | RPL |
-| `hub/**/deriver/`, `verification/`, `aig/` | **SC** (bergantung pada makna event) |
-| `contracts/`, `SSOT.md`, `.github/` | **Ketiganya** (label `contract-change`) |
-
-### 16.3 Apa yang diperiksa validator
-
-1. CI hijau: `ruff`, `mypy` (paket `shared`), `pytest` dengan cakupan baris ≥ 70% untuk modul yang diubah, validasi skema `contracts/`, pemindai rahasia.
-2. Tidak melanggar invarian §3 (cek manual, terutama INV-01, 02, 07, 08, 11, 13).
-3. Kriteria terima tugas di `TASKS.md` terpenuhi dan ada uji otomatisnya.
-4. Validator **menjalankan sendiri** perintah demo yang ditulis di deskripsi PR (mis. `make demo-sync`) di mesinnya.
-5. Tidak ada perubahan di luar path tugas kecuali alasan tertulis di PR.
-
-Batas waktu review: 24 jam. PR ≤ ±400 baris perubahan (di luar berkas hasil generate); lebih besar → pecah.
+1. Jalankan tes yang relevan; `make check` bila memungkinkan.
+2. Jangan menghapus atau melemahkan tes yang masih relevan.
+3. Jangan menulis rahasia, nomor telepon asli, atau data siswa/guru asli.
+4. CI merah sebaiknya diperbaiki sebelum rilis; untuk eksperimen di `develop` tidak perlu menunggu CI hijau.
 
 ### 16.4 Trello
 
-Daftar (list): `Backlog` → `Ready` (dependensi selesai, kontrak ada) → `In Progress` → `In Review` (PR dibuka) → `Done` (merge ke `develop`) → `Released` (masuk `main`). Satu kartu = satu ID tugas, judul `[SC-07] QualityGate`. Label: `SC`, `ST`, `RPL`, `JOINT`, `Must/Should/Could`, `blocker`, `butuh-mitra`, `contract-change`. Pasang Power-Up GitHub agar PR tertaut ke kartu. Kartu tidak boleh ke `Done` tanpa PR yang sudah merge.
+List: `Task` → `In Progress` → `Review` (opsional) → `Done`. Satu kartu = satu ID tugas. Pindahkan kartu ke `Done` setelah perubahan ada di `develop` (langsung atau lewat PR); tidak perlu menunggu PR. Tidak ada Power-Up wajib.
+
+Label utama: `SC`, `ST`, `RPL`, `JOINT`, `Must/Should/Could`, `blocker`, `butuh-mitra`. Label `contract-change` tidak wajib.
 
 ### 16.5 AI agent
 
-Setiap anggota boleh memakai AI agent. Aturannya ada di `AGENTS.md` dan berlaku sama untuk semua agent. Inti: agent membaca SSOT dulu, mengerjakan satu ID tugas, hanya menyentuh path tugasnya, menulis uji, menjalankan `make check`, membuka PR dengan template, dan **tidak pernah** merge, mengubah `contracts/` tanpa tugas `contract-change`, atau memasukkan rahasia/data siswa ke prompt.
+Setiap anggota boleh memakai AI agent. Aturan rincinya ada di `AGENTS.md` dan berlaku sama untuk semua agent. Agent boleh commit, push ke `develop`, dan merge ke `main` bila diminta manusia. Tidak ada PR wajib. Agent tetap dilarang force-push, menghapus pekerjaan orang lain, atau memasukkan rahasia/data siswa ke prompt atau repo.
 
 ### 16.6 Mengubah SSOT, kontrak, atau teknologi
 
-1. Tulis ADR di `docs/adr/NNNN-judul.md` (konteks, keputusan, alternatif, dampak).
-2. PR berlabel `contract-change` yang mengubah ADR + SSOT + kontrak + kode terdampak sekaligus.
-3. Persetujuan 3 orang. Naikkan versi SSOT (minor untuk tambahan, mayor untuk perubahan yang memecah kontrak).
-4. Perubahan yang menyentuh spesifikasi C200 juga dicatat sebagai CR untuk dosen dan mitra.
+1. Ubah langsung di `develop`; tidak perlu persetujuan tiga orang atau label `contract-change`.
+2. Untuk perubahan besar, tulis ADR singkat di `docs/adr/`.
+3. Beri tahu rekan lewat commit, chat, atau Trello. Naikkan versi SSOT/kontrak untuk perubahan bentuk data atau perilaku.
+4. Perubahan yang menyentuh spesifikasi C200 sebaiknya tetap dicatat sebagai CR untuk dosen dan mitra.
 
 ### 16.7 Definition of Done (per tugas)
 
-- [ ] Kode + uji otomatis di path tugas, CI hijau di `develop`.
-- [ ] Kriteria terima di `TASKS.md` dicentang di PR.
-- [ ] Dokumentasi singkat (docstring modul atau `docs/runbooks/`) bila ada langkah operasional.
-- [ ] Tidak ada TODO tanpa nomor tugas.
-- [ ] Kartu Trello di `Done` dengan tautan PR.
+- [ ] Perubahan ada di `develop` dan tes yang relevan lulus.
+- [ ] Kriteria utama tugas di `TASKS.md` terpenuhi.
+- [ ] Kartu Trello dipindah ke `Done`.
 
 ### 16.8 Milestone dan rilis ke `main`
 
-Milestone ditutup dengan PR `develop → main` yang melampirkan: daftar tugas selesai, hasil `make e2e`, demo singkat (video/GIF) dan TC yang lulus. Ini menggantikan "merge setelah semua tugas selesai": integrasi terjadi setiap hari di `develop`, `main` hanya menerima keadaan yang sudah tervalidasi.
+Rilis dengan merge `develop → main` saat milestone siap, lalu buat tag `v0.M.x`. Tidak perlu PR; cantumkan ringkasan perubahan dan hasil uji di commit/rilis.
 
-### 16.9 Pengambilalihan tugas (anggota berhalangan atau tidak aktif)
+### 16.9 Pengambilalihan tugas
 
-Aturan repo membatasi **siapa yang menyetujui**, bukan siapa yang menulis kode. Semua kolaborator boleh mengerjakan path mana pun.
-
-1. **Pemicu.** Kartu di *In Progress* tanpa commit atau kabar selama **2 hari kerja**, atau pemiliknya menyatakan tidak sanggup. Tunggu paling lama 24 jam setelah ditanya di grup, lalu putuskan di Trello.
-2. **Catat.** Di kartu Trello: ganti anggota, tulis komentar "Diambil alih oleh X, alasan, tanggal". Ini juga menjadi bukti pembagian kontribusi untuk dosen.
-3. **Lanjutkan kerja.** Tarik cabang lama (`git fetch` lalu `git switch <cabang>`) dan teruskan; cabang tugas tidak dilindungi. Bila PR lama tidak bisa dipakai, buka PR baru dan tutup PR lama dengan tautan.
-4. **Validator pengganti.** Bila PR macet karena satu-satunya Code Owner lain adalah orang yang tidak aktif (contoh: Rahman mengerjakan `vision/` saat Hersanda tidak aktif), buka PR kecil yang menambahkan anggota ketiga ke baris CODEOWNERS path itu. `.github/` dimiliki ketiganya, sehingga PR ini bisa disetujui anggota yang aktif tanpa hak admin. Kembalikan setelah anggota tersebut aktif lagi.
-5. **Pemilik repo tidak aktif.** Pekerjaan harian tetap jalan (PR, review, merge tidak butuh admin). Yang terhambat hanya pengaturan repo dan undangan kolaborator. Saran: pemilik repo sejak awal menjadikan satu anggota lain *admin* cadangan bila repo dibuat di Organization gratis; bila repo di akun pribadi, repo bisa dipindah ke akun lain. Semua anggota punya salinan lengkap riwayat Git, jadi tidak ada kode yang hilang.
+Semua kolaborator boleh mengambil alih tugas siapa pun. Catat di kartu Trello, lalu lanjutkan pekerjaannya. Tidak perlu persetujuan validator atau proses penggantian Code Owner.
 
 ---
 
@@ -992,7 +961,7 @@ Aturan repo membatasi **siapa yang menyetujui**, bukan siapa yang menulis kode. 
 
 ## 18. Isu terbuka
 
-Sistem dibangun dengan nilai bawaan; isu ditutup lewat PR SSOT.
+Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsung di `develop`.
 
 | Kode | Isu | Pemutus | Nilai bawaan | Menghambat tugas |
 |---|---|---|---|---|
@@ -1032,3 +1001,4 @@ Sistem dibangun dengan nilai bawaan; isu ditutup lewat PR SSOT.
 | 1.1.2 | 14-12-2026 | Kelompok 11 | §16.9 prosedur pengambilalihan tugas dan validator pengganti |
 | 1.2.0 | 14-12-2026 | Kelompok 11 | Repo dijadikan **publik** (persetujuan mitra + dosen): §16.1 diganti (pemilik bebas, secret scanning, Actions fork, LICENSE, daftar yang tidak boleh di-commit) |
 | 1.3.0 | 15-12-2026 | Kelompok 11 | Tapo C100 sudah dibeli; §4.5 pemasangan tanpa bor + daftar belanja tim; IT-04 ditutup (mitra Rp0); IT-03, IT-06 direvisi |
+| 1.4.0 | 16-12-2026 | Kelompok 11 | Alur kerja dilonggarkan: langsung di `develop`, tanpa PR/review/ruleset/`contract-change` wajib; review opsional; rilis `develop → main` tanpa PR |

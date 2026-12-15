@@ -12,10 +12,10 @@ Board: **ClassGate**.
 |---|---|
 | `Task` | Belum dikerjakan. |
 | `In Progress` | Sedang dikerjakan. |
-| `Review` | PR sudah dibuka dan menunggu validator. |
-| `Done` | PR sudah di-merge ke `develop`. |
+| `Review` | Opsional; sedang ditinjau rekan. |
+| `Done` | Perubahan sudah ada di `develop` (langsung atau lewat PR). |
 
-Tidak ada list `Released`; rilis ke `main` tetap mengikuti milestone di SSOT §16.8. Jangan memindahkan kartu ke `Done` sebelum PR di-merge.
+Tidak ada list `Released`; rilis ke `main` tetap mengikuti milestone di SSOT §16.8. Tidak ada kewajiban PR atau review sebelum kartu ke `Done`.
 
 ## Prasyarat akses
 
@@ -49,7 +49,7 @@ Trello MCP tersedia untuk semua paket Trello dan tidak memerlukan paket berbayar
 
 MCP hanya menyediakan kemampuan membaca dan menulis; agent tidak otomatis tahu kapan harus memindahkan kartu. Tempel isi [prompt Trello agent](../prompts/trello-agent.md) ke custom instructions/agent rules masing-masing. Aturan yang sama sudah diringkas di `AGENTS.md` (dan salinannya, `CLAUDE.md`) agar berlaku untuk semua agent di repo.
 
-Agent juga perlu mengetahui status PR. Jika agent tidak memiliki akses ke GitHub, beri tahu agent saat PR dibuka atau di-merge; jangan biarkan agent menebak status `Done`.
+Agent tidak perlu menunggu PR. Beri tahu agent saat perubahan sudah di-push ke `develop` atau di-merge, agar status kartu tidak ditebak.
 
 Opsional, pasang skill agent resmi agar pemanggilan tool MCP lebih konsisten:
 

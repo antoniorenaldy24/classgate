@@ -23,7 +23,7 @@ Hasil yang diharapkan:
 
 - [ ] Tidak ada perubahan di luar path tugas
 - [ ] Ada perubahan di luar path (jelaskan alasannya):
-- [ ] Menyentuh `contracts/` atau `SSOT.md` (wajib label `contract-change` + ADR + persetujuan 3 orang)
+- [ ] Menyentuh `contracts/` atau `SSOT.md` (tidak ada label/approval wajib; jelaskan dampaknya)
 
 ## Invarian (SSOT §3) yang relevan dan sudah dicek
 

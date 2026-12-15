@@ -1,0 +1,121 @@
+# Enum kontrak ClassGate v1 — SSOT §8.1.
+# Nilai di file ini harus sama persis dengan tabel SSOT §8.1.
+
+status_hadir:
+  - "HADIR"
+  - "TERLAMBAT"
+  - "SAKIT"
+  - "IZIN"
+  - "DISPENSASI"
+  - "ALFA"
+  - "T1_KONFIRMASI"
+  - "BELUM_DIKETAHUI"
+
+sumber_status:
+  - "KAMERA"
+  - "LANJUTAN"
+  - "MANUAL"
+  - "IZIN"
+  - "KOREKSI_AIG"
+
+aal:
+  - "AAL1"
+  - "AAL2"
+  - "AAL3"
+
+status_sesi:
+  - "TERJADWAL"
+  - "BERJALAN"
+  - "MENUNGGU_VERIFIKASI"
+  - "FINAL"
+  - "DIBATALKAN"
+
+cakupan:
+  - "OK"
+  - "DEGRADED"
+  - "DOWN"
+
+status_kamera:
+  - "OK"
+  - "DOWN"
+  - "OCCLUDED"
+  - "MOVED"
+  - "DEGRADED"
+
+kode_aturan_aig:
+  - "DOUBLE_PRESENCE"
+  - "SPOT_MISMATCH"
+  - "SESSION_GAP"
+  - "PAD_ALERT"
+
+tingkat_bukti:
+  - "HARD"
+  - "STRONG"
+  - "WEAK"
+
+status_kasus:
+  - "TERBUKA"
+  - "DIKONFIRMASI_IZIN"
+  - "KOREKSI_ALAT"
+  - "KOREKSI_HADIR"
+  - "DITUTUP_ALFA"
+
+keputusan_pnc:
+  - "HOLD"
+  - "RELEASE"
+  - "CANCELLED"
+  - "SKIP"
+
+alasan_pnc:
+  - "NONE"
+  - "UNVERIFIED"
+  - "DEVICE_TAINTED"
+  - "PENDING_LEAVE"
+  - "OPEN_AIG_CASE"
+  - "NO_CONSENT"
+  - "DAILY_LIMIT"
+  - "OUTSIDE_HOURS"
+
+status_kirim:
+  - "MENUNGGU"
+  - "SHADOW"
+  - "TERKIRIM"
+  - "DITERIMA"
+  - "DIBACA"
+  - "GAGAL"
+
+level_ess:
+  - "L0"
+  - "L1"
+  - "L2"
+  - "L3"
+
+status_izin:
+  - "MENUNGGU"
+  - "DISETUJUI"
+  - "DITOLAK"
+
+kategori_izin:
+  - "SAKIT"
+  - "IZIN"
+  - "DISPENSASI"
+
+status_consent:
+  - "AKTIF"
+  - "DICABUT"
+  - "MENOLAK"
+
+peran:
+  - "SISWA"
+  - "WALI_MURID"
+  - "GURU"
+  - "WALI_KELAS"
+  - "GURU_BK"
+  - "KESISWAAN"
+  - "KEPSEK"
+  - "ADMIN_TI"
+
+led:
+  - "G"
+  - "Y"
+  - "R"

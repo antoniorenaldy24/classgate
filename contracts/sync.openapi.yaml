@@ -1,0 +1,162 @@
+openapi: 3.1.0
+info:
+  title: ClassGate node-hub sync API
+  version: 1.0.0
+  description: |
+    Kontrak API node–hub (SSOT §8.6). Node memakai TLS ke Caddy dengan sidik
+    jari sertifikat hub disematkan. Setiap event bertanda tangan Ed25519.
+tags:
+  - name: sync
+  - name: config
+  - name: command
+paths:
+  /api/v1/sync/events:
+    post:
+      tags: [sync]
+      summary: Kirim batch event bertanda tangan
+      operationId: syncEvents
+      description: |
+        Batch maksimum 200 event, urut seq tanpa celah. Idempoten:
+        `ON CONFLICT (event_id) DO NOTHING`.
+      parameters:
+        - name: X-Node-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: "^node-[a-z0-9-]{1,32}$"
+          description: Harus sama dengan node_id pada body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [node_id, events]
+              properties:
+                node_id:
+                  type: string
+                  pattern: "^node-[a-z0-9-]{1,32}$"
+                events:
+                  type: array
+                  maxItems: 200
+                  description: Event urut seq; satu event memakai skema event.schema.json.
+                  items:
+                    $ref: ./event.schema.json
+      responses:
+        "200":
+          description: Batch diterima.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ack_seq]
+                properties:
+                  ack_seq:
+                    type: integer
+                    minimum: 0
+        "409":
+          description: Ada celah seq.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [expected_seq]
+                properties:
+                  expected_seq:
+                    type: integer
+                    minimum: 1
+        "422":
+          description: Hash atau tanda tangan rusak.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [quarantine_id]
+                properties:
+                  quarantine_id:
+                    type: string
+                    minLength: 1
+  /api/v1/nodes/{id}/config:
+    get:
+      tags: [config]
+      summary: Ambil konfigurasi node
+      operationId: getNodeConfig
+      description: |
+        Ditarik tiap 60 s dan saat node mulai. Permintaan ditandatangani
+        X-Node-Sig atas `node_id|ts|path` dengan toleransi 120 s.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^node-[a-z0-9-]{1,32}$"
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+          description: config_version yang sudah dipegang node.
+        - name: X-Node-Sig
+          in: header
+          required: true
+          schema:
+            type: string
+          description: Base64 Ed25519 atas node_id|ts|path.
+        - name: X-Node-Ts
+          in: header
+          required: true
+          schema:
+            type: string
+            format: date-time
+          description: Timestamp yang ikut ditandatangani; toleransi 120 s.
+      responses:
+        "200":
+          description: Konfigurasi node.
+          content:
+            application/json:
+              schema:
+                $ref: ./config.schema.json
+        "304":
+          description: Konfigurasi tidak berubah.
+  /api/v1/nodes/{id}/commands/{cmd_id}/ack:
+    post:
+      tags: [command]
+      summary: Laporkan hasil perintah
+      operationId: ackNodeCommand
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^node-[a-z0-9-]{1,32}$"
+        - name: cmd_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: ["SELESAI", "GAGAL"]
+                detail:
+                  type: ["string", "null"]
+      responses:
+        "204":
+          description: Ack diterima.

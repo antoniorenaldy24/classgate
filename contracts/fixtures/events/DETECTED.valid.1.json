@@ -1,0 +1,20 @@
+{
+  "event_id": "01J00000000000000000000001",
+  "node_id": "node-x1",
+  "seq": 1,
+  "type": "DETECTED",
+  "ts": "2026-12-28T07:01:12.481+07:00",
+  "payload": {
+    "siswa_id": "sis-0104",
+    "skor_match": 0.82,
+    "margin": 0.11,
+    "skor_pad": 0.93,
+    "waktu_lintas": "2026-12-28T07:03:12.481+07:00",
+    "track_id": 12,
+    "model_version": "sface-w600k-v1"
+  },
+  "clock_suspect": false,
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+}

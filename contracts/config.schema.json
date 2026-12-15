@@ -1,0 +1,501 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ClassGate node configuration",
+  "description": "Respons GET /api/v1/nodes/{id}/config. SSOT §8.7 dan §13.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "config_version",
+    "node_id",
+    "kelas",
+    "roster",
+    "jadwal",
+    "parameter",
+    "placement_profile",
+    "camera",
+    "commands"
+  ],
+  "properties": {
+    "config_version": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "node_id": {
+      "type": "string",
+      "pattern": "^node-[a-z0-9-]{1,32}$"
+    },
+    "kelas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kelas_id",
+        "nama"
+      ],
+      "properties": {
+        "kelas_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nama": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "roster": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "siswa_id",
+          "opt_in"
+        ],
+        "properties": {
+          "siswa_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "opt_in": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "jadwal": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sesi_id",
+          "mulai",
+          "selesai",
+          "mapel",
+          "reset_sebelum"
+        ],
+        "properties": {
+          "sesi_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mulai": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "selesai": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mapel": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reset_sebelum": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proc_fps",
+        "proc_width",
+        "proc_height",
+        "min_face_px",
+        "max_yaw_deg",
+        "max_pitch_deg",
+        "min_sharpness",
+        "n_min",
+        "k_best",
+        "max_crops_per_track",
+        "tau_pad",
+        "tau_match",
+        "delta_margin",
+        "track_max_age_s",
+        "decision_timeout_s",
+        "gate_hysteresis_px",
+        "led_ms",
+        "late_tolerance_min",
+        "pre_session_window_min",
+        "wa_send_start",
+        "wa_send_end",
+        "wa_mode",
+        "ess_alpha",
+        "ess_n_min",
+        "ess_l1",
+        "ess_l2",
+        "ess_l3",
+        "coverage_ok_pct",
+        "coverage_degraded_pct"
+      ],
+      "properties": {
+        "proc_fps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "proc_width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "proc_height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "min_face_px": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_yaw_deg": {
+          "type": "number"
+        },
+        "max_pitch_deg": {
+          "type": "number"
+        },
+        "min_sharpness": {
+          "type": "number",
+          "minimum": 0
+        },
+        "n_min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "k_best": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_crops_per_track": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tau_pad": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tau_match": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "delta_margin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "track_max_age_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "decision_timeout_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gate_hysteresis_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "led_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "late_tolerance_min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pre_session_window_min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wa_send_start": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "wa_send_end": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "wa_mode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ess_alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ess_n_min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ess_l1": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ess_l2": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ess_l3": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "coverage_ok_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "coverage_degraded_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "placement_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "versi",
+        "roi",
+        "gate_line",
+        "arah_masuk",
+        "masker",
+        "ref_hash"
+      ],
+      "properties": {
+        "versi": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "roi": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/polygon"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/polygon"
+              }
+            }
+          ]
+        },
+        "gate_line": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/coordinate"
+          }
+        },
+        "arah_masuk": {
+          "type": "string",
+          "minLength": 1
+        },
+        "masker": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/polygon"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/polygon"
+              }
+            }
+          ]
+        },
+        "ref_hash": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rtsp_url_ref"
+      ],
+      "properties": {
+        "rtsp_url_ref": {
+          "type": "string",
+          "pattern": "^env:[A-Z][A-Z0-9_]*$"
+        }
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cmd_id",
+              "type"
+            ],
+            "properties": {
+              "cmd_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "ENROLL_START",
+                  "TEMPLATE_DELETE",
+                  "PQT_START",
+                  "PQT_STOP",
+                  "RELOAD_PROFILE"
+                ]
+              },
+              "args": {
+                "type": "object"
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "ENROLL_START"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "required": [
+                "args"
+              ],
+              "properties": {
+                "args": {
+                  "$ref": "#/$defs/args_ENROLL_START"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "TEMPLATE_DELETE"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "required": [
+                "args"
+              ],
+              "properties": {
+                "args": {
+                  "$ref": "#/$defs/args_TEMPLATE_DELETE"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "PQT_START"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "required": [
+                "args"
+              ],
+              "properties": {
+                "args": {
+                  "$ref": "#/$defs/args_PQT_START"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "coordinate": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "polygon": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "$ref": "#/$defs/coordinate"
+      }
+    },
+    "args_ENROLL_START": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "siswa_id"
+      ],
+      "properties": {
+        "siswa_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "args_TEMPLATE_DELETE": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "siswa_id",
+        "alasan"
+      ],
+      "properties": {
+        "siswa_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "alasan": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "args_PQT_START": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skenario"
+      ],
+      "properties": {
+        "skenario": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

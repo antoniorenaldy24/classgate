@@ -1,0 +1,993 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ClassGate Hub API",
+    "version": "1.0.0",
+    "description": "API hub untuk UI dan portal (SSOT §8.8). Galat memakai format error SSOT §8.8."
+  },
+  "tags": [
+    {
+      "name": "auth"
+    },
+    {
+      "name": "portal"
+    },
+    {
+      "name": "sesi"
+    },
+    {
+      "name": "izin"
+    },
+    {
+      "name": "aig"
+    },
+    {
+      "name": "ess"
+    },
+    {
+      "name": "laporan"
+    },
+    {
+      "name": "admin"
+    },
+    {
+      "name": "webhooks"
+    },
+    {
+      "name": "healthz"
+    }
+  ],
+  "paths": {
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Masuk staf",
+        "description": "Masuk; kunci 15 menit setelah 5 gagal.",
+        "operationId": "authLogin",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "GURU",
+          "WALI_KELAS",
+          "GURU_BK",
+          "KESISWAAN",
+          "KEPSEK",
+          "ADMIN_TI"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Keluar staf",
+        "description": "Keluar dari sesi staf.",
+        "operationId": "authLogout",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "GURU",
+          "WALI_KELAS",
+          "GURU_BK",
+          "KESISWAAN",
+          "KEPSEK",
+          "ADMIN_TI"
+        ]
+      }
+    },
+    "/api/v1/portal/auth/login": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Masuk portal",
+        "description": "Masuk portal wali murid/siswa.",
+        "operationId": "portalLogin",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "WALI_MURID",
+          "SISWA"
+        ]
+      }
+    },
+    "/api/v1/portal/auth/aktivasi": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Aktivasi portal",
+        "description": "Aktivasi dengan kode dari formulir consent.",
+        "operationId": "portalActivation",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "WALI_MURID",
+          "SISWA"
+        ]
+      }
+    },
+    "/api/v1/sesi/aktif": {
+      "get": {
+        "tags": [
+          "sesi"
+        ],
+        "summary": "Sesi aktif",
+        "description": "Sesi berjalan milik pengguna.",
+        "operationId": "getActiveSessions",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "GURU",
+          "WALI_KELAS"
+        ]
+      }
+    },
+    "/api/v1/sesi/{id}/kehadiran": {
+      "get": {
+        "tags": [
+          "sesi"
+        ],
+        "summary": "Kehadiran sesi",
+        "description": "Daftar status dan ringkasan angka.",
+        "operationId": "getSessionAttendance",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "x-required-roles": [
+          "GURU",
+          "WALI_KELAS"
+        ]
+      }
+    },
+    "/api/v1/sesi/{id}/audit": {
+      "get": {
+        "tags": [
+          "sesi"
+        ],
+        "summary": "Audit sesi",
+        "description": "Dua siswa audit yang dipilih sistem; tetap untuk sesi itu.",
+        "operationId": "getSessionAudit",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "x-required-roles": [
+          "GURU",
+          "WALI_KELAS"
+        ]
+      }
+    },
+    "/api/v1/sesi/{id}/verifikasi": {
+      "post": {
+        "tags": [
+          "sesi"
+        ],
+        "summary": "Verifikasi sesi",
+        "description": "Hitung kepala, jawaban audit, konfirmasi T1/opt-out.",
+        "operationId": "verifySession",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "x-required-roles": [
+          "GURU",
+          "WALI_KELAS"
+        ]
+      }
+    },
+    "/api/v1/sesi/{id}/koreksi": {
+      "post": {
+        "tags": [
+          "sesi"
+        ],
+        "summary": "Koreksi kehadiran",
+        "description": "Koreksi status dengan alasan wajib.",
+        "operationId": "correctSession",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "x-required-roles": [
+          "GURU",
+          "WALI_KELAS"
+        ]
+      }
+    },
+    "/api/v1/izin": {
+      "get": {
+        "tags": [
+          "izin"
+        ],
+        "summary": "Daftar izin",
+        "description": "Daftar pengajuan izin.",
+        "operationId": "listLeave",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "WALI_MURID",
+          "WALI_KELAS"
+        ]
+      },
+      "post": {
+        "tags": [
+          "izin"
+        ],
+        "summary": "Ajukan izin",
+        "description": "Ajukan izin; multipart, berkas ≤ 5 MB.",
+        "operationId": "createLeave",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "WALI_MURID",
+          "WALI_KELAS"
+        ]
+      }
+    },
+    "/api/v1/izin/{id}/keputusan": {
+      "post": {
+        "tags": [
+          "izin"
+        ],
+        "summary": "Keputusan izin",
+        "description": "Setujui atau tolak dengan alasan.",
+        "operationId": "decideLeave",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "x-required-roles": [
+          "WALI_KELAS"
+        ]
+      }
+    },
+    "/api/v1/aig/kasus": {
+      "get": {
+        "tags": [
+          "aig"
+        ],
+        "summary": "Daftar kasus AIG",
+        "description": "Kasus integritas kehadiran.",
+        "operationId": "listAigCases",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "WALI_KELAS",
+          "GURU_BK",
+          "KESISWAAN"
+        ]
+      }
+    },
+    "/api/v1/aig/kasus/{id}/resolusi": {
+      "post": {
+        "tags": [
+          "aig"
+        ],
+        "summary": "Resolusi kasus AIG",
+        "description": "Selesaikan kasus integritas.",
+        "operationId": "resolveAigCase",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "x-required-roles": [
+          "WALI_KELAS",
+          "GURU_BK",
+          "KESISWAAN"
+        ]
+      }
+    },
+    "/api/v1/ess/kartu": {
+      "get": {
+        "tags": [
+          "ess"
+        ],
+        "summary": "Daftar Kartu Dukungan",
+        "description": "Kartu Dukungan ESS.",
+        "operationId": "listEssCards",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "WALI_KELAS",
+          "GURU_BK"
+        ]
+      }
+    },
+    "/api/v1/ess/kartu/{id}/tindak-lanjut": {
+      "post": {
+        "tags": [
+          "ess"
+        ],
+        "summary": "Tindak lanjut ESS",
+        "description": "Catat tindak lanjut Kartu Dukungan.",
+        "operationId": "followUpEssCard",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "x-required-roles": [
+          "WALI_KELAS",
+          "GURU_BK"
+        ]
+      }
+    },
+    "/api/v1/laporan": {
+      "get": {
+        "tags": [
+          "laporan"
+        ],
+        "summary": "Ekspor laporan",
+        "description": "Ekspor laporan PDF atau XLSX.",
+        "operationId": "exportReport",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "kelas",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dari",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "sampai",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pdf",
+                "xlsx"
+              ]
+            }
+          }
+        ],
+        "x-required-roles": [
+          "GURU",
+          "WALI_KELAS",
+          "KESISWAAN",
+          "KEPSEK"
+        ]
+      }
+    },
+    "/api/v1/portal/kehadiran": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Kehadiran portal",
+        "description": "Data kehadiran anak sendiri.",
+        "operationId": "portalAttendance",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "WALI_MURID",
+          "SISWA"
+        ]
+      }
+    },
+    "/api/v1/portal/koreksi": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Koreksi portal",
+        "description": "Ajukan koreksi dari portal.",
+        "operationId": "portalCorrection",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "WALI_MURID",
+          "SISWA"
+        ]
+      }
+    },
+    "/api/v1/portal/kotak-masuk": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Kotak masuk portal",
+        "description": "Kotak masuk notifikasi.",
+        "operationId": "portalInbox",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "WALI_MURID",
+          "SISWA"
+        ]
+      }
+    },
+    "/api/v1/admin/nodes": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Daftar node",
+        "description": "Registrasi dan status node.",
+        "operationId": "listNodes",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "ADMIN_TI"
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Registrasi node",
+        "description": "Registrasi node dan kunci publiknya.",
+        "operationId": "registerNode",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "ADMIN_TI"
+        ]
+      }
+    },
+    "/api/v1/admin/nodes/{id}/perintah": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Kirim perintah node",
+        "description": "Kirim perintah tertunda ke node.",
+        "operationId": "sendNodeCommand",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "x-required-roles": [
+          "ADMIN_TI"
+        ]
+      }
+    },
+    "/api/v1/admin/parameter/{kunci}": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Ubah parameter",
+        "description": "Ubah ambang; wajib audit.",
+        "operationId": "updateParameter",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "kunci",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "x-required-roles": [
+          "ADMIN_TI"
+        ]
+      }
+    },
+    "/api/v1/admin/impor": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Impor CSV",
+        "description": "Impor CSV data induk/jadwal.",
+        "operationId": "importAdminCsv",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "ADMIN_TI"
+        ]
+      }
+    },
+    "/api/v1/admin/karantina": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Daftar karantina",
+        "description": "Event yang dikarantina.",
+        "operationId": "listQuarantine",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "ADMIN_TI"
+        ]
+      }
+    },
+    "/api/v1/admin/tiket": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Daftar tiket",
+        "description": "Tiket perangkat dan koreksi.",
+        "operationId": "listTickets",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-required-roles": [
+          "ADMIN_TI"
+        ]
+      }
+    },
+    "/api/v1/admin/pqt/{node_id}/kunci": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Kunci profil PQT",
+        "description": "Kunci profil penempatan node.",
+        "operationId": "lockPlacementProfile",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "node_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "x-required-roles": [
+          "ADMIN_TI"
+        ]
+      }
+    },
+    "/api/v1/webhooks/whatsapp": {
+      "get": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Verifikasi webhook WhatsApp",
+        "description": "Tantangan verifikasi webhook.",
+        "operationId": "whatsappWebhookVerify",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-webhook": true
+      },
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Webhook WhatsApp",
+        "description": "Status pengiriman WhatsApp.",
+        "operationId": "whatsappWebhook",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-webhook": true
+      }
+    },
+    "/api/v1/healthz": {
+      "get": {
+        "tags": [
+          "healthz"
+        ],
+        "summary": "Kesehatan hub",
+        "description": "Kesehatan proses dan DB.",
+        "operationId": "healthz",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "detail"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]*$"
+              },
+              "message": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Belum login atau sesi tidak valid.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Peran tidak diizinkan (RBAC).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

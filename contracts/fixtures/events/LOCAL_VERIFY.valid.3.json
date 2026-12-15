@@ -1,0 +1,34 @@
+{
+  "event_id": "01J00000000000000000000039",
+  "node_id": "node-x1",
+  "seq": 1,
+  "type": "LOCAL_VERIFY",
+  "ts": "2026-12-28T07:03:12.481+07:00",
+  "payload": {
+    "sesi_id": "ses-20261228-1",
+    "guru_id": "guru-01",
+    "hitung_kepala": 30,
+    "audit": [
+      {
+        "siswa_id": "sis-0104",
+        "ada": true
+      }
+    ],
+    "konfirmasi": [
+      {
+        "siswa_id": "sis-0105",
+        "hadir": true
+      }
+    ],
+    "koreksi": [
+      {
+        "siswa_id": "sis-0106",
+        "status_hadir": "HADIR"
+      }
+    ]
+  },
+  "clock_suspect": false,
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+}

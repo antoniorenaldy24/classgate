@@ -1,0 +1,22 @@
+{
+  "scenario": "session-gap",
+  "titik_uji": "setelah sesi 3 FINAL",
+  "scope_siswa": [
+    "sis-0101"
+  ],
+  "sessions": [
+    {
+      "sesi_id": "ses-20270111-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270111-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    }
+  ],
+  "verifications": [],
+  "leaves": [],
+  "evaluated_at": "2027-01-11T11:45:00.000+07:00"
+}

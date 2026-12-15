@@ -1,0 +1,65 @@
+{
+  "scenario": "tc21-hitung-kepala",
+  "titik_uji": "verifikasi sesi 2 sebelum penandaan siswa",
+  "scope_siswa": [
+    "sis-0101",
+    "sis-0102",
+    "sis-0103",
+    "sis-0104",
+    "sis-0105",
+    "sis-0106",
+    "sis-0107",
+    "sis-0108",
+    "sis-0109",
+    "sis-0110",
+    "sis-0111",
+    "sis-0112",
+    "sis-0113",
+    "sis-0114",
+    "sis-0115",
+    "sis-0116",
+    "sis-0117",
+    "sis-0118",
+    "sis-0119",
+    "sis-0120",
+    "sis-0121",
+    "sis-0122",
+    "sis-0123",
+    "sis-0124",
+    "sis-0125",
+    "sis-0126",
+    "sis-0127",
+    "sis-0128",
+    "sis-0129",
+    "sis-0130",
+    "sis-0131",
+    "sis-0132"
+  ],
+  "sessions": [
+    {
+      "sesi_id": "ses-20270111-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270111-2",
+      "status_sesi": "BERJALAN",
+      "cakupan": "OK"
+    }
+  ],
+  "verifications": [
+    {
+      "sesi_id": "ses-20270111-2",
+      "guru_id": "guru-01",
+      "hitung_kepala": 31,
+      "siswa_tidak_hadir": [
+        "sis-0132"
+      ],
+      "audit": [],
+      "konfirmasi": [],
+      "koreksi": []
+    }
+  ],
+  "leaves": [],
+  "evaluated_at": "2027-01-11T09:10:00.000+07:00"
+}

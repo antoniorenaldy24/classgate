@@ -1,0 +1,556 @@
+{
+  "scenario": "tc23-tainted-release-aal1",
+  "titik_uji": "setelah sesi 1 FINAL",
+  "scope_siswa": [
+    "sis-0101",
+    "sis-0102",
+    "sis-0103",
+    "sis-0104",
+    "sis-0105",
+    "sis-0106",
+    "sis-0107",
+    "sis-0108",
+    "sis-0109",
+    "sis-0110",
+    "sis-0111",
+    "sis-0112",
+    "sis-0113",
+    "sis-0114",
+    "sis-0115",
+    "sis-0116",
+    "sis-0117",
+    "sis-0118",
+    "sis-0119",
+    "sis-0120",
+    "sis-0121",
+    "sis-0122",
+    "sis-0123",
+    "sis-0124",
+    "sis-0125",
+    "sis-0126",
+    "sis-0127",
+    "sis-0128",
+    "sis-0129",
+    "sis-0130",
+    "sis-0131",
+    "sis-0132"
+  ],
+  "status_akhir": [
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0102",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0103",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0104",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0105",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0106",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0107",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0108",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0109",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0110",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0111",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0112",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0113",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0114",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0115",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0116",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0117",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0118",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0119",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0120",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0121",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0122",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0123",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0124",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0125",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0126",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0127",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0128",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0129",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0130",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0131",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    },
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0132",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
+    }
+  ],
+  "pnc": [
+    {
+      "siswa_id": "sis-0101",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0101|wali-0101|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0102",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0102|wali-0102|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0103",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0103|wali-0103|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0104",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0104|wali-0104|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0105",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0105|wali-0105|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0106",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0106|wali-0106|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0107",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0107|wali-0107|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0108",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0108|wali-0108|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0109",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0109|wali-0109|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0110",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0110|wali-0110|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0111",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0111|wali-0111|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0112",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0112|wali-0112|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0113",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0113|wali-0113|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0114",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0114|wali-0114|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0115",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0115|wali-0115|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0116",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0116|wali-0116|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0117",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0117|wali-0117|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0118",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0118|wali-0118|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0119",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0119|wali-0119|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0120",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0120|wali-0120|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0121",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0121|wali-0121|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0122",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0122|wali-0122|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0123",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0123|wali-0123|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0124",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0124|wali-0124|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0125",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0125|wali-0125|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0126",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0126|wali-0126|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0127",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0127|wali-0127|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0128",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0128|wali-0128|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0129",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0129|wali-0129|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0130",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0130|wali-0130|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0131",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0131|wali-0131|2027-01-11",
+      "aal": "AAL1"
+    },
+    {
+      "siswa_id": "sis-0132",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "RELEASE",
+      "alasan": "NONE",
+      "kunci_idempoten": "sis-0132|wali-0132|2027-01-11",
+      "aal": "AAL1"
+    }
+  ],
+  "ess": [],
+  "aig": []
+}

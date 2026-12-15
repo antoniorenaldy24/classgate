@@ -1,0 +1,7 @@
+guru_id,nip,nama,peran,username
+guru-01,199900000000000001,"Dwi Lestari, S.Pd.",GURU;WALI_KELAS,dwi.lestari
+guru-02,199900000000000002,"Bima Prakoso, S.Pd.",GURU,bima.prakoso
+guru-03,199900000000000003,"Siti Rahmawati, S.Pd.",GURU,siti.rahmawati
+guru-04,199900000000000004,"Andi Wijaya, S.Pd.",GURU,andi.wijaya
+guru-05,199900000000000005,"Maya Puspita, S.Pd.",GURU,maya.puspita
+guru-06,199900000000000006,"Rizky Ananda, S.Psi.",GURU_BK,rizky.ananda

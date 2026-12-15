@@ -1,0 +1,26 @@
+{
+  "scenario": "izin-menunggu",
+  "titik_uji": "setelah sesi 1 FINAL",
+  "scope_siswa": [
+    "sis-0101"
+  ],
+  "sessions": [
+    {
+      "sesi_id": "ses-20270111-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    }
+  ],
+  "verifications": [],
+  "leaves": [
+    {
+      "siswa_id": "sis-0101",
+      "kategori_izin": "IZIN",
+      "status_izin": "MENUNGGU",
+      "sesi_ids": [
+        "ses-20270111-1"
+      ]
+    }
+  ],
+  "evaluated_at": "2027-01-11T09:00:00.000+07:00"
+}

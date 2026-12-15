@@ -1,0 +1,26 @@
+{
+  "scenario": "izin-menunggu",
+  "titik_uji": "setelah sesi 1 FINAL",
+  "scope_siswa": [
+    "sis-0101"
+  ],
+  "status_akhir": [
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "ALFA"
+    }
+  ],
+  "pnc": [
+    {
+      "siswa_id": "sis-0101",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "HOLD",
+      "alasan": "PENDING_LEAVE",
+      "kunci_idempoten": "sis-0101|wali-0101|2027-01-11"
+    }
+  ],
+  "ess": [],
+  "aig": []
+}

@@ -12,5 +12,8 @@ Berkas kontrak v1:
 - `hub.openapi.json` — salinan OpenAPI hub, SSOT §8.8.
 - `fixtures/hash_vectors.json` — vektor tetap hash dan tanda tangan, SSOT §8.3.
 - `fixtures/events/` — contoh valid dan tidak valid per jenis event, TASKS J-01.
+- `fixtures/roster.json`, `fixtures/guru.json`, `fixtures/jadwal.json` — data fiktif J-03.
+- `fixtures/impor/` — CSV impor data induk dan jadwal J-03.
+- `fixtures/scenarios/` — event emas dan expected J-03.
 
 Kontrak v1 dibekukan pada akhir M0 dan diberi tag `contracts-v1` setelah merge. Setelah itu perubahan kontrak hanya lewat ADR dan PR `contract-change` dengan persetujuan ketiga anggota tim.

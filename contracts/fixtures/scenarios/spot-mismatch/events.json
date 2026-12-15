@@ -1,0 +1,27 @@
+{
+  "scenario": "spot-mismatch",
+  "node_id": "node-x1",
+  "test_public_key_base64": "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ=",
+  "events": [
+    {
+      "event_id": "01J07000000000000000000001",
+      "node_id": "node-x1",
+      "seq": 1,
+      "type": "DETECTED",
+      "ts": "2027-01-11T07:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-11T07:03:00.000+07:00",
+        "track_id": 43,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "adb099025f0e20198a31b96accc546023a0272c82374dd59a076fb92a95260d5",
+      "hash": "8c3ad5740544cfa0099c25467dd1e1aa9516056b17d1a1fdca6ba0c7de3d92c7",
+      "sig": "7fKhGtqo9LsZFA3r5Q/XX2a54i9uHH9R7OE029gFaFHn8jSAvkZ2XtXm/XO/ARHnk0njmR6ADPp1wwxrH+ZUAA=="
+    }
+  ]
+}

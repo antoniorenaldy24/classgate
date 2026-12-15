@@ -1,0 +1,65 @@
+{
+  "guru": [
+    {
+      "guru_id": "guru-01",
+      "nip": "199900000000000001",
+      "nama": "Dwi Lestari, S.Pd.",
+      "mapel": "Matematika",
+      "peran": [
+        "GURU",
+        "WALI_KELAS"
+      ],
+      "username": "dwi.lestari"
+    },
+    {
+      "guru_id": "guru-02",
+      "nip": "199900000000000002",
+      "nama": "Bima Prakoso, S.Pd.",
+      "mapel": "Bahasa Indonesia",
+      "peran": [
+        "GURU"
+      ],
+      "username": "bima.prakoso"
+    },
+    {
+      "guru_id": "guru-03",
+      "nip": "199900000000000003",
+      "nama": "Siti Rahmawati, S.Pd.",
+      "mapel": "IPA",
+      "peran": [
+        "GURU"
+      ],
+      "username": "siti.rahmawati"
+    },
+    {
+      "guru_id": "guru-04",
+      "nip": "199900000000000004",
+      "nama": "Andi Wijaya, S.Pd.",
+      "mapel": "IPS",
+      "peran": [
+        "GURU"
+      ],
+      "username": "andi.wijaya"
+    },
+    {
+      "guru_id": "guru-05",
+      "nip": "199900000000000005",
+      "nama": "Maya Puspita, S.Pd.",
+      "mapel": "Bahasa Inggris",
+      "peran": [
+        "GURU"
+      ],
+      "username": "maya.puspita"
+    },
+    {
+      "guru_id": "guru-06",
+      "nip": "199900000000000006",
+      "nama": "Rizky Ananda, S.Psi.",
+      "mapel": "Bimbingan Konseling",
+      "peran": [
+        "GURU_BK"
+      ],
+      "username": "rizky.ananda"
+    }
+  ]
+}

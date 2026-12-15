@@ -1,0 +1,561 @@
+{
+  "scenario": "ess-4-minggu",
+  "titik_uji": "setelah job ESS minggu ke-4",
+  "scope_siswa": [
+    "sis-0101"
+  ],
+  "sessions": [
+    {
+      "sesi_id": "ses-20270111-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270111-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270111-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270111-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270111-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270112-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270112-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270112-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270112-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270112-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270113-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270113-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270113-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270113-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270113-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270114-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270114-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270114-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270114-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270114-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270115-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270115-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270115-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270115-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270115-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270118-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270118-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270118-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270118-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270118-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270119-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270119-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270119-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270119-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270119-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270120-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270120-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270120-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270120-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270120-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270121-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270121-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270121-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270121-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270121-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270122-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270122-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270122-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270122-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270122-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270125-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270125-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270125-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270125-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270125-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270126-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270126-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270126-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270126-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270126-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270127-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270127-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270127-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270127-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270127-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270128-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270128-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270128-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270128-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270128-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270129-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270129-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270129-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270129-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270129-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270201-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270201-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270201-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270201-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270201-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270202-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270202-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270202-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270202-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270202-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270203-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270203-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270203-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270203-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270203-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270204-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270204-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270204-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270204-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270204-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270205-1",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270205-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270205-3",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270205-4",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270205-5",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    }
+  ],
+  "verifications": [],
+  "leaves": [
+    {
+      "siswa_id": "sis-0101",
+      "kategori_izin": "IZIN",
+      "status_izin": "DISETUJUI",
+      "sesi_ids": [
+        "ses-20270115-1",
+        "ses-20270115-2",
+        "ses-20270115-3",
+        "ses-20270115-4",
+        "ses-20270115-5"
+      ]
+    },
+    {
+      "siswa_id": "sis-0101",
+      "kategori_izin": "IZIN",
+      "status_izin": "DISETUJUI",
+      "sesi_ids": [
+        "ses-20270122-1",
+        "ses-20270122-2",
+        "ses-20270122-3",
+        "ses-20270122-4",
+        "ses-20270122-5"
+      ]
+    },
+    {
+      "siswa_id": "sis-0101",
+      "kategori_izin": "IZIN",
+      "status_izin": "DISETUJUI",
+      "sesi_ids": [
+        "ses-20270129-1",
+        "ses-20270129-2",
+        "ses-20270129-3",
+        "ses-20270129-4",
+        "ses-20270129-5"
+      ]
+    },
+    {
+      "siswa_id": "sis-0101",
+      "kategori_izin": "IZIN",
+      "status_izin": "DISETUJUI",
+      "sesi_ids": [
+        "ses-20270205-1",
+        "ses-20270205-2",
+        "ses-20270205-3",
+        "ses-20270205-4",
+        "ses-20270205-5"
+      ]
+    }
+  ],
+  "evaluated_at": "2027-02-08T08:00:00.000+07:00"
+}

@@ -1,0 +1,22 @@
+{
+  "scenario": "tc20-k4-reset",
+  "titik_uji": "sesi 3 saat berjalan pukul 10:20",
+  "scope_siswa": [
+    "sis-0101"
+  ],
+  "sessions": [
+    {
+      "sesi_id": "ses-20270111-2",
+      "status_sesi": "FINAL",
+      "cakupan": "OK"
+    },
+    {
+      "sesi_id": "ses-20270111-3",
+      "status_sesi": "BERJALAN",
+      "cakupan": "OK"
+    }
+  ],
+  "verifications": [],
+  "leaves": [],
+  "evaluated_at": "2027-01-11T10:20:00.000+07:00"
+}

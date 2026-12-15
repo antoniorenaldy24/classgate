@@ -1,0 +1,26 @@
+{
+  "scenario": "tc19-k2-inheritance",
+  "titik_uji": "akhir sesi 2",
+  "scope_siswa": [
+    "sis-0101"
+  ],
+  "status_akhir": [
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270111-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "LANJUTAN",
+      "aal": "AAL2"
+    }
+  ],
+  "pnc": [],
+  "ess": [],
+  "aig": []
+}

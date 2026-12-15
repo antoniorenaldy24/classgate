@@ -1,0 +1,41 @@
+{
+  "scenario": "session-gap",
+  "titik_uji": "setelah sesi 3 FINAL",
+  "scope_siswa": [
+    "sis-0101"
+  ],
+  "status_akhir": [
+    {
+      "sesi_id": "ses-20270111-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270111-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "ALFA"
+    }
+  ],
+  "pnc": [
+    {
+      "siswa_id": "sis-0101",
+      "sesi_id": "ses-20270111-3",
+      "tanggal": "2027-01-11",
+      "keputusan": "HOLD",
+      "alasan": "OPEN_AIG_CASE",
+      "kunci_idempoten": "sis-0101|wali-0101|2027-01-11"
+    }
+  ],
+  "ess": [],
+  "aig": [
+    {
+      "siswa_id": "sis-0101",
+      "sesi_id": "ses-20270111-3",
+      "kode_aturan_aig": "SESSION_GAP",
+      "tingkat_bukti": "STRONG",
+      "status_kasus": "TERBUKA"
+    }
+  ]
+}

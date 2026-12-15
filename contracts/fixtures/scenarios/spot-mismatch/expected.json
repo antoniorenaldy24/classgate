@@ -1,0 +1,34 @@
+{
+  "scenario": "spot-mismatch",
+  "titik_uji": "setelah sesi 1 FINAL",
+  "scope_siswa": [
+    "sis-0101"
+  ],
+  "status_akhir": [
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "ALFA"
+    }
+  ],
+  "pnc": [
+    {
+      "siswa_id": "sis-0101",
+      "sesi_id": "ses-20270111-1",
+      "tanggal": "2027-01-11",
+      "keputusan": "HOLD",
+      "alasan": "OPEN_AIG_CASE",
+      "kunci_idempoten": "sis-0101|wali-0101|2027-01-11"
+    }
+  ],
+  "ess": [],
+  "aig": [
+    {
+      "siswa_id": "sis-0101",
+      "sesi_id": "ses-20270111-1",
+      "kode_aturan_aig": "SPOT_MISMATCH",
+      "tingkat_bukti": "HARD",
+      "status_kasus": "TERBUKA"
+    }
+  ]
+}

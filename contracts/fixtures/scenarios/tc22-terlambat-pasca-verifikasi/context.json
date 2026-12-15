@@ -1,0 +1,27 @@
+{
+  "scenario": "tc22-terlambat-pasca-verifikasi",
+  "titik_uji": "sesi 1 setelah DETECTED pukul 07:25",
+  "scope_siswa": [
+    "sis-0101"
+  ],
+  "sessions": [
+    {
+      "sesi_id": "ses-20270111-1",
+      "status_sesi": "BERJALAN",
+      "cakupan": "OK",
+      "terverifikasi_pada": "2027-01-11T07:05:00.000+07:00"
+    }
+  ],
+  "verifications": [
+    {
+      "sesi_id": "ses-20270111-1",
+      "guru_id": "guru-01",
+      "terverifikasi_pada": "2027-01-11T07:05:00.000+07:00",
+      "audit": [],
+      "konfirmasi": [],
+      "koreksi": []
+    }
+  ],
+  "leaves": [],
+  "evaluated_at": "2027-01-11T07:26:00.000+07:00"
+}

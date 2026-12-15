@@ -1,0 +1,27 @@
+{
+  "scenario": "tc22-terlambat-pasca-verifikasi",
+  "node_id": "node-x1",
+  "test_public_key_base64": "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ=",
+  "events": [
+    {
+      "event_id": "01J04000000000000000000001",
+      "node_id": "node-x1",
+      "seq": 1,
+      "type": "DETECTED",
+      "ts": "2027-01-11T07:25:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-11T07:25:00.000+07:00",
+        "track_id": 31,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "adb099025f0e20198a31b96accc546023a0272c82374dd59a076fb92a95260d5",
+      "hash": "ebf72949fba43de595ea69e1adecd4b38b133fd90406a64cfe6e8684129bfc17",
+      "sig": "sZ33XpvQMOmHZn9815/vqhUN2t5NHai4Kdt4ayTEPKYwWQvW/oMbsC3R/hQgkrGDemdLp9IudSZwznsHfLFvBA=="
+    }
+  ]
+}

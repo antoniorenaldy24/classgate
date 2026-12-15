@@ -1,0 +1,23 @@
+{
+  "scenario": "tc23-tainted-release-aal1",
+  "node_id": "node-x1",
+  "test_public_key_base64": "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ=",
+  "events": [
+    {
+      "event_id": "01J05000000000000000000001",
+      "node_id": "node-x1",
+      "seq": 1,
+      "type": "CAMERA_STATUS",
+      "ts": "2027-01-11T07:00:00.000+07:00",
+      "payload": {
+        "status": "DOWN",
+        "sejak": "2027-01-11T07:00:00.000+07:00",
+        "detail": "lensa tertutup"
+      },
+      "clock_suspect": false,
+      "prev_hash": "adb099025f0e20198a31b96accc546023a0272c82374dd59a076fb92a95260d5",
+      "hash": "7b8f63aa8d0ba3eb5d96c47a4efe792f6725bcb9d5ac8fa241a3da1ee0b80c4c",
+      "sig": "D/W3pbDR/J07Oa9nWKSDqm4nlm28yFoiL79o01S6qctEElEDyIQsexnPwi7E29kq/fjSP8wvVBLEtDfhaK57AQ=="
+    }
+  ]
+}

@@ -1,0 +1,1607 @@
+{
+  "scenario": "ess-4-minggu",
+  "node_id": "node-x1",
+  "test_public_key_base64": "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ=",
+  "events": [
+    {
+      "event_id": "01J09000000000000000000001",
+      "node_id": "node-x1",
+      "seq": 1,
+      "type": "DETECTED",
+      "ts": "2027-01-11T07:15:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-11T07:15:00.000+07:00",
+        "track_id": 50,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "adb099025f0e20198a31b96accc546023a0272c82374dd59a076fb92a95260d5",
+      "hash": "91065cfdf8d9f098d1023c2a92fbae4df761f8a307d2de84ba9d2ea5b7ccaac6",
+      "sig": "bV7s6IM0mqoBIj2SjaD3cF6GcSeDkSUIF7ccEFWIO+Qzsp7COaQeIehZTZAAI8Rrj6SIDPiXOPXEBM0VM11oDw=="
+    },
+    {
+      "event_id": "01J09000000000000000000002",
+      "node_id": "node-x1",
+      "seq": 2,
+      "type": "DETECTED",
+      "ts": "2027-01-11T08:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-11T08:45:00.000+07:00",
+        "track_id": 51,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "91065cfdf8d9f098d1023c2a92fbae4df761f8a307d2de84ba9d2ea5b7ccaac6",
+      "hash": "d000e242e8fd334828fe9da3ba3c6c7df7c97c32e4754b13b1339397981545f6",
+      "sig": "pj4XTEbzUhaDseIJsq8YBxrOGjwvNo7bn5u7gFq2fDK9piiV9sp1m+FLS+4Pm7GeDwg6GmULA3N7G2ptziHBBg=="
+    },
+    {
+      "event_id": "01J09000000000000000000003",
+      "node_id": "node-x1",
+      "seq": 3,
+      "type": "DETECTED",
+      "ts": "2027-01-11T10:30:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-11T10:30:00.000+07:00",
+        "track_id": 52,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "d000e242e8fd334828fe9da3ba3c6c7df7c97c32e4754b13b1339397981545f6",
+      "hash": "860db63e2c77900660eba8faba19d85d6a4d80e5f8e40d21bcc39aee3bd4b2a5",
+      "sig": "zroCgBhT7w66JK2eu+w971zGQ7rq4WtbpbKNA1OXsVGf1ySkuuUvPdzEx7kH8pvDpFY6ZoZVqF0sB0iPrnaSAw=="
+    },
+    {
+      "event_id": "01J09000000000000000000004",
+      "node_id": "node-x1",
+      "seq": 4,
+      "type": "DETECTED",
+      "ts": "2027-01-11T12:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-11T12:45:00.000+07:00",
+        "track_id": 53,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "860db63e2c77900660eba8faba19d85d6a4d80e5f8e40d21bcc39aee3bd4b2a5",
+      "hash": "7371050c307ae6033a104ec882fd811359ab944b40222d5786c8346616c55b54",
+      "sig": "xKqOUMKr/yQ6srT0agBdSAwaxA8maZqG5tmesRs/ehs/dHfm5qpeFLQHIiupmkQTOGjZQag+SRE/CH3RdSsWDg=="
+    },
+    {
+      "event_id": "01J09000000000000000000005",
+      "node_id": "node-x1",
+      "seq": 5,
+      "type": "DETECTED",
+      "ts": "2027-01-11T14:15:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-11T14:15:00.000+07:00",
+        "track_id": 54,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "7371050c307ae6033a104ec882fd811359ab944b40222d5786c8346616c55b54",
+      "hash": "9b56373e82f451213ee608a4480bd9256d8abed66449baf82a48aad9f9603d87",
+      "sig": "qQ1zaCBQmN6NhtjqTbM6vCVKqMAWYWgXdPL73oCM0naPejd0Mh3Ze/xfsVhxk6ETEP06haDuTjub/s9SIYO2Dg=="
+    },
+    {
+      "event_id": "01J09000000000000000000006",
+      "node_id": "node-x1",
+      "seq": 6,
+      "type": "DETECTED",
+      "ts": "2027-01-12T07:15:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-12T07:15:00.000+07:00",
+        "track_id": 55,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "9b56373e82f451213ee608a4480bd9256d8abed66449baf82a48aad9f9603d87",
+      "hash": "7ff7d0422a0ed74d47058b36e16bf554fcdcf214760513fa819ed8ec41dbd518",
+      "sig": "hON06NvnB+yxVfVa4yJsciMCM3P0pfbDaiRFX485IcW/M2ngWAmFp+8W7eVGXeJ/UbV2QvdICoHUyWyjlEsPBw=="
+    },
+    {
+      "event_id": "01J09000000000000000000007",
+      "node_id": "node-x1",
+      "seq": 7,
+      "type": "DETECTED",
+      "ts": "2027-01-12T08:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-12T08:45:00.000+07:00",
+        "track_id": 56,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "7ff7d0422a0ed74d47058b36e16bf554fcdcf214760513fa819ed8ec41dbd518",
+      "hash": "781873b5f888544006d0e815aef53ee1e469e8e7f01c2440367344947a83db9f",
+      "sig": "i9klaEbczN/LLIS7QryVJHJi17gqyo+PcJCbe1yPr4Yy8vCULuoyiJ4RU/WOsjoXK8Nwd6vkX+cID1Rx/o1lBw=="
+    },
+    {
+      "event_id": "01J09000000000000000000008",
+      "node_id": "node-x1",
+      "seq": 8,
+      "type": "DETECTED",
+      "ts": "2027-01-12T10:18:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-12T10:18:00.000+07:00",
+        "track_id": 57,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "781873b5f888544006d0e815aef53ee1e469e8e7f01c2440367344947a83db9f",
+      "hash": "50c4a4bbe210b28f25ba91fe5b07e6455d92f58dc3ecc71f63abdcbe27db0647",
+      "sig": "sQZ/UaH5j5hoF/luNjhF/QjcKMo0OAnGkhZp/AjxWBe2k8iQq/2Fg1raZTlOh8p9NdhTaG6mLCRg0XbF8V0QDQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000009",
+      "node_id": "node-x1",
+      "seq": 9,
+      "type": "DETECTED",
+      "ts": "2027-01-12T12:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-12T12:33:00.000+07:00",
+        "track_id": 58,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "50c4a4bbe210b28f25ba91fe5b07e6455d92f58dc3ecc71f63abdcbe27db0647",
+      "hash": "235ebabe6d4be4c6669589fc51a2df35015a88d924fae2ae8ab0a282fba1fb44",
+      "sig": "ov/M+vAip7izFEcrMZ+npW12H20sTHKkj0OOBhrx89hjBr/nUb6vdHqDVrk1pT+tu5iZQKp/P1v9ror76zkeCQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000010",
+      "node_id": "node-x1",
+      "seq": 10,
+      "type": "DETECTED",
+      "ts": "2027-01-12T14:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-12T14:03:00.000+07:00",
+        "track_id": 59,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "235ebabe6d4be4c6669589fc51a2df35015a88d924fae2ae8ab0a282fba1fb44",
+      "hash": "3aa1257030d4a08c4a940573ca2791fba67d5a0e05329c1ad5858588552d0c8c",
+      "sig": "OH1Wl8h1WHF6v9eEL804Vir2YT6bvY2T1e1Ve+am5L+gPo5DpE5Pk7ZvscAYxv9C1J1bwC9MftNcW7XfJc5xDA=="
+    },
+    {
+      "event_id": "01J09000000000000000000011",
+      "node_id": "node-x1",
+      "seq": 11,
+      "type": "DETECTED",
+      "ts": "2027-01-13T07:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-13T07:03:00.000+07:00",
+        "track_id": 60,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "3aa1257030d4a08c4a940573ca2791fba67d5a0e05329c1ad5858588552d0c8c",
+      "hash": "3059d873bf0f4045236e5fe16649e083f5e0c0211a9a484dac757ba9a230ae11",
+      "sig": "fXRheq6t5WZQO5PJ0NfexaBmStleLGgWpzU1FXt0xkrhCXilLLb8lQSq7E72HJHRLJSBuYa2nvRM5mR5iXsXAA=="
+    },
+    {
+      "event_id": "01J09000000000000000000012",
+      "node_id": "node-x1",
+      "seq": 12,
+      "type": "DETECTED",
+      "ts": "2027-01-13T08:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-13T08:33:00.000+07:00",
+        "track_id": 61,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "3059d873bf0f4045236e5fe16649e083f5e0c0211a9a484dac757ba9a230ae11",
+      "hash": "3126c800683044fcf7326664f1d3e429333eb8db9f459d22863648339e5ffffd",
+      "sig": "z7NBei3et+A0EiJfJ7yjaAKszrS1IFSBLsO+FKJGjqNQAneVa/ufXwmpLIesd0tFzxAA3gu/7WyFANRVR1zGDQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000013",
+      "node_id": "node-x1",
+      "seq": 13,
+      "type": "DETECTED",
+      "ts": "2027-01-13T10:18:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-13T10:18:00.000+07:00",
+        "track_id": 62,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "3126c800683044fcf7326664f1d3e429333eb8db9f459d22863648339e5ffffd",
+      "hash": "70bc1cdc37ba5b68c7e9d7240fb1a6a3720e2420d9d13800ca2206283c9cc1da",
+      "sig": "0C/BBtFWuqmtXHfzUA0a3u1UP1+MMBFMRabWfjd2sLAHTreUgh76+Dp0/JKNxrYh5fkkYinCtTlbJUmiEZUOCA=="
+    },
+    {
+      "event_id": "01J09000000000000000000014",
+      "node_id": "node-x1",
+      "seq": 14,
+      "type": "DETECTED",
+      "ts": "2027-01-13T12:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-13T12:33:00.000+07:00",
+        "track_id": 63,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "70bc1cdc37ba5b68c7e9d7240fb1a6a3720e2420d9d13800ca2206283c9cc1da",
+      "hash": "2d8558783254c6689edb45662b36129fe10806dca62ae06de27a6e95c23d8c84",
+      "sig": "6Nxv64PQ/2AGGzKSoP7DdhUuirZM1bdGuVOSh9iPI7apg173mBCuJpwiZSZ/jR/qcVb031F6K3v/I439CNHXCQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000015",
+      "node_id": "node-x1",
+      "seq": 15,
+      "type": "DETECTED",
+      "ts": "2027-01-13T14:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-13T14:03:00.000+07:00",
+        "track_id": 64,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "2d8558783254c6689edb45662b36129fe10806dca62ae06de27a6e95c23d8c84",
+      "hash": "a5deac4b681b22e1752513aa913a6fd953a68eccf244635d72db31d1399c92a1",
+      "sig": "+fIljPFlgRiJWKoZ9cIlWdm3X8thj2t7clKVBeRU8O157HaNQq16/2m2joqlcHdFV0noAq+Qb1ZHMVsuJvJLCA=="
+    },
+    {
+      "event_id": "01J09000000000000000000016",
+      "node_id": "node-x1",
+      "seq": 16,
+      "type": "DETECTED",
+      "ts": "2027-01-14T07:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-14T07:03:00.000+07:00",
+        "track_id": 65,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "a5deac4b681b22e1752513aa913a6fd953a68eccf244635d72db31d1399c92a1",
+      "hash": "77f85aac6587c2ef956ae45fe3aee9eff71f209e4d9d10809da394aaf6e74bce",
+      "sig": "UUfdQkDulj74mWkeCAzNEzRC+UsTlaUvDUFk1v6MaoiXPkHNcUojPAWlRuQtRPK++GKRaayypXUP+9Wks4gzDw=="
+    },
+    {
+      "event_id": "01J09000000000000000000017",
+      "node_id": "node-x1",
+      "seq": 17,
+      "type": "DETECTED",
+      "ts": "2027-01-14T08:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-14T08:33:00.000+07:00",
+        "track_id": 66,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "77f85aac6587c2ef956ae45fe3aee9eff71f209e4d9d10809da394aaf6e74bce",
+      "hash": "8a8ba82014f98a758d04cad04a70e1535aeae25130129ed20006e401e7f218a0",
+      "sig": "TJhAIX/6lQPsjRWU5+M7L9nyHTMtOqncAb4FO+b1NKx52EN8lEmwXUKQ4y0PwawmqPp0/a9bnwIBjC3gzIE6AA=="
+    },
+    {
+      "event_id": "01J09000000000000000000018",
+      "node_id": "node-x1",
+      "seq": 18,
+      "type": "DETECTED",
+      "ts": "2027-01-14T10:18:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-14T10:18:00.000+07:00",
+        "track_id": 67,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "8a8ba82014f98a758d04cad04a70e1535aeae25130129ed20006e401e7f218a0",
+      "hash": "5a464590605965ce0fdeddc2f7a972c4f31b59bd400949b5f03c9ab401d9dcc1",
+      "sig": "QXCsE8XliMOi/kuY/5ogccMN70sa/ZMjaXcFsqj80Wa2K8TOFqBjqLWMOMp6tWvYGPIrWGJFq+DKjqbHgiulDg=="
+    },
+    {
+      "event_id": "01J09000000000000000000019",
+      "node_id": "node-x1",
+      "seq": 19,
+      "type": "DETECTED",
+      "ts": "2027-01-14T12:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-14T12:33:00.000+07:00",
+        "track_id": 68,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "5a464590605965ce0fdeddc2f7a972c4f31b59bd400949b5f03c9ab401d9dcc1",
+      "hash": "9205e2e0b3fa887c7c124822bbb794eb9063553f40d94e60e60eee0dbb94f636",
+      "sig": "6OTpNACP4ycMndk06XgwuFD60/w0/WcOR2OhEZzKDMKi1z0aInz75n9K4qRnGOCUAjpEvKOxmGhDnslX5etZCg=="
+    },
+    {
+      "event_id": "01J09000000000000000000020",
+      "node_id": "node-x1",
+      "seq": 20,
+      "type": "DETECTED",
+      "ts": "2027-01-14T14:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-14T14:03:00.000+07:00",
+        "track_id": 69,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "9205e2e0b3fa887c7c124822bbb794eb9063553f40d94e60e60eee0dbb94f636",
+      "hash": "d2595e77e3f4c86d3ae877c61e436c4721cb1b1f5e0406ff1d3be4904aa3bb50",
+      "sig": "jsmG7mWvYqlie+O++rtFi2OmTGBbNMnjnZgs0ZzAdGpdlOoQ5EO2PwsvwB3NADmupbSs10JmlQKQDK/iqf+UDw=="
+    },
+    {
+      "event_id": "01J09000000000000000000021",
+      "node_id": "node-x1",
+      "seq": 21,
+      "type": "DETECTED",
+      "ts": "2027-01-18T07:15:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-18T07:15:00.000+07:00",
+        "track_id": 70,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "d2595e77e3f4c86d3ae877c61e436c4721cb1b1f5e0406ff1d3be4904aa3bb50",
+      "hash": "81ba15285b609f4e35c7788d3524d5876179ca14a10e7b775cdc1652ffb583ee",
+      "sig": "vrmK0SmaEsjVqlfVJD8kQas85ZHf2Fd+yJFNSwQr/Ni4jaQLdmnQmK/58Z25ZZy3uP23W1js7ianixSZ5oMYBw=="
+    },
+    {
+      "event_id": "01J09000000000000000000022",
+      "node_id": "node-x1",
+      "seq": 22,
+      "type": "DETECTED",
+      "ts": "2027-01-18T08:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-18T08:45:00.000+07:00",
+        "track_id": 71,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "81ba15285b609f4e35c7788d3524d5876179ca14a10e7b775cdc1652ffb583ee",
+      "hash": "6e8fd2904485629159644f8fc94a3c8b95b6ae4accee8d174223a78b1ad5d208",
+      "sig": "PoGqFHYfF/+ppzONUR6ufmOw7AWxMs+q0ozp3MS3ZZg9zDP5z0Ms8UCIB4xMybIxC/6JmdQrfGllQ6wkTH5YAw=="
+    },
+    {
+      "event_id": "01J09000000000000000000023",
+      "node_id": "node-x1",
+      "seq": 23,
+      "type": "DETECTED",
+      "ts": "2027-01-18T10:30:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-18T10:30:00.000+07:00",
+        "track_id": 72,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "6e8fd2904485629159644f8fc94a3c8b95b6ae4accee8d174223a78b1ad5d208",
+      "hash": "3d3537f81a73cd5333951fcbf0561587a8f18d0fc48c5a86ad3d9ceebf7c8ad0",
+      "sig": "K8saJ5DP91mD5Fg7paoMaWAKWTkZTcFxaPHWxxUGKiNELgPX6WWMa8DI6mXEvuNn7wg/KoZsYde1jG3WtNQFDw=="
+    },
+    {
+      "event_id": "01J09000000000000000000024",
+      "node_id": "node-x1",
+      "seq": 24,
+      "type": "DETECTED",
+      "ts": "2027-01-18T12:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-18T12:45:00.000+07:00",
+        "track_id": 73,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "3d3537f81a73cd5333951fcbf0561587a8f18d0fc48c5a86ad3d9ceebf7c8ad0",
+      "hash": "cf3cbf767bc20e6bf62544c0c1178e00516b60f094ad173573186f6b67d9ded5",
+      "sig": "lOHp1BZe/SCPFgr5PXwITbkjxKOidq7yo0qXUdd4Ctav5p//BYsDSb7/Fw9P9mcTugRtnBw1tP1rgp9+ycm1Bg=="
+    },
+    {
+      "event_id": "01J09000000000000000000025",
+      "node_id": "node-x1",
+      "seq": 25,
+      "type": "DETECTED",
+      "ts": "2027-01-18T14:15:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-18T14:15:00.000+07:00",
+        "track_id": 74,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "cf3cbf767bc20e6bf62544c0c1178e00516b60f094ad173573186f6b67d9ded5",
+      "hash": "bd4c3d31d54ad1ffb7f993e45f4628ecc5f4ce95ee0512ab15d3648ba6c7ee78",
+      "sig": "BBiFVbedjO4SEyOENZNJ8K391g6lJ9IkmG4hJ4V6jZL0VzqRqSxyYTitoSmZv+XQqSt7SjAU6I+O8Oh5XkasCQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000026",
+      "node_id": "node-x1",
+      "seq": 26,
+      "type": "DETECTED",
+      "ts": "2027-01-19T07:15:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-19T07:15:00.000+07:00",
+        "track_id": 75,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "bd4c3d31d54ad1ffb7f993e45f4628ecc5f4ce95ee0512ab15d3648ba6c7ee78",
+      "hash": "1f418be070c2879e821da5ee8422013ec228979ea7dae7a5ef46d56f436a2ad7",
+      "sig": "RLk2NfD7F0hC0eHo8AZVlaRdUNkncThUg5a0qpEz8d1n4sx4R8rY62WAHyyI6sCz45kpD4FKdIdlIifVVONRAw=="
+    },
+    {
+      "event_id": "01J09000000000000000000027",
+      "node_id": "node-x1",
+      "seq": 27,
+      "type": "DETECTED",
+      "ts": "2027-01-19T08:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-19T08:45:00.000+07:00",
+        "track_id": 76,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "1f418be070c2879e821da5ee8422013ec228979ea7dae7a5ef46d56f436a2ad7",
+      "hash": "d602e7edf8cd5ee3d1f7798c9ae12e5471a228f1519e1c2db81fecb42af22c25",
+      "sig": "NFPSKmd8aZrGZTFzBH/TXEWe4VWmom1urigQlbRMqPneicTEtFU9D8bVLKHr30ee69kUFf1j1X12DHWwJlfRBQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000028",
+      "node_id": "node-x1",
+      "seq": 28,
+      "type": "DETECTED",
+      "ts": "2027-01-19T10:30:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-19T10:30:00.000+07:00",
+        "track_id": 77,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "d602e7edf8cd5ee3d1f7798c9ae12e5471a228f1519e1c2db81fecb42af22c25",
+      "hash": "d5fe2360aba3b1be719b3a7720ee834dac3a2efdc61e6f947e177f73f59fec0b",
+      "sig": "9bNU1VdhsA6yQdOmG0XKz4EOdpdysNog2CnIbrEaopTm4NfmuBnXDxziDDFKrvVhd1p1f/uqGtdYusLkkebLDQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000029",
+      "node_id": "node-x1",
+      "seq": 29,
+      "type": "DETECTED",
+      "ts": "2027-01-19T12:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-19T12:45:00.000+07:00",
+        "track_id": 78,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "d5fe2360aba3b1be719b3a7720ee834dac3a2efdc61e6f947e177f73f59fec0b",
+      "hash": "71f8db0af4a4570a8a9eac37ff4659740dbf4b1fce07befb740b80b489457236",
+      "sig": "ZoPLciLNprUlLzNo5p+vp1/daRqNfnoc2DpXfRHSRakZwXltr2Yq1YH5xQ7V9EA6nl5I/++GWc4OAciwa+r+Ag=="
+    },
+    {
+      "event_id": "01J09000000000000000000030",
+      "node_id": "node-x1",
+      "seq": 30,
+      "type": "DETECTED",
+      "ts": "2027-01-19T14:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-19T14:03:00.000+07:00",
+        "track_id": 79,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "71f8db0af4a4570a8a9eac37ff4659740dbf4b1fce07befb740b80b489457236",
+      "hash": "cba96b6f3abfffc1404825d7b04aae9b713f35dd042c00948ecf54d2d1a221f5",
+      "sig": "KJqQ95kitC7KLjp06jK24vr6rhwK7fdo+W/lqg3z5yxm6Y0JXbEBYYnp1gY1M/wc11YLMoG0IlL11HYMsjcoAQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000031",
+      "node_id": "node-x1",
+      "seq": 31,
+      "type": "DETECTED",
+      "ts": "2027-01-20T07:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-20T07:03:00.000+07:00",
+        "track_id": 80,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "cba96b6f3abfffc1404825d7b04aae9b713f35dd042c00948ecf54d2d1a221f5",
+      "hash": "b25c95ad42f67eaa0a9653ca0e17106354b196c50f4caf8c2069ffe33b1ff5af",
+      "sig": "Euf7Vah6m6k5wldzS3vanTB54jcS1Om1dPKJYb3TOBifdDJSco9dghlbu4RzGaXi5pEdAaO37XuCbcmsTnpfDg=="
+    },
+    {
+      "event_id": "01J09000000000000000000032",
+      "node_id": "node-x1",
+      "seq": 32,
+      "type": "DETECTED",
+      "ts": "2027-01-20T08:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-20T08:33:00.000+07:00",
+        "track_id": 81,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "b25c95ad42f67eaa0a9653ca0e17106354b196c50f4caf8c2069ffe33b1ff5af",
+      "hash": "ad4bee7bb905fd6436c3e6a3e2393bdb8c5aaf7e03808c547d8d3a012f7e571b",
+      "sig": "BDdLlGLzEMIQ8JvXOzxTluLvn3bZDCqy1gp2S4aCZL9E++WQ1Hx3y5S/HpdyjgIoRvbTLSRpCwfBS6bQWXGMDg=="
+    },
+    {
+      "event_id": "01J09000000000000000000033",
+      "node_id": "node-x1",
+      "seq": 33,
+      "type": "DETECTED",
+      "ts": "2027-01-20T10:18:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-20T10:18:00.000+07:00",
+        "track_id": 82,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "ad4bee7bb905fd6436c3e6a3e2393bdb8c5aaf7e03808c547d8d3a012f7e571b",
+      "hash": "3be4cf5084d6ecb33aa085991ada42a971f61c1a9a558352dd1cb6dc14b28168",
+      "sig": "c39f/XhyxCguJ8tcBzh8D9Qwfk/3vT+B/B12NrfvbXpRTpiAn+XJOvebn0IHh3SEwksynqJ1ftXOm4BYkNz1Bg=="
+    },
+    {
+      "event_id": "01J09000000000000000000034",
+      "node_id": "node-x1",
+      "seq": 34,
+      "type": "DETECTED",
+      "ts": "2027-01-20T12:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-20T12:33:00.000+07:00",
+        "track_id": 83,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "3be4cf5084d6ecb33aa085991ada42a971f61c1a9a558352dd1cb6dc14b28168",
+      "hash": "7787d1a92053958af20f63af661d42b5733b3273ae0c3657840c28c1e2b51fb5",
+      "sig": "xWPhhm/7xLL4TGsCcFH/kPCJNjgI3gJYswcnNDtktXUH1aigdRCKqzsO/CZly3DD1ILJy+PbpOskRo6JPWJGAg=="
+    },
+    {
+      "event_id": "01J09000000000000000000035",
+      "node_id": "node-x1",
+      "seq": 35,
+      "type": "DETECTED",
+      "ts": "2027-01-20T14:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-20T14:03:00.000+07:00",
+        "track_id": 84,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "7787d1a92053958af20f63af661d42b5733b3273ae0c3657840c28c1e2b51fb5",
+      "hash": "d13971d8d91a67ce48a8e710805ddc300de61a69f29e3a1ca1dfad9082980625",
+      "sig": "a39npUTjGNkPeuig4TSmO0XOOG90/S9IhCJUM1TsgbvKh0eJCXJ6c8tdexRtQ1NBZa6cdsuNHK0T05T7Q3FZDg=="
+    },
+    {
+      "event_id": "01J09000000000000000000036",
+      "node_id": "node-x1",
+      "seq": 36,
+      "type": "DETECTED",
+      "ts": "2027-01-21T07:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-21T07:03:00.000+07:00",
+        "track_id": 85,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "d13971d8d91a67ce48a8e710805ddc300de61a69f29e3a1ca1dfad9082980625",
+      "hash": "7f01112ecc3a48c827343e0104bc925e04c49884559970e8d1893f12f3d3ff31",
+      "sig": "WEGMwHN30Q8XhU6kik72NdJ8ReM39NL7Z2jzNW2OtKM+fhnPdxQk2/JxdyqGiP3u86yo63aXbFGU1lk5YSHUAA=="
+    },
+    {
+      "event_id": "01J09000000000000000000037",
+      "node_id": "node-x1",
+      "seq": 37,
+      "type": "DETECTED",
+      "ts": "2027-01-21T08:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-21T08:33:00.000+07:00",
+        "track_id": 86,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "7f01112ecc3a48c827343e0104bc925e04c49884559970e8d1893f12f3d3ff31",
+      "hash": "d872d7ec85b5038e1f0298049d6de0d8403eff8488e1a3355b5e8155109a8c06",
+      "sig": "2/ZmwOHzzvDHfthKElvrJABpig1TgFWqOd9FJo2WUc99mrGuf+FiuhltCdNGQhJxEOd3NYclz9XPFOeveDTeCQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000038",
+      "node_id": "node-x1",
+      "seq": 38,
+      "type": "DETECTED",
+      "ts": "2027-01-21T10:18:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-21T10:18:00.000+07:00",
+        "track_id": 87,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "d872d7ec85b5038e1f0298049d6de0d8403eff8488e1a3355b5e8155109a8c06",
+      "hash": "ef3e142ff98101cef28cd4560f02ad6be312a89cf5525a58985a110e3f8a2ac0",
+      "sig": "f6IKlXoZicl659OY1+A35rd1/fC1tAoOzPfC6IPTTp1nFK9PGZ7XBxxDhRSh+Wen/vFY7ECz19g1sAQseFjiCA=="
+    },
+    {
+      "event_id": "01J09000000000000000000039",
+      "node_id": "node-x1",
+      "seq": 39,
+      "type": "DETECTED",
+      "ts": "2027-01-21T12:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-21T12:33:00.000+07:00",
+        "track_id": 88,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "ef3e142ff98101cef28cd4560f02ad6be312a89cf5525a58985a110e3f8a2ac0",
+      "hash": "106fce725c030b39ef5b3f0d2a89e228e28621920ab00619c8ac3c71c3d4a028",
+      "sig": "PXgUUapjGHsFuPs5XL8C+iQXOLro0OU2CoBMRGN3a21b/FEEW/LpPcPRJnuVmyZJ5L0i5ioPxwPubahe9CC3Ag=="
+    },
+    {
+      "event_id": "01J09000000000000000000040",
+      "node_id": "node-x1",
+      "seq": 40,
+      "type": "DETECTED",
+      "ts": "2027-01-21T14:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-21T14:03:00.000+07:00",
+        "track_id": 89,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "106fce725c030b39ef5b3f0d2a89e228e28621920ab00619c8ac3c71c3d4a028",
+      "hash": "277cff1281fbeddbb906e2bb52ffccc17dc9e898f8478ae311e8a81960cdef94",
+      "sig": "PEVYGjUqcFHQ2uD2SuBFr7k4FZx+3Ajgo4dXNBkwijsipG+puhsEkCsOjtRAKkfkquGCy81AK1mgnlr2QTzqBg=="
+    },
+    {
+      "event_id": "01J09000000000000000000041",
+      "node_id": "node-x1",
+      "seq": 41,
+      "type": "DETECTED",
+      "ts": "2027-01-25T07:15:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-25T07:15:00.000+07:00",
+        "track_id": 90,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "277cff1281fbeddbb906e2bb52ffccc17dc9e898f8478ae311e8a81960cdef94",
+      "hash": "24a6a5939bc37c10d66b48f11cf883a1bf82ad85c2ffdd3994e437c886247803",
+      "sig": "IPEGJ8vWBBhas06aSDPko0CtsXvUajI6OUk4M9KRbDE9yEKBZdFoZBmFtVu3R9m075q4WNynMf9iht6t80hWCg=="
+    },
+    {
+      "event_id": "01J09000000000000000000042",
+      "node_id": "node-x1",
+      "seq": 42,
+      "type": "DETECTED",
+      "ts": "2027-01-25T08:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-25T08:45:00.000+07:00",
+        "track_id": 91,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "24a6a5939bc37c10d66b48f11cf883a1bf82ad85c2ffdd3994e437c886247803",
+      "hash": "3d2d6e06196b8b2f9b5b256740f056cad1e3d8238ff5313781ecc03eab6f0e1c",
+      "sig": "QeY/A7cI0s5mP9OHWqXUdaDOavSDOeiboCh9movgbcxOB08/T3kY/91OVTCuLPRQhdnot7ipLumcjOYP9GOPDw=="
+    },
+    {
+      "event_id": "01J09000000000000000000043",
+      "node_id": "node-x1",
+      "seq": 43,
+      "type": "DETECTED",
+      "ts": "2027-01-25T10:30:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-25T10:30:00.000+07:00",
+        "track_id": 92,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "3d2d6e06196b8b2f9b5b256740f056cad1e3d8238ff5313781ecc03eab6f0e1c",
+      "hash": "6f45898a740a513b4919d765d8087cbf797388a3e7e4bc0e2422a88f17e826f5",
+      "sig": "lloSi9bq1eCmnZC+aUmmhMbXjjWwkggCngEgMWUOuBwTWqLdFNz71EiDGv2Njy1cE80KizLwUSe/BsHHSKUaCw=="
+    },
+    {
+      "event_id": "01J09000000000000000000044",
+      "node_id": "node-x1",
+      "seq": 44,
+      "type": "DETECTED",
+      "ts": "2027-01-25T12:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-25T12:45:00.000+07:00",
+        "track_id": 93,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "6f45898a740a513b4919d765d8087cbf797388a3e7e4bc0e2422a88f17e826f5",
+      "hash": "247125bbf52b2b37015faf49182a8e3d8bc5dd60fafa392a6c397bc8700cab02",
+      "sig": "Z8xuTTarBWqwYUr0zq21AHrUUyi4jFJ6ATuHB8jLboqdbTPgTzId3RFeKb9Wci9eN6Bnleg9FqjvqSEeyropDw=="
+    },
+    {
+      "event_id": "01J09000000000000000000045",
+      "node_id": "node-x1",
+      "seq": 45,
+      "type": "DETECTED",
+      "ts": "2027-01-25T14:15:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-25T14:15:00.000+07:00",
+        "track_id": 94,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "247125bbf52b2b37015faf49182a8e3d8bc5dd60fafa392a6c397bc8700cab02",
+      "hash": "5264ae85dd23bd9d40446e38a630e45be485c921813f924b0ab17f9f16c7072e",
+      "sig": "ZRaIsHZQ1I+ql42MMKS9Xcedk5KWt1mG9DZq392aVxMpCS6WDt4qLEBHE1o6eHVe5t1zRkVCGaj2xxiefvA6Ag=="
+    },
+    {
+      "event_id": "01J09000000000000000000046",
+      "node_id": "node-x1",
+      "seq": 46,
+      "type": "DETECTED",
+      "ts": "2027-01-26T07:15:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-26T07:15:00.000+07:00",
+        "track_id": 95,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "5264ae85dd23bd9d40446e38a630e45be485c921813f924b0ab17f9f16c7072e",
+      "hash": "38a8b5f043f9d3873400ce6b837f423f7785c6fda2379d85e1e67d76b9226d85",
+      "sig": "SlA9yfHpvB8gN6OVCVy2DzY08arUDu2RNWTrYg1e+SIdhM0/wrblEhgjnVGfwJ9jTFQh0SrnL5qWOy0bwd4PBA=="
+    },
+    {
+      "event_id": "01J09000000000000000000047",
+      "node_id": "node-x1",
+      "seq": 47,
+      "type": "DETECTED",
+      "ts": "2027-01-26T08:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-26T08:45:00.000+07:00",
+        "track_id": 96,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "38a8b5f043f9d3873400ce6b837f423f7785c6fda2379d85e1e67d76b9226d85",
+      "hash": "9c73707f03bbd2820636c12e66a1fa03fc93cb6a898c2a4d351775e8b9d44d98",
+      "sig": "iuWzxSnBFhUBPQkzxzKX+Zwkox03jBSrs2+2+Ny/fWMP8GyE1ok7W/ykmG4qTSSCOcTRMKWbn4sti1dsxL6qBg=="
+    },
+    {
+      "event_id": "01J09000000000000000000048",
+      "node_id": "node-x1",
+      "seq": 48,
+      "type": "DETECTED",
+      "ts": "2027-01-26T10:30:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-26T10:30:00.000+07:00",
+        "track_id": 97,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "9c73707f03bbd2820636c12e66a1fa03fc93cb6a898c2a4d351775e8b9d44d98",
+      "hash": "7319a81cc39bfd06236c44b98f015bf6d4b96ef24cca2a05465a4144e53aa772",
+      "sig": "ysdI9BbDYAR9bfUPsd9Sqpr5tmLZtpdAaZ3OMcw3jaPq5hnWKgIWwjGKSvjx2zD5lKzsOFbOfTL1Q/tiYRyYBw=="
+    },
+    {
+      "event_id": "01J09000000000000000000049",
+      "node_id": "node-x1",
+      "seq": 49,
+      "type": "DETECTED",
+      "ts": "2027-01-26T12:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-26T12:45:00.000+07:00",
+        "track_id": 98,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "7319a81cc39bfd06236c44b98f015bf6d4b96ef24cca2a05465a4144e53aa772",
+      "hash": "178db61ec4219aaeee56d4888244d1267382ea43ee649eb1cf2e84bfe0e9c751",
+      "sig": "pV5TDS4O+QYQe7pJQcLvmTMq7I0nI7zwHmCtgSOUXQgmb+9et5ConvhTv3/RMUplCmCGV7CHTH7eAS73aO90BA=="
+    },
+    {
+      "event_id": "01J09000000000000000000050",
+      "node_id": "node-x1",
+      "seq": 50,
+      "type": "DETECTED",
+      "ts": "2027-01-26T14:15:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-26T14:15:00.000+07:00",
+        "track_id": 99,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "178db61ec4219aaeee56d4888244d1267382ea43ee649eb1cf2e84bfe0e9c751",
+      "hash": "d1afed1ffc2b96f4975296ae9522b54d55e2f49d8b0a7e50217cda1c38947c9a",
+      "sig": "HPMaB5x/5OmKZZneWILzJHOwIbxjp5ywrXn+xIzpps41rqzjiUA6nEGXlbhuDTfKvgv9o/OQzpDrqnTWwk2zCg=="
+    },
+    {
+      "event_id": "01J09000000000000000000051",
+      "node_id": "node-x1",
+      "seq": 51,
+      "type": "DETECTED",
+      "ts": "2027-01-27T07:15:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-27T07:15:00.000+07:00",
+        "track_id": 100,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "d1afed1ffc2b96f4975296ae9522b54d55e2f49d8b0a7e50217cda1c38947c9a",
+      "hash": "af40108906d1b598dc3dbf4d7819f445efb5e283778b00de8528f65d1fac9c2b",
+      "sig": "0Nu311zGT4QFzeGDXo3jtXFAensbd6oyRY45lT4XVQrbsvRYVOubJgymaF2WFPsNyCkz8PfsJ8joy4rq2hB+Dw=="
+    },
+    {
+      "event_id": "01J09000000000000000000052",
+      "node_id": "node-x1",
+      "seq": 52,
+      "type": "DETECTED",
+      "ts": "2027-01-27T08:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-27T08:45:00.000+07:00",
+        "track_id": 101,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "af40108906d1b598dc3dbf4d7819f445efb5e283778b00de8528f65d1fac9c2b",
+      "hash": "d7329971b0d8ec81a779da3bc57142e4445cac7f88d28dc78e761895d4383183",
+      "sig": "9QKaxbuD9Bv7asSEy6UKKHOrO2E1WkPxMvG4QwVTcedRuCyofZqV6lcVuEEU+J8ya7w7xVXnHmD2Kmdk/JePAw=="
+    },
+    {
+      "event_id": "01J09000000000000000000053",
+      "node_id": "node-x1",
+      "seq": 53,
+      "type": "DETECTED",
+      "ts": "2027-01-27T10:30:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-27T10:30:00.000+07:00",
+        "track_id": 102,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "d7329971b0d8ec81a779da3bc57142e4445cac7f88d28dc78e761895d4383183",
+      "hash": "fdd7333d507519c8edabb21a3fcbb24c13b455e48d3a85df270af3ad638cb7e5",
+      "sig": "tHv4uJZI/3sCTP9cM7/BEARxKAStoewfbjrUYZefipOslCxalnPMSKzS8NqERYMWIrvyBPPGstfENBR/xdAvCw=="
+    },
+    {
+      "event_id": "01J09000000000000000000054",
+      "node_id": "node-x1",
+      "seq": 54,
+      "type": "DETECTED",
+      "ts": "2027-01-27T12:45:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-27T12:45:00.000+07:00",
+        "track_id": 103,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "fdd7333d507519c8edabb21a3fcbb24c13b455e48d3a85df270af3ad638cb7e5",
+      "hash": "9d970c20a98ca52f6eca5f8712a3546cd75e3310e72c58cc7c2ee50bb6a6a11d",
+      "sig": "R/bWPbcWsiRXhHoSzbyNE70YCFQr6dNGcV35YWVdRfx7oNRkbXofLqzl040aufnWvkDmtKpPqRNrT6FSuKkSAw=="
+    },
+    {
+      "event_id": "01J09000000000000000000055",
+      "node_id": "node-x1",
+      "seq": 55,
+      "type": "DETECTED",
+      "ts": "2027-01-27T14:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-27T14:03:00.000+07:00",
+        "track_id": 104,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "9d970c20a98ca52f6eca5f8712a3546cd75e3310e72c58cc7c2ee50bb6a6a11d",
+      "hash": "539ceaff73b2beea9b923581a4156eb5ce3156d0d38c045d3192c87194b819b3",
+      "sig": "l6eIGgC8jw8wIXgF1qRKTbBr3QdpdQlWvjwnPHNoRPHT0F9JOr9C5ZxqawMNrYWpBMjZiv0srAz2T5AwE3vFDg=="
+    },
+    {
+      "event_id": "01J09000000000000000000056",
+      "node_id": "node-x1",
+      "seq": 56,
+      "type": "DETECTED",
+      "ts": "2027-01-28T07:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-28T07:03:00.000+07:00",
+        "track_id": 105,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "539ceaff73b2beea9b923581a4156eb5ce3156d0d38c045d3192c87194b819b3",
+      "hash": "d25d956e6334c7e0cf6929c78f0a30170aa06fa4cc01afc714077d43e62b6a2b",
+      "sig": "6Y/3X+Rc7ab/okZNgqjrT17lsEcOIB5nQ87FbKsWHftmU5+jNPDFsxHDAAuhGCXJsaMPJ0daS+ujFDUZjnyGAw=="
+    },
+    {
+      "event_id": "01J09000000000000000000057",
+      "node_id": "node-x1",
+      "seq": 57,
+      "type": "DETECTED",
+      "ts": "2027-01-28T08:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-28T08:33:00.000+07:00",
+        "track_id": 106,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "d25d956e6334c7e0cf6929c78f0a30170aa06fa4cc01afc714077d43e62b6a2b",
+      "hash": "9c55527da61d8edafa27959922eb38b2649edef60baf9ab3e278ac7c61b2ad37",
+      "sig": "C79sfC7TRJIhJ/LkvMd77d9VBMXnDU04u/1zkiNP+ssOHmWgubMLE3cReDhbWc4psFwOUG2QpSAovp4o/b5pBg=="
+    },
+    {
+      "event_id": "01J09000000000000000000058",
+      "node_id": "node-x1",
+      "seq": 58,
+      "type": "DETECTED",
+      "ts": "2027-01-28T10:18:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-28T10:18:00.000+07:00",
+        "track_id": 107,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "9c55527da61d8edafa27959922eb38b2649edef60baf9ab3e278ac7c61b2ad37",
+      "hash": "9ea7cd32b1c7d83c1895cff23a039c503b3074030858782444949e222baeafcf",
+      "sig": "j+bBfGU5yK8UsT+lDUtRqMLc65SHY3O4drJ1uIfz+0h9IvYFXHRWv8MSX22GoyVdiglUytgRYHVpT3uu1Jb9Ag=="
+    },
+    {
+      "event_id": "01J09000000000000000000059",
+      "node_id": "node-x1",
+      "seq": 59,
+      "type": "DETECTED",
+      "ts": "2027-01-28T12:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-28T12:33:00.000+07:00",
+        "track_id": 108,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "9ea7cd32b1c7d83c1895cff23a039c503b3074030858782444949e222baeafcf",
+      "hash": "072dd9d6aad256d00004200fef31a29230fdd7195d60e3a3eebac0d7cae2abd6",
+      "sig": "eahf9jucnYN7tY99mmSwC4iHY9TKoYP+moQkzpRAZCYfWXoueZC/LgrBB1tIgPYQHO/7/Kk7/Alhjj1lwcVWAg=="
+    },
+    {
+      "event_id": "01J09000000000000000000060",
+      "node_id": "node-x1",
+      "seq": 60,
+      "type": "DETECTED",
+      "ts": "2027-01-28T14:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-28T14:03:00.000+07:00",
+        "track_id": 109,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "072dd9d6aad256d00004200fef31a29230fdd7195d60e3a3eebac0d7cae2abd6",
+      "hash": "b224915de84fcdc7b75aaebfec99157ff9d6ce8fb7d3f5881250670c0b520f7c",
+      "sig": "ds/LosE61Ib8cwsplvEX7jl6EHjtlqM5NIjopbEvdbXVRRMcsNblb4Nt29MnWnPyTNQuupJoe3JljHC6cYZtCg=="
+    },
+    {
+      "event_id": "01J09000000000000000000061",
+      "node_id": "node-x1",
+      "seq": 61,
+      "type": "DETECTED",
+      "ts": "2027-02-01T07:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-01T07:03:00.000+07:00",
+        "track_id": 110,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "b224915de84fcdc7b75aaebfec99157ff9d6ce8fb7d3f5881250670c0b520f7c",
+      "hash": "22ce20436b73d5cc45572e8fea68c00ae45d40f4f5f4d21b6d621baae587484e",
+      "sig": "/Y7Yz9WB4yNTMfpsHcEOV14qo/KsiJZv0lkqKlAM8TGK4vt0vVrdLCzPwVe3NAcV0Fpvxu5huzwZotAkms5UCA=="
+    },
+    {
+      "event_id": "01J09000000000000000000062",
+      "node_id": "node-x1",
+      "seq": 62,
+      "type": "DETECTED",
+      "ts": "2027-02-01T08:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-01T08:33:00.000+07:00",
+        "track_id": 111,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "22ce20436b73d5cc45572e8fea68c00ae45d40f4f5f4d21b6d621baae587484e",
+      "hash": "c73602edd32fb42d5fb317fe037116cd2464a1a1bd4c745d3efadfd086e6cf12",
+      "sig": "bcyO3b0H11arlEgCCFfdfjgbfY2nrCdDDBtJB9FqNkIGBBETuCAPsptqHRYqhj4KkT3vyJAoSyf1TZToGc1YAg=="
+    },
+    {
+      "event_id": "01J09000000000000000000063",
+      "node_id": "node-x1",
+      "seq": 63,
+      "type": "DETECTED",
+      "ts": "2027-02-01T10:18:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-01T10:18:00.000+07:00",
+        "track_id": 112,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "c73602edd32fb42d5fb317fe037116cd2464a1a1bd4c745d3efadfd086e6cf12",
+      "hash": "ab825343561bb3ae19a5aba2b9fc0527c86c54270fc814c5af7dd6a95352c82c",
+      "sig": "g1WeLs50QMHP24WQU2spryzb20vAzg/17Ij1depRgI3bRjzu2SNiX5R5Biq9tcXnxMXKB8DLWWzISMwag75FBg=="
+    },
+    {
+      "event_id": "01J09000000000000000000064",
+      "node_id": "node-x1",
+      "seq": 64,
+      "type": "DETECTED",
+      "ts": "2027-02-01T12:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-01T12:33:00.000+07:00",
+        "track_id": 113,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "ab825343561bb3ae19a5aba2b9fc0527c86c54270fc814c5af7dd6a95352c82c",
+      "hash": "4a87e658b4b25b00210e9bda2cdf10b2aa234367e333493b21ad7dc798e23116",
+      "sig": "c5yliQX7lXGwrJI6PYLfZfSQWacND+0GVOY66wtdDI9xlSRboGHQ+53ZiPwYXUM1ZxA5eNB3i7W9mcGRY0RhBg=="
+    },
+    {
+      "event_id": "01J09000000000000000000065",
+      "node_id": "node-x1",
+      "seq": 65,
+      "type": "DETECTED",
+      "ts": "2027-02-01T14:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-01T14:03:00.000+07:00",
+        "track_id": 114,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "4a87e658b4b25b00210e9bda2cdf10b2aa234367e333493b21ad7dc798e23116",
+      "hash": "a810e5f46654041413a7a5a01f2be81a10c4780f2cae2c275e9475bf895c204c",
+      "sig": "RviRFqMyux0pb45aSXFat/Z3wYOb75d7y7d2cC/QKbmuXb95hngAZlDoSPK28kYkT8FSdCmBevfhWTDBrkn3Ag=="
+    },
+    {
+      "event_id": "01J09000000000000000000066",
+      "node_id": "node-x1",
+      "seq": 66,
+      "type": "DETECTED",
+      "ts": "2027-02-02T07:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-02T07:03:00.000+07:00",
+        "track_id": 115,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "a810e5f46654041413a7a5a01f2be81a10c4780f2cae2c275e9475bf895c204c",
+      "hash": "4c9e140b41f53471e1d88ac608804148882c38dbe1317f1df062c56828e96b95",
+      "sig": "crGjeoAcNv69sLVNsy8Ng93Q6Ib2pz9D9lNEDqX47TT8byNAupafpJCoa9fnPqPhLkIuFSDKzjH5wnJ3RzKHBA=="
+    },
+    {
+      "event_id": "01J09000000000000000000067",
+      "node_id": "node-x1",
+      "seq": 67,
+      "type": "DETECTED",
+      "ts": "2027-02-02T08:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-02T08:33:00.000+07:00",
+        "track_id": 116,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "4c9e140b41f53471e1d88ac608804148882c38dbe1317f1df062c56828e96b95",
+      "hash": "2bfd734291bca3598d77569d58c9e81f330e37e68a5b5d4d90c6a1df24ea29c3",
+      "sig": "KIrjz7TdBKmzriUt6WW8m1h54b+pIeffEHOk3FDGF+nVRS/VYHB/XMni65VQpHsOkTrkCNN458KYMUYQzpLTAQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000068",
+      "node_id": "node-x1",
+      "seq": 68,
+      "type": "DETECTED",
+      "ts": "2027-02-02T10:18:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-02T10:18:00.000+07:00",
+        "track_id": 117,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "2bfd734291bca3598d77569d58c9e81f330e37e68a5b5d4d90c6a1df24ea29c3",
+      "hash": "1034b91df845b3c3e756cf76720a15aa6351f8435e75d7e5c24881547721160e",
+      "sig": "j4WGLfVUKLuAzy6efIh8c8TW9PJlmi57j2i2fJW4Fdiey3nXq6/4KHcaDwSgY4F/EeRUAiXCxM59tSHfXJJJBg=="
+    },
+    {
+      "event_id": "01J09000000000000000000069",
+      "node_id": "node-x1",
+      "seq": 69,
+      "type": "DETECTED",
+      "ts": "2027-02-02T12:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-02T12:33:00.000+07:00",
+        "track_id": 118,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "1034b91df845b3c3e756cf76720a15aa6351f8435e75d7e5c24881547721160e",
+      "hash": "3133b78b5a37d2950f2b3adb5bb793c8dd30b4bacf61cacb385644093fca388c",
+      "sig": "resqv/zQ/VRqJExd8BHoXIEd050faTu1Sr2Vc+e2nsTZ3Iw2q4vUet1SxqB8n2IN8ou3jcEtBkYwzPpIMXypCg=="
+    },
+    {
+      "event_id": "01J09000000000000000000070",
+      "node_id": "node-x1",
+      "seq": 70,
+      "type": "DETECTED",
+      "ts": "2027-02-02T14:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-02T14:03:00.000+07:00",
+        "track_id": 119,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "3133b78b5a37d2950f2b3adb5bb793c8dd30b4bacf61cacb385644093fca388c",
+      "hash": "a16eea4ba8dd48891727024cc63f49269da5704b73ed0ed14ea815f5e1d386fb",
+      "sig": "KSoKpWQ7NY3V3PseeMtbTRnjbGK1NJWZdclfk7e4t/E97ct5efVXNtv4eM+mapXIThgfSECo31fbZLhHFM1lDg=="
+    },
+    {
+      "event_id": "01J09000000000000000000071",
+      "node_id": "node-x1",
+      "seq": 71,
+      "type": "DETECTED",
+      "ts": "2027-02-03T07:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-03T07:03:00.000+07:00",
+        "track_id": 120,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "a16eea4ba8dd48891727024cc63f49269da5704b73ed0ed14ea815f5e1d386fb",
+      "hash": "78ddd52c96fa63ef26e1afe81fb3bc2ad052f11f9ad1ef67c72ffc89ee5ed6b9",
+      "sig": "2Ye4/vwbGt/gkS9TqzTkEiatAJckfr1FQTrsF4l8qP/fYCGRVn8Rs9qYObODFmdp1Zio2HyxwNOD4U9Blf9dBw=="
+    },
+    {
+      "event_id": "01J09000000000000000000072",
+      "node_id": "node-x1",
+      "seq": 72,
+      "type": "DETECTED",
+      "ts": "2027-02-03T08:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-03T08:33:00.000+07:00",
+        "track_id": 121,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "78ddd52c96fa63ef26e1afe81fb3bc2ad052f11f9ad1ef67c72ffc89ee5ed6b9",
+      "hash": "bc7fd15eadb6cc36ee8c80e73071842921d22ab4599ada613d8869ed53e01886",
+      "sig": "ey4tMwzVc3WjSwYqP4QFgvHyVGlafiISmGD1l9azy0rIUh2ZeUgyIr2XSmnw44KiJjpy2B8TVoi3IMmzzzcBCg=="
+    },
+    {
+      "event_id": "01J09000000000000000000073",
+      "node_id": "node-x1",
+      "seq": 73,
+      "type": "DETECTED",
+      "ts": "2027-02-03T10:18:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-03T10:18:00.000+07:00",
+        "track_id": 122,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "bc7fd15eadb6cc36ee8c80e73071842921d22ab4599ada613d8869ed53e01886",
+      "hash": "ef7e5ee1fb805a000264b232338af1ce2386aef44e2d26624326d395bb4c3873",
+      "sig": "ZkXALYHuxACRcrbfkCeiRO4dRM+KiCu46TOiheoVMNVMhT/dM84D3PKWY0CwNQvDxfwYUQprcfVHfH8ebxtrAA=="
+    },
+    {
+      "event_id": "01J09000000000000000000074",
+      "node_id": "node-x1",
+      "seq": 74,
+      "type": "DETECTED",
+      "ts": "2027-02-03T12:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-03T12:33:00.000+07:00",
+        "track_id": 123,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "ef7e5ee1fb805a000264b232338af1ce2386aef44e2d26624326d395bb4c3873",
+      "hash": "5a610b2c6524e74e5eccd09688b049271f78e06b4e8536071512b374887c636f",
+      "sig": "P6rPdIfwbGfqGT4yg3IP2RXvNqBsbEpGsDHnBNmO/XPJEEezEHikYpaSiKYQIt/hJx7Y5AxA1hbpN3kw7dnnDQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000075",
+      "node_id": "node-x1",
+      "seq": 75,
+      "type": "DETECTED",
+      "ts": "2027-02-03T14:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-03T14:03:00.000+07:00",
+        "track_id": 124,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "5a610b2c6524e74e5eccd09688b049271f78e06b4e8536071512b374887c636f",
+      "hash": "829286c092e181398d6cd79e62ddb601f0db793dfaf2cd47809a4e2bcc26a4a0",
+      "sig": "9c5cLYBjCzATIHo2fDdE2JfYDfdJRdhCgCuR40AxwonCaUwuHcbzEtYlWx25jC/Ozsj/kpKU4Fx2hx4cJ2QACQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000076",
+      "node_id": "node-x1",
+      "seq": 76,
+      "type": "DETECTED",
+      "ts": "2027-02-04T07:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-04T07:03:00.000+07:00",
+        "track_id": 125,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "829286c092e181398d6cd79e62ddb601f0db793dfaf2cd47809a4e2bcc26a4a0",
+      "hash": "41329bea16ef8659dd9bbcc07a0ac928cf915242b685af87a7c07187070ea92d",
+      "sig": "vji1ggVEIvnTBy3To3WzTPlhLABWq4YhArEh3hV11yfgf1OveLkK1A6i+XsiOWlZmJb1mMIcCbtRpUpDG5A7Bg=="
+    },
+    {
+      "event_id": "01J09000000000000000000077",
+      "node_id": "node-x1",
+      "seq": 77,
+      "type": "DETECTED",
+      "ts": "2027-02-04T08:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-04T08:33:00.000+07:00",
+        "track_id": 126,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "41329bea16ef8659dd9bbcc07a0ac928cf915242b685af87a7c07187070ea92d",
+      "hash": "9da1f6b92e1b82696636232a33894ea8ca78179cb296492d1f463fbe697d7202",
+      "sig": "lNbEbLrnkFAZP1C1yHKsg5/bZE77VkoMh/dcReq2FKn1wci/oItwrNTgaU/w7cB5J4tlXNasXzSYG+nQ+nI8AQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000078",
+      "node_id": "node-x1",
+      "seq": 78,
+      "type": "DETECTED",
+      "ts": "2027-02-04T10:18:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-04T10:18:00.000+07:00",
+        "track_id": 127,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "9da1f6b92e1b82696636232a33894ea8ca78179cb296492d1f463fbe697d7202",
+      "hash": "122e21777c5551edb372692c44478e0b8db196a39eb649bfb3534ddf19e51269",
+      "sig": "Eki2vH4kfvjOiUgb+RoyOGXQszpnHOcovYVS8GsYR7T8jYs7XbJemh2AeC/gc1oXxSo/ayf+qs4/2iNzLOMoBw=="
+    },
+    {
+      "event_id": "01J09000000000000000000079",
+      "node_id": "node-x1",
+      "seq": 79,
+      "type": "DETECTED",
+      "ts": "2027-02-04T12:33:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-04T12:33:00.000+07:00",
+        "track_id": 128,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "122e21777c5551edb372692c44478e0b8db196a39eb649bfb3534ddf19e51269",
+      "hash": "ef3d6a616fe197e8234312c1d4beaf29524feafc908c78a226d8413f85d22446",
+      "sig": "9dWSJyVE7MGQ5n2RxA1I6d1jgaka2E55uK96p6IDwHB1M+0PRrKTpAvS0kXODcF02Qj6FjP+x3l1MiuKC96TAQ=="
+    },
+    {
+      "event_id": "01J09000000000000000000080",
+      "node_id": "node-x1",
+      "seq": 80,
+      "type": "DETECTED",
+      "ts": "2027-02-04T14:03:00.000+07:00",
+      "payload": {
+        "siswa_id": "sis-0101",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-02-04T14:03:00.000+07:00",
+        "track_id": 129,
+        "model_version": "sface-w600k-v1"
+      },
+      "clock_suspect": false,
+      "prev_hash": "ef3d6a616fe197e8234312c1d4beaf29524feafc908c78a226d8413f85d22446",
+      "hash": "f817cc0ba3c3244dd3910130afe4ceebaa29ae28abed5802de32651ef4d92f32",
+      "sig": "ko0y74YKOUqaKFiTpBbavplgEixYCf1IpHVSDZuL8+u8l+WCLJf9vxBhXkbDD69VTbI+rMUa8CdA14R9jHWOBw=="
+    }
+  ]
+}

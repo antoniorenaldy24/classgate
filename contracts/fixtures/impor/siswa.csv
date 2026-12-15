@@ -1,0 +1,33 @@
+siswa_id,nisn,nama,kelas_id,opt_in,status_consent
+sis-0101,0099000001,Aisyah Putri Lestari,kls-x1,true,AKTIF
+sis-0102,0099000002,Adi Nugroho,kls-x1,true,AKTIF
+sis-0103,0099000003,Bunga Maharani,kls-x1,true,AKTIF
+sis-0104,0099000004,Cahyo Pratama,kls-x1,true,AKTIF
+sis-0105,0099000005,Dinda Ayu Safitri,kls-x1,true,AKTIF
+sis-0106,0099000006,Eko Saputra,kls-x1,true,AKTIF
+sis-0107,0099000007,Fajar Ramadhan,kls-x1,true,AKTIF
+sis-0108,0099000008,Gita Permata,kls-x1,true,AKTIF
+sis-0109,0099000009,Hendra Wijaya,kls-x1,true,AKTIF
+sis-0110,0099000010,Intan Nuraini,kls-x1,true,AKTIF
+sis-0111,0099000011,Joko Susilo,kls-x1,false,MENOLAK
+sis-0112,0099000012,Kartika Sari,kls-x1,true,AKTIF
+sis-0113,0099000013,Luthfi Hakim,kls-x1,true,AKTIF
+sis-0114,0099000014,Mega Wulandari,kls-x1,true,AKTIF
+sis-0115,0099000015,Naufal Rizky,kls-x1,true,AKTIF
+sis-0116,0099000016,Oktavia Rahma,kls-x1,true,AKTIF
+sis-0117,0099000017,Putra Setiawan,kls-x1,true,AKTIF
+sis-0118,0099000018,Qonita Azzahra,kls-x1,true,AKTIF
+sis-0119,0099000019,Raka Pratama,kls-x1,true,AKTIF
+sis-0120,0099000020,Salsabila Putri,kls-x1,true,AKTIF
+sis-0121,0099000021,Taufik Hidayat,kls-x1,true,AKTIF
+sis-0122,0099000022,Ulfa Rahmawati,kls-x1,true,AKTIF
+sis-0123,0099000023,Vino Aditya,kls-x1,true,AKTIF
+sis-0124,0099000024,Wulan Sari,kls-x1,true,AKTIF
+sis-0125,0099000025,Yudha Prasetyo,kls-x1,true,AKTIF
+sis-0126,0099000026,Zahra Aulia,kls-x1,true,AKTIF
+sis-0127,0099000027,Arif Santoso,kls-x1,false,MENOLAK
+sis-0128,0099000028,Bella Safitri,kls-x1,true,AKTIF
+sis-0129,0099000029,Candra Kurniawan,kls-x1,true,AKTIF
+sis-0130,0099000030,Dewi Anggraini,kls-x1,true,AKTIF
+sis-0131,0099000031,Eka Puspita,kls-x1,true,AKTIF
+sis-0132,0099000032,Fikri Maulana,kls-x1,true,AKTIF

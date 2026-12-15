@@ -1,0 +1,725 @@
+{
+  "scenario": "ess-4-minggu",
+  "titik_uji": "setelah job ESS minggu ke-4",
+  "scope_siswa": [
+    "sis-0101"
+  ],
+  "status_akhir": [
+    {
+      "sesi_id": "ses-20270111-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270111-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270111-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270111-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270111-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270112-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270112-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270112-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270112-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270112-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270113-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270113-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270113-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270113-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270113-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270114-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270114-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270114-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270114-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270114-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270115-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270115-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270115-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270115-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270115-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270118-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270118-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270118-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270118-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270118-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270119-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270119-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270119-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270119-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270119-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270120-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270120-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270120-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270120-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270120-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270121-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270121-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270121-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270121-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270121-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270122-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270122-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270122-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270122-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270122-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270125-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270125-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270125-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270125-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270125-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270126-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270126-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270126-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270126-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270126-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270127-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270127-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270127-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270127-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270127-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270128-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270128-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270128-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270128-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270128-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270129-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270129-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270129-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270129-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270129-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270201-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270201-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270201-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270201-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270201-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270202-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270202-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270202-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270202-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270202-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270203-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270203-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270203-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270203-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270203-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270204-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270204-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270204-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270204-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270204-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270205-1",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270205-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270205-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270205-4",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    },
+    {
+      "sesi_id": "ses-20270205-5",
+      "siswa_id": "sis-0101",
+      "status_hadir": "IZIN",
+      "sumber_status": "IZIN"
+    }
+  ],
+  "pnc": [],
+  "ess": [
+    {
+      "siswa_id": "sis-0101",
+      "minggu_iso": "2027-W02",
+      "n_efektif": 20,
+      "y": 0.35,
+      "skor_ewma": 0.105,
+      "level_ess": "L1"
+    },
+    {
+      "siswa_id": "sis-0101",
+      "minggu_iso": "2027-W03",
+      "n_efektif": 20,
+      "y": 0.45,
+      "skor_ewma": 0.2085,
+      "level_ess": "L2"
+    },
+    {
+      "siswa_id": "sis-0101",
+      "minggu_iso": "2027-W04",
+      "n_efektif": 20,
+      "y": 0.7,
+      "skor_ewma": 0.35595,
+      "level_ess": "L3"
+    },
+    {
+      "siswa_id": "sis-0101",
+      "minggu_iso": "2027-W05",
+      "n_efektif": 20,
+      "y": 0.0,
+      "skor_ewma": 0.249165,
+      "level_ess": "L2"
+    }
+  ],
+  "aig": []
+}

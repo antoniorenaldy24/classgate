@@ -1,0 +1,25 @@
+{
+  "scenario": "izin-menunggu",
+  "node_id": "node-x1",
+  "test_public_key_base64": "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ=",
+  "events": [
+    {
+      "event_id": "01J08000000000000000000001",
+      "node_id": "node-x1",
+      "seq": 1,
+      "type": "HEARTBEAT",
+      "ts": "2027-01-11T07:01:00.000+07:00",
+      "payload": {
+        "cpu_pct": 18.5,
+        "ram_mb": 512,
+        "disk_free_mb": 20480,
+        "fps": 12.0,
+        "skew_ms": 8
+      },
+      "clock_suspect": false,
+      "prev_hash": "adb099025f0e20198a31b96accc546023a0272c82374dd59a076fb92a95260d5",
+      "hash": "fc7ad94774ebc975b76d7f1326e74037051d5031b56ba157cd3916ee448381e0",
+      "sig": "oD7sYG0d6CxpUIVdzTZWh1xl4ZPiRZLySW21+TUhSTBePr8+uSPHgUdZ94TqH8s7e9KZnuddilIHMeEi11X0Bw=="
+    }
+  ]
+}

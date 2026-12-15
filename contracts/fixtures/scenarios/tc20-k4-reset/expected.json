@@ -1,0 +1,24 @@
+{
+  "scenario": "tc20-k4-reset",
+  "titik_uji": "sesi 3 saat berjalan pukul 10:20",
+  "scope_siswa": [
+    "sis-0101"
+  ],
+  "status_akhir": [
+    {
+      "sesi_id": "ses-20270111-2",
+      "siswa_id": "sis-0101",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA",
+      "aal": "AAL2"
+    },
+    {
+      "sesi_id": "ses-20270111-3",
+      "siswa_id": "sis-0101",
+      "status_hadir": "BELUM_DIKETAHUI"
+    }
+  ],
+  "pnc": [],
+  "ess": [],
+  "aig": []
+}

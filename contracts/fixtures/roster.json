@@ -1,0 +1,490 @@
+{
+  "kelas": {
+    "kelas_id": "kls-x1",
+    "nama": "X-1",
+    "tahun_ajaran": "2026/2027",
+    "wali_kelas_id": "guru-01"
+  },
+  "siswa": [
+    {
+      "siswa_id": "sis-0101",
+      "nisn": "0099000001",
+      "nama": "Aisyah Putri Lestari",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0101",
+        "nama": "Siti Aminah",
+        "no_whatsapp": "+628000000001",
+        "setuju_notif_wa": true,
+        "hubungan": "IBU"
+      }
+    },
+    {
+      "siswa_id": "sis-0102",
+      "nisn": "0099000002",
+      "nama": "Adi Nugroho",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0102",
+        "nama": "Bambang Setiawan",
+        "no_whatsapp": "+628000000002",
+        "setuju_notif_wa": true,
+        "hubungan": "AYAH"
+      }
+    },
+    {
+      "siswa_id": "sis-0103",
+      "nisn": "0099000003",
+      "nama": "Bunga Maharani",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0103",
+        "nama": "Rina Marlina",
+        "no_whatsapp": "+628000000003",
+        "setuju_notif_wa": true,
+        "hubungan": "WALI"
+      }
+    },
+    {
+      "siswa_id": "sis-0104",
+      "nisn": "0099000004",
+      "nama": "Cahyo Pratama",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0104",
+        "nama": "Agus Salim",
+        "no_whatsapp": "+628000000004",
+        "setuju_notif_wa": true,
+        "hubungan": "IBU"
+      }
+    },
+    {
+      "siswa_id": "sis-0105",
+      "nisn": "0099000005",
+      "nama": "Dinda Ayu Safitri",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0105",
+        "nama": "Dewi Sartika",
+        "no_whatsapp": "+628000000005",
+        "setuju_notif_wa": true,
+        "hubungan": "AYAH"
+      }
+    },
+    {
+      "siswa_id": "sis-0106",
+      "nisn": "0099000006",
+      "nama": "Eko Saputra",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0106",
+        "nama": "Herman Susanto",
+        "no_whatsapp": "+628000000006",
+        "setuju_notif_wa": true,
+        "hubungan": "WALI"
+      }
+    },
+    {
+      "siswa_id": "sis-0107",
+      "nisn": "0099000007",
+      "nama": "Fajar Ramadhan",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0107",
+        "nama": "Lilis Suryani",
+        "no_whatsapp": "+628000000007",
+        "setuju_notif_wa": true,
+        "hubungan": "IBU"
+      }
+    },
+    {
+      "siswa_id": "sis-0108",
+      "nisn": "0099000008",
+      "nama": "Gita Permata",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0108",
+        "nama": "Yusuf Hidayat",
+        "no_whatsapp": "+628000000008",
+        "setuju_notif_wa": true,
+        "hubungan": "AYAH"
+      }
+    },
+    {
+      "siswa_id": "sis-0109",
+      "nisn": "0099000009",
+      "nama": "Hendra Wijaya",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0109",
+        "nama": "Tutik Handayani",
+        "no_whatsapp": "+628000000009",
+        "setuju_notif_wa": true,
+        "hubungan": "WALI"
+      }
+    },
+    {
+      "siswa_id": "sis-0110",
+      "nisn": "0099000010",
+      "nama": "Intan Nuraini",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0110",
+        "nama": "Rudi Hartono",
+        "no_whatsapp": "+628000000010",
+        "setuju_notif_wa": true,
+        "hubungan": "IBU"
+      }
+    },
+    {
+      "siswa_id": "sis-0111",
+      "nisn": "0099000011",
+      "nama": "Joko Susilo",
+      "kelas_id": "kls-x1",
+      "opt_in": false,
+      "status_consent": "MENOLAK",
+      "wali": {
+        "wali_id": "wali-0111",
+        "nama": "Endang Wahyuni",
+        "no_whatsapp": "+628000000011",
+        "setuju_notif_wa": true,
+        "hubungan": "AYAH"
+      }
+    },
+    {
+      "siswa_id": "sis-0112",
+      "nisn": "0099000012",
+      "nama": "Kartika Sari",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0112",
+        "nama": "Dedi Kurnia",
+        "no_whatsapp": "+628000000012",
+        "setuju_notif_wa": true,
+        "hubungan": "WALI"
+      }
+    },
+    {
+      "siswa_id": "sis-0113",
+      "nisn": "0099000013",
+      "nama": "Luthfi Hakim",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0113",
+        "nama": "Nur Aini",
+        "no_whatsapp": "+628000000013",
+        "setuju_notif_wa": true,
+        "hubungan": "IBU"
+      }
+    },
+    {
+      "siswa_id": "sis-0114",
+      "nisn": "0099000014",
+      "nama": "Mega Wulandari",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0114",
+        "nama": "Ahmad Fauzi",
+        "no_whatsapp": "+628000000014",
+        "setuju_notif_wa": true,
+        "hubungan": "AYAH"
+      }
+    },
+    {
+      "siswa_id": "sis-0115",
+      "nisn": "0099000015",
+      "nama": "Naufal Rizky",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0115",
+        "nama": "Ratna Sari",
+        "no_whatsapp": "+628000000015",
+        "setuju_notif_wa": true,
+        "hubungan": "WALI"
+      }
+    },
+    {
+      "siswa_id": "sis-0116",
+      "nisn": "0099000016",
+      "nama": "Oktavia Rahma",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0116",
+        "nama": "Budi Santoso",
+        "no_whatsapp": "+628000000016",
+        "setuju_notif_wa": true,
+        "hubungan": "IBU"
+      }
+    },
+    {
+      "siswa_id": "sis-0117",
+      "nisn": "0099000017",
+      "nama": "Putra Setiawan",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0117",
+        "nama": "Siti Khotijah",
+        "no_whatsapp": "+628000000017",
+        "setuju_notif_wa": true,
+        "hubungan": "AYAH"
+      }
+    },
+    {
+      "siswa_id": "sis-0118",
+      "nisn": "0099000018",
+      "nama": "Qonita Azzahra",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0118",
+        "nama": "Rahmat Hidayat",
+        "no_whatsapp": "+628000000018",
+        "setuju_notif_wa": true,
+        "hubungan": "WALI"
+      }
+    },
+    {
+      "siswa_id": "sis-0119",
+      "nisn": "0099000019",
+      "nama": "Raka Pratama",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0119",
+        "nama": "Wati Susanti",
+        "no_whatsapp": "+628000000019",
+        "setuju_notif_wa": true,
+        "hubungan": "IBU"
+      }
+    },
+    {
+      "siswa_id": "sis-0120",
+      "nisn": "0099000020",
+      "nama": "Salsabila Putri",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0120",
+        "nama": "Imam Syafii",
+        "no_whatsapp": "+628000000020",
+        "setuju_notif_wa": true,
+        "hubungan": "AYAH"
+      }
+    },
+    {
+      "siswa_id": "sis-0121",
+      "nisn": "0099000021",
+      "nama": "Taufik Hidayat",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0121",
+        "nama": "Lestari Handayani",
+        "no_whatsapp": "+628000000021",
+        "setuju_notif_wa": true,
+        "hubungan": "WALI"
+      }
+    },
+    {
+      "siswa_id": "sis-0122",
+      "nisn": "0099000022",
+      "nama": "Ulfa Rahmawati",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0122",
+        "nama": "Joko Purnomo",
+        "no_whatsapp": "+628000000022",
+        "setuju_notif_wa": true,
+        "hubungan": "IBU"
+      }
+    },
+    {
+      "siswa_id": "sis-0123",
+      "nisn": "0099000023",
+      "nama": "Vino Aditya",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0123",
+        "nama": "Anisa Fitri",
+        "no_whatsapp": "+628000000023",
+        "setuju_notif_wa": true,
+        "hubungan": "AYAH"
+      }
+    },
+    {
+      "siswa_id": "sis-0124",
+      "nisn": "0099000024",
+      "nama": "Wulan Sari",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0124",
+        "nama": "Darmawan Saputra",
+        "no_whatsapp": "+628000000024",
+        "setuju_notif_wa": true,
+        "hubungan": "WALI"
+      }
+    },
+    {
+      "siswa_id": "sis-0125",
+      "nisn": "0099000025",
+      "nama": "Yudha Prasetyo",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0125",
+        "nama": "Sri Mulyani",
+        "no_whatsapp": "+628000000025",
+        "setuju_notif_wa": true,
+        "hubungan": "IBU"
+      }
+    },
+    {
+      "siswa_id": "sis-0126",
+      "nisn": "0099000026",
+      "nama": "Zahra Aulia",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0126",
+        "nama": "Hasan Basri",
+        "no_whatsapp": "+628000000026",
+        "setuju_notif_wa": true,
+        "hubungan": "AYAH"
+      }
+    },
+    {
+      "siswa_id": "sis-0127",
+      "nisn": "0099000027",
+      "nama": "Arif Santoso",
+      "kelas_id": "kls-x1",
+      "opt_in": false,
+      "status_consent": "MENOLAK",
+      "wali": {
+        "wali_id": "wali-0127",
+        "nama": "Nining Suryana",
+        "no_whatsapp": "+628000000027",
+        "setuju_notif_wa": true,
+        "hubungan": "WALI"
+      }
+    },
+    {
+      "siswa_id": "sis-0128",
+      "nisn": "0099000028",
+      "nama": "Bella Safitri",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0128",
+        "nama": "Rizal Fadillah",
+        "no_whatsapp": "+628000000028",
+        "setuju_notif_wa": true,
+        "hubungan": "IBU"
+      }
+    },
+    {
+      "siswa_id": "sis-0129",
+      "nisn": "0099000029",
+      "nama": "Candra Kurniawan",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0129",
+        "nama": "Yuni Astuti",
+        "no_whatsapp": "+628000000029",
+        "setuju_notif_wa": true,
+        "hubungan": "AYAH"
+      }
+    },
+    {
+      "siswa_id": "sis-0130",
+      "nisn": "0099000030",
+      "nama": "Dewi Anggraini",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0130",
+        "nama": "Maman Suherman",
+        "no_whatsapp": "+628000000030",
+        "setuju_notif_wa": true,
+        "hubungan": "WALI"
+      }
+    },
+    {
+      "siswa_id": "sis-0131",
+      "nisn": "0099000031",
+      "nama": "Eka Puspita",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0131",
+        "nama": "Titi Rohimah",
+        "no_whatsapp": "+628000000031",
+        "setuju_notif_wa": true,
+        "hubungan": "IBU"
+      }
+    },
+    {
+      "siswa_id": "sis-0132",
+      "nisn": "0099000032",
+      "nama": "Fikri Maulana",
+      "kelas_id": "kls-x1",
+      "opt_in": true,
+      "status_consent": "AKTIF",
+      "wali": {
+        "wali_id": "wali-0132",
+        "nama": "Firman Maulana",
+        "no_whatsapp": "+628000000032",
+        "setuju_notif_wa": true,
+        "hubungan": "AYAH"
+      }
+    }
+  ]
+}

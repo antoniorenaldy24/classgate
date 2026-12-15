@@ -43,5 +43,6 @@ make check
 - [TASKS.md](TASKS.md) — daftar tugas berkode.
 - [AGENTS.md](AGENTS.md) — aturan untuk AI agent.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — alur kerja harian.
+- [Panduan Trello MCP](docs/runbooks/trello-agent.md) — menghubungkan AI agent ke board ClassGate.
 
 Repositori ini **publik**. File `LICENSE` belum ditetapkan; tanpa lisensi, orang lain hanya boleh melihat dan tidak boleh memakai ulang kode. Jangan pernah menaruh rahasia, kredensial, data siswa asli, atau nomor telepon asli di Git, PR, issue, maupun prompt AI agent.

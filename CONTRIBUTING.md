@@ -24,6 +24,12 @@ Repo ini publik dan dikerjakan tiga lab: SC, ST, dan RPL. Baca [SSOT.md](SSOT.md
 - Perilaku baru wajib disertai uji otomatis. Uji memakai data fiktif dari `contracts/fixtures/`.
 - Jangan merge atau menyetujui PR sendiri, dan jangan force push ke cabang orang lain.
 
+## Trello dan AI agent
+
+Status kerja dicatat di board Trello **ClassGate** dengan list `Task`, `In Progress`, `Review`, dan `Done`. Anggota yang memakai AI agent dapat menghubungkannya lewat MCP resmi Trello; langkah koneksi ada di [docs/runbooks/trello-agent.md](docs/runbooks/trello-agent.md). Prompt siap tempel ada di [docs/prompts/trello-agent.md](docs/prompts/trello-agent.md).
+
+Gunakan akun Trello masing-masing. Jangan berbagi token pribadi atau kredensial bersama. Agent hanya boleh memindahkan kartu yang ditugaskan kepadanya, dan kartu baru boleh masuk `Done` setelah PR di-merge ke `develop`.
+
 ## Yang tidak boleh masuk Git
 
 Repo ini publik. Daftar berikut wajib dihindari di commit, PR, issue, komentar, dan prompt AI agent:

@@ -1,0 +1,9 @@
+# Registri model ClassGate.
+# Model tidak di-commit bila lisensinya melarang redistribusi; unduh lewat `make models`.
+# Format tiap entri:
+# - nama: <nama model>
+#   versi: <versi>
+#   sha256: <hash berkas>
+#   lisensi: <lisensi>
+#   sumber_unduh: <URL resmi>
+models: []

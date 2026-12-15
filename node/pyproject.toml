@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "classgate-node"
+version = "0.0.0"
+description = "Node edge ClassGate."
+requires-python = ">=3.12,<3.13"
+dependencies = ["classgate-common"]
+
+[tool.uv.sources]
+classgate-common = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["classgate_node"]

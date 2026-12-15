@@ -1,0 +1,41 @@
+"""Uji asap paket node."""
+
+import importlib
+
+import pytest
+from classgate_node.main import main
+
+MODULES = [
+    "classgate_node",
+    "classgate_node.enroll",
+    "classgate_node.fallback",
+    "classgate_node.health",
+    "classgate_node.indicator",
+    "classgate_node.interfaces",
+    "classgate_node.main",
+    "classgate_node.store",
+    "classgate_node.store.templates",
+    "classgate_node.sync",
+    "classgate_node.vision",
+    "classgate_node.vision.decide",
+    "classgate_node.vision.detector",
+    "classgate_node.vision.motion",
+    "classgate_node.vision.pad",
+    "classgate_node.vision.pipeline",
+    "classgate_node.vision.quality",
+    "classgate_node.vision.recognize",
+    "classgate_node.vision.source",
+    "classgate_node.vision.tracker",
+]
+
+
+@pytest.mark.parametrize("module", MODULES)
+def test_import(module: str) -> None:
+    """Setiap modul node dapat diimpor."""
+    assert importlib.import_module(module)
+
+
+def test_main_stub_exits() -> None:
+    """Runner belum diimplementasikan dan keluar dengan pesan yang jelas."""
+    with pytest.raises(SystemExit, match=r"belum diimplementasikan \(ST-18\)"):
+        main()

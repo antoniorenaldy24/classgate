@@ -1,0 +1,57 @@
+# Pemilik path di repo ClassGate:
+#   @antoniorenaldy24 = Renaldy Antonio (RPL)
+#   @farisalfarizi001 = Hersanda Muhammad Alfarizi (Sistem Cerdas)
+#   @hajeyyyyy        = Mohammad Rahman Hakim (Sistem Terdistribusi)
+#
+# Aturan GitHub: baris PALING BAWAH yang cocok yang berlaku.
+# Setiap path diberi 2 pemilik (pemilik + lab terdampak) karena persetujuan
+# pembuat PR tidak dihitung; validatornya selalu orang lain di daftar itu.
+
+# Bawaan: semua orang
+*                                         @antoniorenaldy24 @farisalfarizi001 @hajeyyyyy
+
+# Hub (RPL) divalidasi ST atau SC
+/hub/                                     @antoniorenaldy24 @hajeyyyyy @farisalfarizi001
+/tests/e2e/                               @antoniorenaldy24 @hajeyyyyy
+
+# Logika yang bergantung pada makna event visi: wajib SC
+/hub/classgate_hub/deriver/               @farisalfarizi001 @antoniorenaldy24
+/hub/classgate_hub/verification/          @farisalfarizi001 @antoniorenaldy24
+/hub/classgate_hub/aig/                   @farisalfarizi001 @antoniorenaldy24
+
+# Hub milik ST
+/hub/classgate_hub/ingest/                @hajeyyyyy @antoniorenaldy24
+/hub/classgate_hub/dispatcher/            @hajeyyyyy @antoniorenaldy24
+
+# Hub milik SC
+/hub/classgate_hub/ess/                   @farisalfarizi001 @antoniorenaldy24
+
+# Node: visi (SC) divalidasi ST
+/node/classgate_node/vision/              @farisalfarizi001 @hajeyyyyy
+/node/classgate_node/enroll/              @farisalfarizi001 @hajeyyyyy
+/tools/benchmark/                         @farisalfarizi001 @hajeyyyyy
+/tools/pqt/                               @farisalfarizi001 @hajeyyyyy
+/tools/calibrate/                         @farisalfarizi001 @hajeyyyyy
+/models/                                  @farisalfarizi001 @hajeyyyyy
+
+# Node: penyimpanan, sinkron, kesehatan (ST) divalidasi SC
+/node/classgate_node/store/               @hajeyyyyy @farisalfarizi001
+/node/classgate_node/sync/                @hajeyyyyy @antoniorenaldy24
+/node/classgate_node/health/              @hajeyyyyy @farisalfarizi001
+/node/classgate_node/indicator/           @hajeyyyyy @farisalfarizi001
+/node/classgate_node/fallback/            @hajeyyyyy @antoniorenaldy24
+/node/classgate_node/main.py              @hajeyyyyy @farisalfarizi001
+/shared/                                  @hajeyyyyy @farisalfarizi001 @antoniorenaldy24
+/infra/                                   @hajeyyyyy @antoniorenaldy24
+/firmware/                                @hajeyyyyy @farisalfarizi001
+/tools/sim/                               @hajeyyyyy @farisalfarizi001
+/tests/load/                              @hajeyyyyy @antoniorenaldy24
+
+# Milik bersama: aktifkan aturan "2 approvals" untuk cabang main,
+# dan untuk path ini wajibkan label contract-change (lihat SSOT §16.6)
+/contracts/                               @antoniorenaldy24 @farisalfarizi001 @hajeyyyyy
+/node/classgate_node/interfaces.py        @antoniorenaldy24 @farisalfarizi001 @hajeyyyyy
+/SSOT.md                                  @antoniorenaldy24 @farisalfarizi001 @hajeyyyyy
+/AGENTS.md                                @antoniorenaldy24 @farisalfarizi001 @hajeyyyyy
+/CLAUDE.md                                @antoniorenaldy24 @farisalfarizi001 @hajeyyyyy
+/.github/                                 @antoniorenaldy24 @farisalfarizi001 @hajeyyyyy

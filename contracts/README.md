@@ -9,7 +9,7 @@ Berkas kontrak v1:
 - `config.schema.json` — respons konfigurasi node, SSOT §8.7.
 - `sync.openapi.yaml` — API node–hub, SSOT §8.6.
 - `led.md` — API ESP32, SSOT §8.9.
-- `hub.openapi.json` — salinan OpenAPI hub, SSOT §8.8.
+- `hub.openapi.json` — OpenAPI hub yang dihasilkan dari aplikasi FastAPI, SSOT §8.8 (`make hub-openapi`).
 - `fixtures/hash_vectors.json` — vektor tetap hash dan tanda tangan, SSOT §8.3.
 - `fixtures/events/` — contoh valid dan tidak valid per jenis event, TASKS J-01.
 - `fixtures/roster.json`, `fixtures/guru.json`, `fixtures/jadwal.json` — data fiktif J-03.

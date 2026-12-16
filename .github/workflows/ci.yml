@@ -24,6 +24,8 @@ jobs:
         run: uv sync --all-packages --frozen
       - name: Jalankan make check
         run: make check
+      - name: Periksa OpenAPI hub
+        run: uv run --all-packages python -m classgate_hub.export_openapi --check
 
   secrets:
     name: secrets

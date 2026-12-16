@@ -1,0 +1,81 @@
+"""Aplikasi FastAPI hub ClassGate."""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Awaitable, Callable
+from pathlib import Path
+
+from fastapi import FastAPI, Request, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+from classgate_hub.api.health import router as health_router
+from classgate_hub.errors import register_exception_handlers
+from classgate_hub.logging_config import configure_logging
+from classgate_hub.settings import Settings, get_settings
+
+_HUB_DIR = Path(__file__).resolve().parents[1]
+TEMPLATES_DIR = _HUB_DIR / "templates"
+STATIC_DIR = _HUB_DIR / "static"
+
+logger = logging.getLogger("classgate_hub.access")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Buat aplikasi hub; dapat dipanggil ulang oleh pengujian."""
+
+    active_settings = settings or get_settings()
+    configure_logging(active_settings.log_level)
+    app = FastAPI(
+        title=active_settings.app_name,
+        version=active_settings.app_version,
+        description="API hub ClassGate (SSOT §8.8).",
+        openapi_url="/api/v1/openapi.json",
+        docs_url="/docs",
+        redoc_url=None,
+        openapi_tags=[{"name": "healthz", "description": "Kesehatan proses dan basis data."}],
+    )
+    app.state.settings = active_settings
+    register_exception_handlers(app)
+    templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    app.include_router(health_router)
+
+    @app.middleware("http")
+    async def log_request(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        started = time.perf_counter()
+        response = await call_next(request)
+        duration_ms = round((time.perf_counter() - started) * 1000.0, 2)
+        logger.info(
+            "http_request",
+            extra={
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "duration_ms": duration_ms,
+            },
+        )
+        return response
+
+    @app.get("/", include_in_schema=False)
+    def index(request: Request) -> Response:
+        return templates.TemplateResponse(
+            request=request,
+            name="index.html",
+            context={
+                "app_name": active_settings.app_name,
+                "version": active_settings.app_version,
+                "notify_mode": active_settings.notify_mode,
+            },
+        )
+
+    return app
+
+
+app = create_app()

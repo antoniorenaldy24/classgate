@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="p-4 bg-white border rounded-3 shadow-sm">
+        <h1 class="h3 mb-3">ClassGate Hub</h1>
+        <p class="text-secondary mb-4">
+          Kehadiran per sesi, verifikasi guru, dan portal wali murid.
+        </p>
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Mode notifikasi</dt>
+          <dd class="col-sm-8"><span class="badge text-bg-secondary">{{ notify_mode }}</span></dd>
+          <dt class="col-sm-4">OpenAPI</dt>
+          <dd class="col-sm-8"><a href="/api/v1/openapi.json">/api/v1/openapi.json</a></dd>
+          <dt class="col-sm-4">Kesehatan</dt>
+          <dd class="col-sm-8"><a href="/healthz">/healthz</a></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+{% endblock %}

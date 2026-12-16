@@ -1,0 +1,42 @@
+# Matriks RBAC SSOT §11.3.
+version: 1
+roles:
+  - SISWA
+  - WALI_MURID
+  - GURU
+  - WALI_KELAS
+  - GURU_BK
+  - KESISWAAN
+  - KEPSEK
+  - ADMIN_TI
+
+resources:
+  kehadiran:
+    read: [SISWA, WALI_MURID, GURU, WALI_KELAS, GURU_BK, KESISWAAN, KEPSEK]
+    create: [GURU, WALI_KELAS]
+    update: [GURU, WALI_KELAS]
+  verifikasi:
+    create: [GURU, WALI_KELAS]
+  izin:
+    create: [WALI_MURID]
+    read: [WALI_MURID, GURU, WALI_KELAS, GURU_BK, KESISWAAN, KEPSEK]
+    update: [WALI_KELAS]
+  kasus_aig:
+    read: [WALI_KELAS, GURU_BK, KESISWAAN, KEPSEK]
+    update: [WALI_KELAS, GURU_BK, KESISWAAN, KEPSEK]
+  kartu_ess:
+    read: [WALI_KELAS, GURU_BK, KESISWAAN, KEPSEK]
+    update: [WALI_KELAS, GURU_BK]
+  laporan:
+    read: [GURU, WALI_KELAS, GURU_BK, KESISWAAN, KEPSEK]
+  consent_template:
+    read: [WALI_MURID]
+    create: [ADMIN_TI]
+    delete: [ADMIN_TI]
+  node_parameter_impor:
+    create: [ADMIN_TI]
+    read: [ADMIN_TI]
+    update: [ADMIN_TI]
+    delete: [ADMIN_TI]
+  log_audit:
+    read: [KESISWAAN, KEPSEK, ADMIN_TI]

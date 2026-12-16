@@ -26,6 +26,11 @@ class Settings(BaseSettings):
 
     database_url: str = ""
     notify_mode: Literal["SHADOW", "LIVE"] = "SHADOW"
+    session_secret: SecretStr = SecretStr("classgate-dev-session-secret-change-me")
+    session_cookie_secure: bool = True
+    session_max_age_minutes: int = 30
+    login_max_attempts: int = 5
+    login_lock_minutes: int = 15
     whatsapp_access_token: SecretStr | None = None
     whatsapp_phone_number_id: str | None = None
     whatsapp_verify_token: SecretStr | None = None

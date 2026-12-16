@@ -10,7 +10,9 @@ from pathlib import Path
 from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 
+from classgate_hub.api.auth import router as auth_router
 from classgate_hub.api.health import router as health_router
 from classgate_hub.db import create_engine_for, create_session_factory
 from classgate_hub.errors import register_exception_handlers
@@ -42,10 +44,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.db_engine = create_engine_for(active_settings)
     app.state.session_factory = create_session_factory(app.state.db_engine)
     register_exception_handlers(app)
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=active_settings.session_secret.get_secret_value(),
+        session_cookie="classgate_session",
+        max_age=active_settings.session_max_age_minutes * 60,
+        same_site="lax",
+        https_only=active_settings.session_cookie_secure,
+    )
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(health_router)
+    app.include_router(auth_router)
 
     @app.middleware("http")
     async def log_request(

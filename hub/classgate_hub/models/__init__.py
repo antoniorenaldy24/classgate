@@ -291,9 +291,7 @@ class KehadiranSesi(Base):
     status_hadir: Mapped[StatusHadir] = mapped_column(
         _enum(StatusHadir, "status_hadir"), nullable=False
     )
-    sumber_status: Mapped[SumberStatus] = mapped_column(
-        _enum(SumberStatus, "sumber_status"), nullable=False
-    )
+    sumber_status: Mapped[SumberStatus | None] = mapped_column(_enum(SumberStatus, "sumber_status"))
     aal: Mapped[Aal | None] = mapped_column(_enum(Aal, "aal"))
     skor_match: Mapped[float | None] = mapped_column(sa.Numeric(4, 3))
     skor_pad: Mapped[float | None] = mapped_column(sa.Numeric(4, 3))

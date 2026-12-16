@@ -49,6 +49,8 @@ def test_alembic_upgrade_and_downgrade(sqlite_url: str) -> None:
     engine = create_engine(sqlite_url)
     assert len(inspect(engine).get_table_names()) == 28  # 27 tabel + alembic_version
     command.downgrade(config, "-1")
+    assert len(inspect(engine).get_table_names()) == 28
+    command.downgrade(config, "base")
     assert inspect(engine).get_table_names() == ["alembic_version"]
     engine.dispose()
 

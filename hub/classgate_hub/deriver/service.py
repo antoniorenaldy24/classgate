@@ -1,0 +1,223 @@
+"""Penyimpanan hasil StatusDeriver dan pembaca input hub."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Sequence
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+from classgate_common.enums import Aal, StatusHadir, StatusIzin, SumberStatus
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from classgate_hub.deriver.models import (
+    DerivedStatus,
+    DetectedInput,
+    LeaveInput,
+    OverrideInput,
+    SessionInput,
+    StudentInput,
+)
+from classgate_hub.deriver.rules import derive_statuses
+from classgate_hub.models import (
+    EventNode,
+    KehadiranSesi,
+    KoreksiKehadiran,
+    PengajuanIzin,
+    Sesi,
+    Siswa,
+)
+
+WIB = ZoneInfo("Asia/Jakarta")
+
+
+def _time(value: str) -> datetime:
+    return datetime.fromisoformat(value)
+
+
+class StatusDeriver:
+    """Hitung ulang status dan simpan ke kehadiran_sesi."""
+
+    def __init__(
+        self,
+        session: Session,
+        *,
+        now: Callable[[], datetime] | None = None,
+    ) -> None:
+        self.session = session
+        self._now = now or (lambda: datetime.now(WIB))
+
+    def derive_for_session(self, sesi_id: str) -> list[DerivedStatus]:
+        """Hitung ulang satu sesi; sesi lain di kelas/hari sama ikut diperbarui."""
+
+        self.session.flush()
+        target = self.session.get(Sesi, sesi_id)
+        if target is None:
+            raise KeyError(f"Sesi tidak ditemukan: {sesi_id}")
+        sessions = list(
+            self.session.scalars(
+                select(Sesi).where(
+                    Sesi.kelas_id == target.kelas_id,
+                    Sesi.tanggal == target.tanggal,
+                )
+            ).all()
+        )
+        derived = self._derive(sessions)
+        return [item for item in derived if item.sesi_id == sesi_id]
+
+    def derive_for_date(self, tanggal: date) -> list[DerivedStatus]:
+        """Hitung ulang semua sesi pada satu tanggal."""
+
+        self.session.flush()
+        sessions = list(self.session.scalars(select(Sesi).where(Sesi.tanggal == tanggal)).all())
+        return self._derive(sessions)
+
+    def derive_for_sessions(self, sesi_ids: Iterable[str]) -> list[DerivedStatus]:
+        """Hitung ulang kelas/hari dari sesi yang diminta."""
+
+        self.session.flush()
+        ids = tuple(dict.fromkeys(sesi_ids))
+        if not ids:
+            return []
+        targets = list(self.session.scalars(select(Sesi).where(Sesi.id.in_(ids))).all())
+        pairs = {(session.kelas_id, session.tanggal) for session in targets}
+        if not pairs:
+            return []
+        sessions: list[Sesi] = []
+        for kelas_id, tanggal in pairs:
+            sessions.extend(
+                self.session.scalars(
+                    select(Sesi).where(
+                        Sesi.kelas_id == kelas_id,
+                        Sesi.tanggal == tanggal,
+                    )
+                ).all()
+            )
+        derived = self._derive(sessions)
+        target_ids = set(ids)
+        return [item for item in derived if item.sesi_id in target_ids]
+
+    def _derive(self, sessions: Sequence[Sesi]) -> list[DerivedStatus]:
+        if not sessions:
+            return []
+        session_inputs = [
+            SessionInput(
+                sesi_id=session.id,
+                kelas_id=session.kelas_id,
+                mulai=session.mulai,
+                selesai=session.selesai,
+                reset_sebelum=session.reset_sebelum,
+                status_sesi=session.status_sesi,
+                cakupan=session.cakupan,
+                terverifikasi_pada=session.terverifikasi_pada,
+            )
+            for session in sessions
+        ]
+        class_ids = {session.kelas_id for session in sessions}
+        students = list(
+            self.session.scalars(
+                select(Siswa).where(
+                    Siswa.kelas_id.in_(class_ids),
+                    Siswa.aktif.is_(True),
+                )
+            ).all()
+        )
+        student_inputs = [
+            StudentInput(siswa_id=student.id, kelas_id=student.kelas_id, opt_in=student.opt_in)
+            for student in students
+        ]
+        events = [
+            DetectedInput(
+                event_id=event.event_id,
+                siswa_id=str(event.payload["siswa_id"]),
+                ts=event.ts,
+                waktu_lintas=(
+                    _time(str(event.payload["waktu_lintas"]))
+                    if event.payload.get("waktu_lintas")
+                    else None
+                ),
+                clock_suspect=event.clock_suspect,
+                diterima_pada=event.diterima_pada,
+                skor_match=event.payload.get("skor_match"),
+                skor_pad=event.payload.get("skor_pad"),
+            )
+            for event in self.session.scalars(
+                select(EventNode).where(EventNode.type == "DETECTED")
+            ).all()
+        ]
+        leaves = [
+            LeaveInput(
+                siswa_id=leave.siswa_id,
+                kategori_izin=leave.kategori_izin,
+                status_izin=leave.status_izin,
+                sesi_ids=tuple(leave.sesi_ids or ()),
+                diputuskan_pada=leave.diputuskan_pada,
+            )
+            for leave in self.session.scalars(
+                select(PengajuanIzin).where(PengajuanIzin.status_izin == StatusIzin.DISETUJUI)
+            ).all()
+        ]
+        session_ids = {session.id for session in sessions}
+        overrides: list[OverrideInput] = []
+        for correction in self.session.scalars(
+            select(KoreksiKehadiran).where(KoreksiKehadiran.sesi_id.in_(session_ids))
+        ).all():
+            overrides.append(
+                OverrideInput(
+                    siswa_id=correction.siswa_id,
+                    sesi_id=correction.sesi_id,
+                    status_hadir=StatusHadir(correction.ke),
+                    sumber_status=SumberStatus.MANUAL,
+                    aal=Aal.AAL1,
+                    pada=correction.pada,
+                    alasan=correction.alasan,
+                )
+            )
+        for row in self.session.scalars(
+            select(KehadiranSesi).where(
+                KehadiranSesi.sesi_id.in_(session_ids),
+                KehadiranSesi.sumber_status.in_([SumberStatus.MANUAL, SumberStatus.KOREKSI_AIG]),
+            )
+        ).all():
+            overrides.append(
+                OverrideInput(
+                    siswa_id=row.siswa_id,
+                    sesi_id=row.sesi_id,
+                    status_hadir=row.status_hadir,
+                    sumber_status=row.sumber_status,
+                    aal=row.aal,
+                    pada=row.diperbarui_pada,
+                )
+            )
+        derived = derive_statuses(
+            students=student_inputs,
+            sessions=session_inputs,
+            events=events,
+            leaves=leaves,
+            overrides=overrides,
+        )
+        self._persist(derived)
+        return derived
+
+    def _persist(self, statuses: Sequence[DerivedStatus]) -> None:
+        now = self._now()
+        for status in statuses:
+            row = self.session.get(KehadiranSesi, (status.sesi_id, status.siswa_id))
+            if row is None:
+                row = KehadiranSesi(sesi_id=status.sesi_id, siswa_id=status.siswa_id)
+                self.session.add(row)
+            row.status_hadir = status.status_hadir
+            row.sumber_status = status.sumber_status
+            row.aal = status.aal
+            row.event_ref = status.event_ref
+            row.waktu_lintas = status.waktu_lintas
+            row.skor_match = status.skor_match
+            row.skor_pad = status.skor_pad
+            row.diperbarui_pada = now
+        self.session.commit()
+
+
+def derive_session(session: Session, sesi_id: str) -> list[DerivedStatus]:
+    """Pintu ringkas untuk pemanggil ingest/koreksi/izin/resolusi kasus."""
+
+    return StatusDeriver(session).derive_for_session(sesi_id)

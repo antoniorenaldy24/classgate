@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Masuk — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-12 col-sm-9 col-md-6 col-lg-5">
+      <div class="p-3 p-md-4 bg-white border rounded-3 shadow-sm">
+        <h1 class="h4 mb-1">{{ "Portal" if portal else "Masuk staf" }}</h1>
+        <p class="text-secondary small mb-3">Gunakan akun ClassGate.</p>
+        <form id="login-form">
+          <div class="mb-2">
+            <label class="form-label" for="username">Username</label>
+            <input class="form-control" id="username" name="username" autocomplete="username" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="password">Kata sandi</label>
+            <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="btn btn-primary w-100" type="submit" style="min-height:48px">Masuk</button>
+          <p id="login-error" class="text-danger small mt-3 mb-0" hidden></p>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script>
+    const portal = {{ portal|tojson }};
+    const form = document.getElementById("login-form");
+    const error = document.getElementById("login-error");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      error.hidden = true;
+      const body = {
+        username: document.getElementById("username").value,
+        password: document.getElementById("password").value,
+      };
+      const endpoint = portal ? "/api/v1/portal/auth/login" : "/api/v1/auth/login";
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        error.textContent = data.error ? data.error.message : "Gagal masuk.";
+        error.hidden = false;
+        return;
+      }
+      const data = await response.json();
+      if (portal) {
+        window.location.href = "/portal/izin";
+      } else if (data.user.roles.includes("ADMIN_TI")) {
+        window.location.href = "/admin/impor";
+      } else {
+        window.location.href = "/guru";
+      }
+    });
+  </script>
+{% endblock %}

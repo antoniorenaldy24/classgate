@@ -259,8 +259,7 @@ def _scenario_statuses(slug: str) -> dict[tuple[str, str], dict[str, str]]:
 @pytest.mark.parametrize(
     "slug",
     [
-        # tc21-hitung-kepala sengaja tidak dipakai untuk status: fixture memberi
-        # DETECTED ke dua siswa opt-out, bertentangan dengan K-5.
+        "tc21-hitung-kepala",
         "tc19-k2-inheritance",
         "tc20-k4-reset",
         "tc22-terlambat-pasca-verifikasi",

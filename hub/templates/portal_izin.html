@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}P-03 Ajukan Izin — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+    <div>
+      <h1 class="h5 mb-0">P-03 Ajukan Izin</h1>
+      <p class="text-secondary small mb-0">Sakit, izin, atau dispensasi.</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="/portal/login">Ganti akun</a>
+  </div>
+  <div class="row g-3">
+    <div class="col-12 col-lg-5">
+      <form id="leave-form" class="card p-3" enctype="multipart/form-data">
+        <div class="mb-2">
+          <label class="form-label" for="siswa_id">Anak</label>
+          <select class="form-select" id="siswa_id" name="siswa_id" required>
+            {% for child in children %}
+              <option value="{{ child.siswa_id }}">{{ child.nama }} ({{ child.siswa_id }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label" for="kategori_izin">Kategori</label>
+          <select class="form-select" id="kategori_izin" name="kategori_izin" required>
+            <option value="SAKIT">Sakit</option>
+            <option value="IZIN">Izin</option>
+            <option value="DISPENSASI">Dispensasi</option>
+          </select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label" for="mulai">Mulai</label>
+            <input class="form-control" id="mulai" name="mulai" type="date" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label" for="selesai">Selesai</label>
+            <input class="form-control" id="selesai" name="selesai" type="date" required>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label" for="cakupan">Cakupan</label>
+          <select class="form-select" id="cakupan" name="cakupan">
+            <option value="SEHARI">Sehari penuh</option>
+            <option value="SESI">Sesi tertentu</option>
+          </select>
+        </div>
+        <div class="mb-2" id="sesi-wrap" hidden>
+          <label class="form-label" for="sesi_ids_text">Sesi (pisahkan koma)</label>
+          <input class="form-control" id="sesi_ids_text" name="sesi_ids_text" placeholder="ses-20270111-1, ses-20270111-2">
+        </div>
+        <div class="mb-2">
+          <label class="form-label" for="catatan">Catatan</label>
+          <textarea class="form-control" id="catatan" name="catatan" rows="2"></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="berkas">Bukti (PDF/JPG/PNG, maks. 5 MB)</label>
+          <input class="form-control" id="berkas" name="berkas" type="file" accept=".pdf,.jpg,.jpeg,.png" required>
+        </div>
+        <button class="btn btn-primary" type="submit" style="min-height:48px">Kirim Pengajuan</button>
+        <p id="form-error" class="text-danger small mt-2 mb-0" hidden></p>
+      </form>
+    </div>
+    <div class="col-12 col-lg-7">
+      <div class="small text-secondary mb-2">Pengajuan saya</div>
+      <div id="leave-list" class="d-grid gap-2">Memuat...</div>
+    </div>
+  </div>
+  <script>
+    const csrf = {{ csrf_token|tojson }};
+    const statusLabel = {MENUNGGU: "Menunggu", DISETUJUI: "Disetujui", DITOLAK: "Ditolak"};
+    const form = document.getElementById("leave-form");
+    const error = document.getElementById("form-error");
+    const cakupan = document.getElementById("cakupan");
+    const sesiWrap = document.getElementById("sesi-wrap");
+    cakupan.addEventListener("change", () => { sesiWrap.hidden = cakupan.value !== "SESI"; });
+    async function load() {
+      const response = await fetch("/api/v1/izin");
+      if (response.status === 401 || response.status === 403) {
+        window.location.href = "/portal/login";
+        return;
+      }
+      const items = await response.json();
+      const list = document.getElementById("leave-list");
+      list.innerHTML = items.length ? items.map((item) => `
+        <div class="card p-3">
+          <div class="d-flex justify-content-between gap-2">
+            <strong>${item.siswa_nama}</strong>
+            <span class="badge ${item.status_izin === "DISETUJUI" ? "text-bg-success" : item.status_izin === "DITOLAK" ? "text-bg-danger" : "text-bg-warning"}">
+              ${statusLabel[item.status_izin]}
+            </span>
+          </div>
+          <div class="small text-secondary">${item.kategori_izin} · ${item.mulai}–${item.selesai}</div>
+          ${item.catatan ? `<div class="small mt-1">${item.catatan}</div>` : ""}
+          ${item.berkas_ada ? `<a class="small" href="/api/v1/izin/${item.id}/berkas" target="_blank">Lihat bukti</a>` : ""}
+        </div>`).join("") : '<div class="text-secondary">Belum ada pengajuan.</div>';
+    }
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      error.hidden = true;
+      const data = new FormData(form);
+      const sesiText = data.get("sesi_ids_text");
+      data.delete("sesi_ids_text");
+      if (cakupan.value === "SESI") {
+        String(sesiText || "").split(",").map((item) => item.trim()).filter(Boolean)
+          .forEach((item) => data.append("sesi_ids", item));
+      }
+      const response = await fetch("/api/v1/izin", {
+        method: "POST",
+        headers: {"X-CSRF-Token": csrf},
+        body: data,
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        error.textContent = result.error ? result.error.message : "Pengajuan gagal.";
+        error.hidden = false;
+        return;
+      }
+      form.reset();
+      cakupan.dispatchEvent(new Event("change"));
+      await load();
+    });
+    load();
+  </script>
+{% endblock %}

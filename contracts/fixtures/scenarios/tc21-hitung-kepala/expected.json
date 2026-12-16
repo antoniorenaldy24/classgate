@@ -110,8 +110,8 @@
       "sesi_id": "ses-20270111-1",
       "siswa_id": "sis-0111",
       "status_hadir": "HADIR",
-      "sumber_status": "KAMERA",
-      "aal": "AAL2"
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
     },
     {
       "sesi_id": "ses-20270111-1",
@@ -222,8 +222,8 @@
       "sesi_id": "ses-20270111-1",
       "siswa_id": "sis-0127",
       "status_hadir": "HADIR",
-      "sumber_status": "KAMERA",
-      "aal": "AAL2"
+      "sumber_status": "MANUAL",
+      "aal": "AAL1"
     },
     {
       "sesi_id": "ses-20270111-1",
@@ -335,7 +335,7 @@
       "siswa_id": "sis-0111",
       "status_hadir": "HADIR",
       "sumber_status": "LANJUTAN",
-      "aal": "AAL2"
+      "aal": "AAL1"
     },
     {
       "sesi_id": "ses-20270111-2",
@@ -447,7 +447,7 @@
       "siswa_id": "sis-0127",
       "status_hadir": "HADIR",
       "sumber_status": "LANJUTAN",
-      "aal": "AAL2"
+      "aal": "AAL1"
     },
     {
       "sesi_id": "ses-20270111-2",

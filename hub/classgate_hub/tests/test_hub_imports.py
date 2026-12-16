@@ -12,7 +12,10 @@ MODULES = [
     "classgate_hub.api.admin",
     "classgate_hub.api.auth",
     "classgate_hub.api.health",
+    "classgate_hub.api.leave",
     "classgate_hub.api.sesi",
+    "classgate_hub.api.verification",
+    "classgate_hub.api.web",
     "classgate_hub.app",
     "classgate_hub.auth",
     "classgate_hub.auth.dependencies",
@@ -31,6 +34,8 @@ MODULES = [
     "classgate_hub.export_openapi",
     "classgate_hub.ingest",
     "classgate_hub.leave",
+    "classgate_hub.leave.models",
+    "classgate_hub.leave.service",
     "classgate_hub.logging_config",
     "classgate_hub.migrations",
     "classgate_hub.models",
@@ -45,8 +50,12 @@ MODULES = [
     "classgate_hub.services",
     "classgate_hub.services.health",
     "classgate_hub.services.importer",
+    "classgate_hub.services.audit",
     "classgate_hub.settings",
     "classgate_hub.verification",
+    "classgate_hub.verification.local",
+    "classgate_hub.verification.models",
+    "classgate_hub.verification.service",
 ]
 
 

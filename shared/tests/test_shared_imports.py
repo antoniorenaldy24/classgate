@@ -12,6 +12,7 @@ MODULES = [
     "classgate_common.hashing",
     "classgate_common.signing",
     "classgate_common.timeutil",
+    "classgate_common.verification_rules",
 ]
 
 

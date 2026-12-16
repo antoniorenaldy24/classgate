@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}G-01 Beranda Guru — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+    <div>
+      <h1 class="h5 mb-1">G-01 Beranda Guru</h1>
+      <p class="text-secondary small mb-0">Sesi berjalan dan menunggu verifikasi.</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="/guru/izin">Izin</a>
+  </div>
+  <div id="session-list" class="row g-2">Memuat...</div>
+  <script>
+    const list = document.getElementById("session-list");
+    const statusLabel = {
+      BERJALAN: "Berjalan",
+      MENUNGGU_VERIFIKASI: "Menunggu verifikasi",
+      TERJADWAL: "Terjadwal",
+      FINAL: "Final",
+      DIBATALKAN: "Dibatalkan",
+    };
+    const clock = (value) => new Date(value).toLocaleTimeString("id-ID", {hour: "2-digit", minute: "2-digit"});
+    fetch("/api/v1/sesi/aktif")
+      .then((response) => {
+        if (response.status === 401 || response.status === 403) {
+          window.location.href = "/login";
+          throw new Error("auth");
+        }
+        return response.json();
+      })
+      .then((sessions) => {
+        list.innerHTML = "";
+        if (!sessions.length) {
+          list.innerHTML = '<div class="col-12 text-secondary">Tidak ada sesi aktif.</div>';
+          return;
+        }
+        sessions.forEach((session) => {
+          const card = document.createElement("div");
+          card.className = "col-12 col-md-6 col-xl-4";
+          card.innerHTML = `
+            <a class="card h-100 text-decoration-none text-dark" href="/guru/sesi/${session.sesi_id}">
+              <div class="card-body p-3">
+                <div class="d-flex justify-content-between gap-2">
+                  <strong>${session.kelas} · ${session.mapel}</strong>
+                  <span class="badge text-bg-primary">${statusLabel[session.status_sesi]}}</span>
+                </div>
+                <div class="small text-secondary mt-2">${session.tanggal} · ${clock(session.mulai)}–${clock(session.selesai)}</div>
+                <div class="small mt-2">Jaringan: ${session.lencana.jaringan} · Kamera: ${session.lencana.kamera}</div>
+              </div>
+            </a>`;
+          list.appendChild(card);
+        });
+      })
+      .catch(() => {});
+  </script>
+{% endblock %}

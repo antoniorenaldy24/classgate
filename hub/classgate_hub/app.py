@@ -16,7 +16,10 @@ from starlette.middleware.sessions import SessionMiddleware
 from classgate_hub.api.admin import router as admin_router
 from classgate_hub.api.auth import router as auth_router
 from classgate_hub.api.health import router as health_router
+from classgate_hub.api.leave import router as leave_router
 from classgate_hub.api.sesi import router as sesi_router
+from classgate_hub.api.verification import router as verification_router
+from classgate_hub.api.web import router as web_router
 from classgate_hub.db import create_engine_for, create_session_factory
 from classgate_hub.errors import register_exception_handlers
 from classgate_hub.logging_config import configure_logging
@@ -77,6 +80,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(admin_router)
     app.include_router(sesi_router)
+    app.include_router(verification_router)
+    app.include_router(web_router)
+    app.include_router(leave_router)
 
     @app.middleware("http")
     async def log_request(

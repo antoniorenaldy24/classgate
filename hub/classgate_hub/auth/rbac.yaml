@@ -19,7 +19,7 @@ resources:
   verifikasi:
     create: [GURU, WALI_KELAS]
   izin:
-    create: [WALI_MURID]
+    create: [WALI_MURID, WALI_KELAS]
     read: [WALI_MURID, GURU, WALI_KELAS, GURU_BK, KESISWAAN, KEPSEK]
     update: [WALI_KELAS]
   kasus_aig:

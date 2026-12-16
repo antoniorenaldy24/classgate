@@ -279,10 +279,493 @@
           }
         }
       }
+    },
+    "/api/v1/sesi/aktif": {
+      "get": {
+        "tags": [
+          "verification"
+        ],
+        "summary": "Active Sessions",
+        "description": "Sesi berjalan/menunggu milik guru/wali kelas.",
+        "operationId": "active_sessions_api_v1_sesi_aktif_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Active Sessions Api V1 Sesi Aktif Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sesi/{sesi_id}/kehadiran": {
+      "get": {
+        "tags": [
+          "verification"
+        ],
+        "summary": "Attendance",
+        "description": "Ringkasan dan daftar status siswa untuk verifikasi.",
+        "operationId": "attendance_api_v1_sesi__sesi_id__kehadiran_get",
+        "parameters": [
+          {
+            "name": "sesi_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sesi Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Attendance Api V1 Sesi  Sesi Id  Kehadiran Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sesi/{sesi_id}/audit": {
+      "get": {
+        "tags": [
+          "verification"
+        ],
+        "summary": "Audit",
+        "description": "Dua siswa audit acak yang stabil untuk sesi.",
+        "operationId": "audit_api_v1_sesi__sesi_id__audit_get",
+        "parameters": [
+          {
+            "name": "sesi_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sesi Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Audit Api V1 Sesi  Sesi Id  Audit Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sesi/{sesi_id}/verifikasi": {
+      "post": {
+        "tags": [
+          "verification"
+        ],
+        "summary": "Save Verification",
+        "description": "Simpan verifikasi dengan validasi bersama.",
+        "operationId": "save_verification_api_v1_sesi__sesi_id__verifikasi_post",
+        "parameters": [
+          {
+            "name": "sesi_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sesi Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Save Verification Api V1 Sesi  Sesi Id  Verifikasi Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sesi/{sesi_id}/koreksi": {
+      "post": {
+        "tags": [
+          "verification"
+        ],
+        "summary": "Correct Attendance",
+        "description": "Koreksi status siswa dengan alasan wajib.",
+        "operationId": "correct_attendance_api_v1_sesi__sesi_id__koreksi_post",
+        "parameters": [
+          {
+            "name": "sesi_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sesi Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Correct Attendance Api V1 Sesi  Sesi Id  Koreksi Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/izin": {
+      "get": {
+        "tags": [
+          "izin"
+        ],
+        "summary": "List Leave",
+        "description": "Daftar izin anak/kelas pengguna.",
+        "operationId": "list_leave_api_v1_izin_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Leave Api V1 Izin Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "izin"
+        ],
+        "summary": "Create Leave",
+        "description": "Ajukan izin; wali murid wajib berkas dan maksimal H+2.",
+        "operationId": "create_leave_api_v1_izin_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_leave_api_v1_izin_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Leave Api V1 Izin Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/izin/{izin_id}/keputusan": {
+      "post": {
+        "tags": [
+          "izin"
+        ],
+        "summary": "Decide Leave",
+        "description": "Setujui/tolak izin.",
+        "operationId": "decide_leave_api_v1_izin__izin_id__keputusan_post",
+        "parameters": [
+          {
+            "name": "izin_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Izin Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Decide Leave Api V1 Izin  Izin Id  Keputusan Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/izin/{izin_id}/berkas": {
+      "get": {
+        "tags": [
+          "izin"
+        ],
+        "summary": "Leave File",
+        "description": "Berkas bukti terproteksi (di luar webroot).",
+        "operationId": "leave_file_api_v1_izin__izin_id__berkas_get",
+        "parameters": [
+          {
+            "name": "izin_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Izin Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AuditAnswerIn": {
+        "properties": {
+          "siswa_id": {
+            "type": "string",
+            "title": "Siswa Id"
+          },
+          "ada": {
+            "type": "boolean",
+            "title": "Ada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "siswa_id",
+          "ada"
+        ],
+        "title": "AuditAnswerIn",
+        "description": "Jawaban audit."
+      },
+      "Body_create_leave_api_v1_izin_post": {
+        "properties": {
+          "siswa_id": {
+            "type": "string",
+            "title": "Siswa Id"
+          },
+          "kategori_izin": {
+            "$ref": "#/components/schemas/KategoriIzin"
+          },
+          "mulai": {
+            "type": "string",
+            "format": "date",
+            "title": "Mulai"
+          },
+          "selesai": {
+            "type": "string",
+            "format": "date",
+            "title": "Selesai"
+          },
+          "cakupan": {
+            "type": "string",
+            "title": "Cakupan",
+            "default": "SEHARI"
+          },
+          "sesi_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sesi Ids"
+          },
+          "catatan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catatan"
+          },
+          "berkas": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Berkas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "siswa_id",
+          "kategori_izin",
+          "mulai",
+          "selesai"
+        ],
+        "title": "Body_create_leave_api_v1_izin_post"
+      },
       "Body_import_admin_csv_api_v1_admin_impor_post": {
         "properties": {
           "guru": {
@@ -393,6 +876,97 @@
         "title": "CancelResponse",
         "description": "Status sesi setelah dibatalkan."
       },
+      "ConfirmationIn": {
+        "properties": {
+          "siswa_id": {
+            "type": "string",
+            "title": "Siswa Id"
+          },
+          "hadir": {
+            "type": "boolean",
+            "title": "Hadir"
+          }
+        },
+        "type": "object",
+        "required": [
+          "siswa_id",
+          "hadir"
+        ],
+        "title": "ConfirmationIn",
+        "description": "Konfirmasi manual."
+      },
+      "CorrectionBody": {
+        "properties": {
+          "siswa_id": {
+            "type": "string",
+            "title": "Siswa Id"
+          },
+          "status_hadir": {
+            "$ref": "#/components/schemas/StatusHadir"
+          },
+          "alasan": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Alasan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "siswa_id",
+          "status_hadir",
+          "alasan"
+        ],
+        "title": "CorrectionBody",
+        "description": "Payload koreksi manual."
+      },
+      "CorrectionIn": {
+        "properties": {
+          "siswa_id": {
+            "type": "string",
+            "title": "Siswa Id"
+          },
+          "status_hadir": {
+            "$ref": "#/components/schemas/StatusHadir"
+          },
+          "alasan": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Alasan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "siswa_id",
+          "status_hadir",
+          "alasan"
+        ],
+        "title": "CorrectionIn",
+        "description": "Koreksi status dengan alasan."
+      },
+      "DecisionBody": {
+        "properties": {
+          "keputusan": {
+            "$ref": "#/components/schemas/StatusIzin"
+          },
+          "alasan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alasan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keputusan"
+        ],
+        "title": "DecisionBody",
+        "description": "Keputusan wali kelas."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -493,6 +1067,15 @@
         "title": "ImportResponse",
         "description": "Laporan impor A-04."
       },
+      "KategoriIzin": {
+        "type": "string",
+        "enum": [
+          "SAKIT",
+          "IZIN",
+          "DISPENSASI"
+        ],
+        "title": "KategoriIzin"
+      },
       "LoginRequest": {
         "properties": {
           "username": {
@@ -531,6 +1114,29 @@
         ],
         "title": "LoginResponse",
         "description": "Respons login; token CSRF dapat dipakai untuk request berikutnya."
+      },
+      "StatusHadir": {
+        "type": "string",
+        "enum": [
+          "HADIR",
+          "TERLAMBAT",
+          "SAKIT",
+          "IZIN",
+          "DISPENSASI",
+          "ALFA",
+          "T1_KONFIRMASI",
+          "BELUM_DIKETAHUI"
+        ],
+        "title": "StatusHadir"
+      },
+      "StatusIzin": {
+        "type": "string",
+        "enum": [
+          "MENUNGGU",
+          "DISETUJUI",
+          "DITOLAK"
+        ],
+        "title": "StatusIzin"
       },
       "UserResponse": {
         "properties": {
@@ -603,6 +1209,54 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VerificationBody": {
+        "properties": {
+          "hitung_kepala": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Hitung Kepala"
+          },
+          "audit": {
+            "items": {
+              "$ref": "#/components/schemas/AuditAnswerIn"
+            },
+            "type": "array",
+            "title": "Audit"
+          },
+          "konfirmasi": {
+            "items": {
+              "$ref": "#/components/schemas/ConfirmationIn"
+            },
+            "type": "array",
+            "title": "Konfirmasi"
+          },
+          "siswa_tidak_hadir": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Siswa Tidak Hadir"
+          },
+          "koreksi": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionIn"
+            },
+            "type": "array",
+            "title": "Koreksi"
+          },
+          "konfirmasi_ulang": {
+            "type": "boolean",
+            "title": "Konfirmasi Ulang",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "hitung_kepala"
+        ],
+        "title": "VerificationBody",
+        "description": "Payload simpan verifikasi."
       }
     }
   },

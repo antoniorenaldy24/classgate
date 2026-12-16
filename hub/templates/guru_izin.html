@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}W-01 Keputusan Izin — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+    <div>
+      <a class="small text-decoration-none" href="/guru">← Beranda guru</a>
+      <h1 class="h5 mb-0">W-01 Keputusan Izin</h1>
+    </div>
+  </div>
+  <div id="notice" class="alert alert-warning small py-2" hidden></div>
+  <div class="d-grid gap-2">
+    {% for item in items %}
+      <div class="card p-3">
+        <div class="d-flex justify-content-between gap-2">
+          <div>
+            <strong>{{ item.siswa_nama }}</strong>
+            <div class="small text-secondary">{{ item.kategori_izin }} · {{ item.mulai }}–{{ item.selesai }}</div>
+            {% if item.catatan %}<div class="small mt-1">{{ item.catatan }}</div>{% endif %}
+          </div>
+          <span class="badge {{ 'text-bg-success' if item.status_izin == 'DISETUJUI' else 'text-bg-danger' if item.status_izin == 'DITOLAK' else 'text-bg-warning' }}">
+            {{ item.status_izin }}
+          </span>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+          {% if item.berkas_ada %}
+            <a class="btn btn-sm btn-outline-secondary" href="/api/v1/izin/{{ item.id }}/berkas" target="_blank">Lihat bukti</a>
+          {% endif %}
+          {% if item.status_izin == "MENUNGGU" %}
+            <button class="btn btn-sm btn-success" data-decide="{{ item.id }}" data-status="DISETUJUI">Setujui</button>
+            <button class="btn btn-sm btn-danger" data-decide="{{ item.id }}" data-status="DITOLAK">Tolak</button>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="text-secondary">Tidak ada pengajuan izin.</div>
+    {% endfor %}
+  </div>
+  <script>
+    const csrf = {{ csrf_token|tojson }};
+    const notice = document.getElementById("notice");
+    document.addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-decide]");
+      if (!button) return;
+      const status = button.dataset.status;
+      let alasan = null;
+      if (status === "DITOLAK") {
+        alasan = window.prompt("Alasan penolakan wajib diisi");
+        if (!alasan) return;
+      }
+      const response = await fetch(`/api/v1/izin/${button.dataset.decide}/keputusan`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf},
+        body: JSON.stringify({keputusan: status, alasan}),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        notice.textContent = error.error ? error.error.message : "Keputusan gagal.";
+        notice.hidden = false;
+        return;
+      }
+      const result = await response.json();
+      if (result.konflik_bukti) {
+        notice.textContent = "Peringatan: ada bukti kamera (DETECTED) pada sesi yang dicakup.";
+        notice.hidden = false;
+      }
+      window.location.reload();
+    });
+  </script>
+{% endblock %}

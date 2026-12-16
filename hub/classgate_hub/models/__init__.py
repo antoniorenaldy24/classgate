@@ -33,6 +33,9 @@ class Base(DeclarativeBase):
     """Base SQLAlchemy untuk semua model hub."""
 
 
+_BIGINT_PK = sa.BigInteger().with_variant(sa.Integer(), "sqlite")
+
+
 def _enum(enum_type: type, name: str) -> sa.Enum:
     return sa.Enum(
         enum_type,
@@ -270,7 +273,7 @@ class EventNode(Base):
 class KarantinaEvent(Base):
     __tablename__ = "karantina_event"
 
-    id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(_BIGINT_PK, primary_key=True, autoincrement=True)
     node_id: Mapped[str] = mapped_column(sa.String(80), nullable=False)
     batch: Mapped[Any] = mapped_column(sa.JSON, nullable=False)
     alasan: Mapped[str] = mapped_column(sa.String(255), nullable=False)
@@ -297,6 +300,8 @@ class KehadiranSesi(Base):
     skor_pad: Mapped[float | None] = mapped_column(sa.Numeric(4, 3))
     waktu_lintas: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     event_ref: Mapped[str | None] = mapped_column(sa.ForeignKey("event_node.event_id"))
+    audit_acak: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, default=False)
+    audit_ada: Mapped[bool | None] = mapped_column(sa.Boolean)
     diperbarui_pada: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
     )
@@ -307,7 +312,7 @@ class KehadiranSesi(Base):
 class KoreksiKehadiran(Base):
     __tablename__ = "koreksi_kehadiran"
 
-    id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(_BIGINT_PK, primary_key=True, autoincrement=True)
     sesi_id: Mapped[str] = mapped_column(sa.String(80), nullable=False)
     siswa_id: Mapped[str] = mapped_column(sa.String(64), nullable=False)
     dari: Mapped[str | None] = mapped_column(sa.String(32))
@@ -322,7 +327,7 @@ class KoreksiKehadiran(Base):
 class KesehatanPerangkat(Base):
     __tablename__ = "kesehatan_perangkat"
 
-    id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(_BIGINT_PK, primary_key=True, autoincrement=True)
     node_id: Mapped[str] = mapped_column(sa.ForeignKey("node.id"), nullable=False)
     ts: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
     status_kamera: Mapped[StatusKamera] = mapped_column(
@@ -349,6 +354,7 @@ class PengajuanIzin(Base):
     sesi_ids: Mapped[list[str] | None] = mapped_column(sa.JSON)
     berkas_path: Mapped[str | None] = mapped_column(sa.String(255))
     berkas_sha256: Mapped[str | None] = mapped_column(sa.String(64))
+    catatan: Mapped[str | None] = mapped_column(sa.String(500))
     status_izin: Mapped[StatusIzin] = mapped_column(
         _enum(StatusIzin, "status_izin"), nullable=False, default=StatusIzin.MENUNGGU
     )
@@ -481,7 +487,7 @@ class TiketKoreksi(Base):
 class LogAudit(Base):
     __tablename__ = "log_audit"
 
-    id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(_BIGINT_PK, primary_key=True, autoincrement=True)
     pada: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
     )

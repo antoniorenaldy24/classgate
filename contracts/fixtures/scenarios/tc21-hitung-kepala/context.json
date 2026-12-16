@@ -49,6 +49,23 @@
   ],
   "verifications": [
     {
+      "sesi_id": "ses-20270111-1",
+      "guru_id": "guru-01",
+      "terverifikasi_pada": "2027-01-11T08:35:00.000+07:00",
+      "audit": [],
+      "konfirmasi": [
+        {
+          "siswa_id": "sis-0111",
+          "hadir": true
+        },
+        {
+          "siswa_id": "sis-0127",
+          "hadir": true
+        }
+      ],
+      "koreksi": []
+    },
+    {
       "sesi_id": "ses-20270111-2",
       "guru_id": "guru-01",
       "hitung_kepala": 31,

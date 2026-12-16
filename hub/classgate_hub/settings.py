@@ -26,6 +26,8 @@ class Settings(BaseSettings):
 
     database_url: str = ""
     notify_mode: Literal["SHADOW", "LIVE"] = "SHADOW"
+    timezone: str = "Asia/Jakarta"
+    upload_dir: str = "var/uploads"
     session_secret: SecretStr = SecretStr("classgate-dev-session-secret-change-me")
     session_cookie_secure: bool = True
     session_max_age_minutes: int = 30

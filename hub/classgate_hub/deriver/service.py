@@ -7,7 +7,7 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from classgate_common.enums import Aal, StatusHadir, StatusIzin, SumberStatus
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from classgate_hub.deriver.models import (
@@ -176,7 +176,13 @@ class StatusDeriver:
         for row in self.session.scalars(
             select(KehadiranSesi).where(
                 KehadiranSesi.sesi_id.in_(session_ids),
-                KehadiranSesi.sumber_status.in_([SumberStatus.MANUAL, SumberStatus.KOREKSI_AIG]),
+                or_(
+                    KehadiranSesi.sumber_status.in_(
+                        [SumberStatus.MANUAL, SumberStatus.KOREKSI_AIG]
+                    ),
+                    KehadiranSesi.audit_ada.is_not(None),
+                    KehadiranSesi.status_hadir == StatusHadir.T1_KONFIRMASI,
+                ),
             )
         ).all():
             overrides.append(

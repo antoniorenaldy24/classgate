@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from classgate_hub.api.health import router as health_router
+from classgate_hub.db import create_engine_for, create_session_factory
 from classgate_hub.errors import register_exception_handlers
 from classgate_hub.logging_config import configure_logging
 from classgate_hub.settings import Settings, get_settings
@@ -38,6 +39,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_tags=[{"name": "healthz", "description": "Kesehatan proses dan basis data."}],
     )
     app.state.settings = active_settings
+    app.state.db_engine = create_engine_for(active_settings)
+    app.state.session_factory = create_session_factory(app.state.db_engine)
     register_exception_handlers(app)
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 

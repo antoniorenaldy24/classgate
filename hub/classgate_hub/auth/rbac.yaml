@@ -15,6 +15,7 @@ resources:
     read: [SISWA, WALI_MURID, GURU, WALI_KELAS, GURU_BK, KESISWAAN, KEPSEK]
     create: [GURU, WALI_KELAS]
     update: [GURU, WALI_KELAS]
+    cancel: [KESISWAAN, ADMIN_TI]
   verifikasi:
     create: [GURU, WALI_KELAS]
   izin:

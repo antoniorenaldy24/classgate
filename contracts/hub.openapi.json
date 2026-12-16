@@ -226,6 +226,59 @@
           }
         }
       }
+    },
+    "/api/v1/sesi/{sesi_id}/batal": {
+      "post": {
+        "tags": [
+          "sesi"
+        ],
+        "summary": "Cancel Sesi",
+        "description": "Kesiswaan/Admin TI membatalkan sesi dengan alasan.",
+        "operationId": "cancel_sesi_api_v1_sesi__sesi_id__batal_post",
+        "parameters": [
+          {
+            "name": "sesi_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sesi Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -300,6 +353,45 @@
         },
         "type": "object",
         "title": "Body_import_admin_csv_api_v1_admin_impor_post"
+      },
+      "CancelRequest": {
+        "properties": {
+          "alasan": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Alasan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alasan"
+        ],
+        "title": "CancelRequest",
+        "description": "Alasan pembatalan wajib."
+      },
+      "CancelResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status_sesi": {
+            "type": "string",
+            "title": "Status Sesi"
+          },
+          "alasan_pembatalan": {
+            "type": "string",
+            "title": "Alasan Pembatalan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status_sesi",
+          "alasan_pembatalan"
+        ],
+        "title": "CancelResponse",
+        "description": "Status sesi setelah dibatalkan."
       },
       "HTTPValidationError": {
         "properties": {

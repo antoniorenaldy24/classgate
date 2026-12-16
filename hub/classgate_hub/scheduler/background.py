@@ -1,0 +1,60 @@
+"""APScheduler dalam proses hub."""
+
+from __future__ import annotations
+
+import logging
+
+from apscheduler.schedulers.background import BackgroundScheduler
+from fastapi import FastAPI
+
+from classgate_hub.scheduler.service import WIB, SessionScheduler
+
+logger = logging.getLogger("classgate_hub.scheduler")
+
+
+def start_background_scheduler(app: FastAPI) -> BackgroundScheduler:
+    """Start satu instance APScheduler dengan tick tiap menit dan create 05.00."""
+
+    service = SessionScheduler()
+    hooks = getattr(app.state, "scheduler_hooks", None)
+    if hooks is not None:
+        service.hooks = hooks
+
+    def run_tick() -> None:
+        with app.state.session_factory() as session:
+            try:
+                service.tick(session)
+            except Exception:
+                session.rollback()
+                logger.exception("scheduler_tick_gagal")
+
+    def run_create() -> None:
+        with app.state.session_factory() as session:
+            try:
+                service.create_daily_sessions(session)
+                session.commit()
+            except Exception:
+                session.rollback()
+                logger.exception("scheduler_create_gagal")
+
+    scheduler = BackgroundScheduler(timezone=WIB, daemon=True)
+    scheduler.add_job(
+        run_tick,
+        trigger="cron",
+        minute="*",
+        id="session-tick",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        run_create,
+        trigger="cron",
+        hour=5,
+        minute=0,
+        id="session-create",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.start()
+    logger.info("scheduler_started")
+    return scheduler

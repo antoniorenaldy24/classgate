@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
@@ -15,9 +16,11 @@ from starlette.middleware.sessions import SessionMiddleware
 from classgate_hub.api.admin import router as admin_router
 from classgate_hub.api.auth import router as auth_router
 from classgate_hub.api.health import router as health_router
+from classgate_hub.api.sesi import router as sesi_router
 from classgate_hub.db import create_engine_for, create_session_factory
 from classgate_hub.errors import register_exception_handlers
 from classgate_hub.logging_config import configure_logging
+from classgate_hub.scheduler.background import start_background_scheduler
 from classgate_hub.settings import Settings, get_settings
 
 _HUB_DIR = Path(__file__).resolve().parents[1]
@@ -32,6 +35,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     active_settings = settings or get_settings()
     configure_logging(active_settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if app.state.settings.scheduler_enabled:
+            app.state.scheduler = start_background_scheduler(app)
+        try:
+            yield
+        finally:
+            scheduler = getattr(app.state, "scheduler", None)
+            if scheduler is not None:
+                scheduler.shutdown(wait=False)
+
     app = FastAPI(
         title=active_settings.app_name,
         version=active_settings.app_version,
@@ -40,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url="/docs",
         redoc_url=None,
         openapi_tags=[{"name": "healthz", "description": "Kesehatan proses dan basis data."}],
+        lifespan=lifespan,
     )
     app.state.settings = active_settings
     app.state.db_engine = create_engine_for(active_settings)
@@ -60,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(admin_router)
+    app.include_router(sesi_router)
 
     @app.middleware("http")
     async def log_request(

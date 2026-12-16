@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
+from classgate_hub.api.admin import router as admin_router
 from classgate_hub.api.auth import router as auth_router
 from classgate_hub.api.health import router as health_router
 from classgate_hub.db import create_engine_for, create_session_factory
@@ -53,10 +54,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         https_only=active_settings.session_cookie_secure,
     )
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    app.state.templates = templates
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(health_router)
     app.include_router(auth_router)
+    app.include_router(admin_router)
 
     @app.middleware("http")
     async def log_request(

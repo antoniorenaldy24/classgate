@@ -9,6 +9,7 @@ MODULES = [
     "classgate_hub.admin",
     "classgate_hub.aig",
     "classgate_hub.api",
+    "classgate_hub.api.admin",
     "classgate_hub.api.auth",
     "classgate_hub.api.health",
     "classgate_hub.app",
@@ -36,6 +37,7 @@ MODULES = [
     "classgate_hub.seed",
     "classgate_hub.services",
     "classgate_hub.services.health",
+    "classgate_hub.services.importer",
     "classgate_hub.settings",
     "classgate_hub.verification",
 ]

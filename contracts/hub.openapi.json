@@ -185,10 +185,122 @@
           }
         }
       }
+    },
+    "/api/v1/admin/impor": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Import Admin Csv",
+        "description": "Impor CSV; hanya ADMIN_TI dan wajib token CSRF.",
+        "operationId": "import_admin_csv_api_v1_admin_impor_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_admin_csv_api_v1_admin_impor_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Body_import_admin_csv_api_v1_admin_impor_post": {
+        "properties": {
+          "guru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guru"
+          },
+          "kelas": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kelas"
+          },
+          "siswa": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siswa"
+          },
+          "wali": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wali"
+          },
+          "jadwal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jadwal"
+          }
+        },
+        "type": "object",
+        "title": "Body_import_admin_csv_api_v1_admin_impor_post"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -234,6 +346,60 @@
         ],
         "title": "HealthResponse",
         "description": "Bentuk respons GET /healthz."
+      },
+      "ImportFailure": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "title": "File"
+          },
+          "baris": {
+            "type": "integer",
+            "title": "Baris"
+          },
+          "pesan": {
+            "type": "string",
+            "title": "Pesan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "baris",
+          "pesan"
+        ],
+        "title": "ImportFailure",
+        "description": "Baris impor yang gagal."
+      },
+      "ImportResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "diproses": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Diproses"
+          },
+          "gagal": {
+            "items": {
+              "$ref": "#/components/schemas/ImportFailure"
+            },
+            "type": "array",
+            "title": "Gagal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "diproses",
+          "gagal"
+        ],
+        "title": "ImportResponse",
+        "description": "Laporan impor A-04."
       },
       "LoginRequest": {
         "properties": {

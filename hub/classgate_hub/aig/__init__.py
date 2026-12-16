@@ -1,4 +1,5 @@
-"""Kerangka AIG Rule Engine dan kasus integritas.
-Pemilik: RPL — RPL-10.
-Rujukan: SSOT §5.3, §9.5.
-"""
+"""Modul AIG (RPL-10)."""
+
+from classgate_hub.aig.service import AigEngine
+
+__all__ = ["AigEngine"]

@@ -21,6 +21,7 @@ from classgate_hub.auth.dependencies import (
 )
 from classgate_hub.db import get_db
 from classgate_hub.leave import LeaveFile, LeaveRequest, LeaveService
+from classgate_hub.pnc import PncEngine
 
 router = APIRouter(tags=["izin"])
 
@@ -55,6 +56,7 @@ def _service(request: Request, db: Session) -> LeaveService:
         db,
         upload_dir=settings.upload_dir,
         now=lambda: datetime.now(ZoneInfo(settings.timezone)),
+        pnc_recheck=lambda session, leave: PncEngine(session).recheck_leave(leave),
     )
 
 

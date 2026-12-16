@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}W-02 Kasus {{ item.id }} — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="mb-3">
+    <a class="small text-decoration-none" href="/aig">← Daftar kasus</a>
+    <h1 class="h5 mb-0">W-02 Kasus Integritas</h1>
+  </div>
+  <div class="alert alert-secondary py-2 small">
+    <strong>Status perangkat:</strong> {{ item.cakupan or "tidak terkait sesi" }}
+    · {{ item.kode_aturan_aig }} · bukti {{ item.tingkat_bukti }}
+  </div>
+  <div class="row g-3">
+    <div class="col-12 col-lg-5">
+      <div class="card p-3">
+        <h2 class="h6">{{ item.siswa_nama }}</h2>
+        <div class="small text-secondary">{{ item.sesi_tanggal or "harian" }} · {{ item.status_kasus }}</div>
+        <p class="small mt-2 mb-0">{{ item.catatan }}</p>
+        {% if item.catatan_resolusi %}
+          <hr>
+          <div class="small"><strong>Catatan resolusi:</strong> {{ item.catatan_resolusi }}</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-12 col-lg-7">
+      <div class="card p-3">
+        <h2 class="h6">Bukti</h2>
+        <ul class="small mb-3">
+          {% for proof in item.bukti %}
+            <li>{{ proof.jenis }} · {{ proof.ref_id }}{% if proof.ringkasan %} — {{ proof.ringkasan }}{% endif %}</li>
+          {% else %}
+            <li>Belum ada bukti terperinci.</li>
+          {% endfor %}
+        </ul>
+        {% if item.status_kasus == "TERBUKA" %}
+          <form id="resolution-form" class="d-grid gap-2">
+            <div>
+              <label class="form-label" for="resolusi">Resolusi</label>
+              <select class="form-select" id="resolusi" name="resolusi">
+                <option value="KOREKSI_ALAT">Koreksi alat — hadir, AAL1</option>
+                <option value="KOREKSI_HADIR">Koreksi hadir — hadir/terlambat, AAL1</option>
+                <option value="DIKONFIRMASI_IZIN">Dikonfirmasi izin — sakit/izin/dispensasi</option>
+                <option value="DITUTUP_ALFA">Tutup sebagai Alfa terkonfirmasi</option>
+              </select>
+            </div>
+            <div id="hadir-wrap" hidden>
+              <label class="form-label" for="status_hadir">Status</label>
+              <select class="form-select" id="status_hadir" name="status_hadir">
+                <option value="HADIR">Hadir</option>
+                <option value="TERLAMBAT">Terlambat</option>
+              </select>
+            </div>
+            <div id="izin-wrap" hidden>
+              <label class="form-label" for="status_izin">Jenis izin</label>
+              <select class="form-select" id="status_izin" name="status_izin">
+                <option value="SAKIT">Sakit</option>
+                <option value="IZIN">Izin</option>
+                <option value="DISPENSASI">Dispensasi</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="catatan">Catatan (wajib)</label>
+              <textarea class="form-control" id="catatan" name="catatan" rows="3" required></textarea>
+            </div>
+            <button class="btn btn-primary" type="submit" style="min-height:48px">Simpan resolusi</button>
+            <p id="error" class="text-danger small mb-0" hidden></p>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <script>
+    const csrf = {{ csrf_token|tojson }};
+    const form = document.getElementById("resolution-form");
+    if (form) {
+      const resolusi = document.getElementById("resolusi");
+      const hadirWrap = document.getElementById("hadir-wrap");
+      const izinWrap = document.getElementById("izin-wrap");
+      const update = () => {
+        hadirWrap.hidden = resolusi.value !== "KOREKSI_HADIR";
+        izinWrap.hidden = resolusi.value !== "DIKONFIRMASI_IZIN";
+      };
+      resolusi.addEventListener("change", update);
+      update();
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const error = document.getElementById("error");
+        error.hidden = true;
+        let status = null;
+        if (resolusi.value === "KOREKSI_HADIR") status = document.getElementById("status_hadir").value;
+        if (resolusi.value === "DIKONFIRMASI_IZIN") status = document.getElementById("status_izin").value;
+        const response = await fetch(`/api/v1/aig/kasus/{{ item.id }}/resolusi`, {
+          method: "POST",
+          headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf},
+          body: JSON.stringify({resolusi: resolusi.value, catatan: form.catatan.value, status_hadir: status}),
+        });
+        if (!response.ok) {
+          const data = await response.json();
+          error.textContent = data.error ? data.error.message : "Resolusi gagal.";
+          error.hidden = false;
+          return;
+        }
+        window.location.reload();
+      });
+    }
+  </script>
+{% endblock %}

@@ -208,6 +208,7 @@ def test_apscheduler_lifespan(tmp_path: Path) -> None:
         assert {job.id for job in app.state.scheduler.get_jobs()} == {
             "session-tick",
             "session-create",
+            "pnc-outside-hours",
         }
     assert not app.state.scheduler.running
 

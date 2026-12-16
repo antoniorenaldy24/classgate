@@ -138,7 +138,7 @@ def save_verification(
 ) -> dict[str, object]:
     """Simpan verifikasi dengan validasi bersama."""
 
-    return _service(request, db).verify(
+    result = _service(request, db).verify(
         sesi_id,
         user,
         VerificationInput(
@@ -162,6 +162,7 @@ def save_verification(
             konfirmasi_ulang=payload.konfirmasi_ulang,
         ),
     )
+    return result
 
 
 @router.post("/api/v1/sesi/{sesi_id}/koreksi")
@@ -175,13 +176,14 @@ def correct_attendance(
 ) -> dict[str, object]:
     """Koreksi status siswa dengan alasan wajib."""
 
-    return _service(request, db).correct(
+    result = _service(request, db).correct(
         sesi_id,
         user,
         siswa_id=payload.siswa_id,
         status_hadir=payload.status_hadir,
         alasan=payload.alasan,
     )
+    return result
 
 
 @router.get("/guru", response_class=HTMLResponse, include_in_schema=False)

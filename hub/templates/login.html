@@ -18,6 +18,9 @@
           <button class="btn btn-primary w-100" type="submit" style="min-height:48px">Masuk</button>
           <p id="login-error" class="text-danger small mt-3 mb-0" hidden></p>
         </form>
+        {% if portal %}
+          <p class="small text-center mt-3 mb-0"><a href="/portal/aktivasi">Aktivasi dengan kode consent</a></p>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -46,7 +49,7 @@
       }
       const data = await response.json();
       if (portal) {
-        window.location.href = "/portal/izin";
+        window.location.href = "/portal";
       } else if (data.user.roles.includes("ADMIN_TI")) {
         window.location.href = "/admin/impor";
       } else {

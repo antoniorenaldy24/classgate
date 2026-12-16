@@ -178,7 +178,11 @@ class StatusDeriver:
                 KehadiranSesi.sesi_id.in_(session_ids),
                 or_(
                     KehadiranSesi.sumber_status.in_(
-                        [SumberStatus.MANUAL, SumberStatus.KOREKSI_AIG]
+                        [
+                            SumberStatus.MANUAL,
+                            SumberStatus.KOREKSI_AIG,
+                            SumberStatus.IZIN,
+                        ]
                     ),
                     KehadiranSesi.audit_ada.is_not(None),
                     KehadiranSesi.status_hadir == StatusHadir.T1_KONFIRMASI,

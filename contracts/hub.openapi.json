@@ -671,10 +671,257 @@
           }
         }
       }
+    },
+    "/api/v1/aig/kasus": {
+      "get": {
+        "tags": [
+          "aig"
+        ],
+        "summary": "List Cases",
+        "description": "Daftar kasus integritas.",
+        "operationId": "list_cases_api_v1_aig_kasus_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Cases Api V1 Aig Kasus Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/aig/kasus/{kasus_id}/resolusi": {
+      "post": {
+        "tags": [
+          "aig"
+        ],
+        "summary": "Resolve Case",
+        "description": "Tutup kasus dengan catatan wajib.",
+        "operationId": "resolve_case_api_v1_aig_kasus__kasus_id__resolusi_post",
+        "parameters": [
+          {
+            "name": "kasus_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kasus Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolutionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Resolve Case Api V1 Aig Kasus  Kasus Id  Resolusi Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portal/auth/aktivasi": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Activate Portal",
+        "description": "Aktivasi wali dengan kode dari formulir consent.",
+        "operationId": "activate_portal_api_v1_portal_auth_aktivasi_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portal/kehadiran": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Attendance",
+        "description": "Linimasa dan riwayat anak sendiri.",
+        "operationId": "portal_attendance_api_v1_portal_kehadiran_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Portal Attendance Api V1 Portal Kehadiran Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portal/koreksi": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Correction",
+        "description": "Tiket koreksi untuk anak sendiri.",
+        "operationId": "portal_correction_api_v1_portal_koreksi_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TicketBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Portal Correction Api V1 Portal Koreksi Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portal/kotak-masuk": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Portal Inbox",
+        "description": "Kotak masuk notifikasi portal.",
+        "operationId": "portal_inbox_api_v1_portal_kotak_masuk_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Portal Inbox Api V1 Portal Kotak Masuk Get"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ActivationBody": {
+        "properties": {
+          "kode": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Kode"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 3,
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kode",
+          "username",
+          "password"
+        ],
+        "title": "ActivationBody",
+        "description": "Aktivasi akun portal dengan kode consent."
+      },
       "AuditAnswerIn": {
         "properties": {
           "siswa_id": {
@@ -1115,6 +1362,34 @@
         "title": "LoginResponse",
         "description": "Respons login; token CSRF dapat dipakai untuk request berikutnya."
       },
+      "ResolutionBody": {
+        "properties": {
+          "resolusi": {
+            "$ref": "#/components/schemas/StatusKasus"
+          },
+          "catatan": {
+            "type": "string",
+            "title": "Catatan"
+          },
+          "status_hadir": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatusHadir"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "resolusi",
+          "catatan"
+        ],
+        "title": "ResolutionBody",
+        "description": "Resolusi kasus integritas."
+      },
       "StatusHadir": {
         "type": "string",
         "enum": [
@@ -1137,6 +1412,42 @@
           "DITOLAK"
         ],
         "title": "StatusIzin"
+      },
+      "StatusKasus": {
+        "type": "string",
+        "enum": [
+          "TERBUKA",
+          "DIKONFIRMASI_IZIN",
+          "KOREKSI_ALAT",
+          "KOREKSI_HADIR",
+          "DITUTUP_ALFA"
+        ],
+        "title": "StatusKasus"
+      },
+      "TicketBody": {
+        "properties": {
+          "siswa_id": {
+            "type": "string",
+            "title": "Siswa Id"
+          },
+          "sesi_id": {
+            "type": "string",
+            "title": "Sesi Id"
+          },
+          "isi": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Isi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "siswa_id",
+          "sesi_id",
+          "isi"
+        ],
+        "title": "TicketBody",
+        "description": "Tiket koreksi portal."
       },
       "UserResponse": {
         "properties": {

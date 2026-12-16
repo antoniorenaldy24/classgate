@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Aktivasi Portal — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-12 col-sm-9 col-md-6 col-lg-5">
+      <div class="p-3 p-md-4 bg-white border rounded-3 shadow-sm">
+        <h1 class="h4 mb-1">Aktivasi Portal</h1>
+        <p class="text-secondary small mb-3">Gunakan kode aktivasi dari formulir consent.</p>
+        <form id="activation-form">
+          <div class="mb-2">
+            <label class="form-label" for="kode">Kode aktivasi</label>
+            <input class="form-control" id="kode" autocomplete="off" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="username">Username baru</label>
+            <input class="form-control" id="username" autocomplete="username" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="password">Kata sandi</label>
+            <input class="form-control" id="password" type="password" autocomplete="new-password" minlength="8" required>
+          </div>
+          <button class="btn btn-primary w-100" type="submit" style="min-height:48px">Aktifkan</button>
+          <p id="error" class="text-danger small mt-3 mb-0" hidden></p>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script>
+    const form = document.getElementById("activation-form");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const error = document.getElementById("error");
+      error.hidden = true;
+      const response = await fetch("/api/v1/portal/auth/aktivasi", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          kode: document.getElementById("kode").value,
+          username: document.getElementById("username").value,
+          password: document.getElementById("password").value,
+        }),
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        error.textContent = data.error ? data.error.message : "Aktivasi gagal.";
+        error.hidden = false;
+        return;
+      }
+      window.location.href = "/portal";
+    });
+  </script>
+{% endblock %}

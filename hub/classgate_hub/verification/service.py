@@ -579,6 +579,9 @@ class VerificationService:
         self.session.commit()
         SessionScheduler().verify_session(self.session, sesi, now=current)
         self._derive(sesi.id)
+        from classgate_hub.pnc import PncEngine
+
+        PncEngine(self.session).recheck_verification(sesi.id)
         return self._attendance_view(sesi.id)
 
     def correct(
@@ -629,6 +632,9 @@ class VerificationService:
             )
         self.session.commit()
         self._derive(sesi.id)
+        from classgate_hub.pnc import PncEngine
+
+        PncEngine(self.session).recheck_verification(sesi.id)
         return self.attendance(sesi.id, user)
 
     def process_local_verify(self, event: EventNode) -> dict[str, object]:

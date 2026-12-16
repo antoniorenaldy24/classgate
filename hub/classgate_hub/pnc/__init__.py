@@ -1,4 +1,5 @@
-"""Kerangka PNC Policy Engine.
-Pemilik: RPL — RPL-11.
-Rujukan: SSOT §5.3, §9.6.
-"""
+"""Modul PNC (RPL-11)."""
+
+from classgate_hub.pnc.service import PncEngine
+
+__all__ = ["PncEngine"]

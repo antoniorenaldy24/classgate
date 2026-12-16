@@ -1,4 +1,5 @@
-"""Kerangka portal wali murid dan siswa.
-Pemilik: RPL — RPL-12.
-Rujukan: SSOT §5.3, §8.8.
-"""
+"""Modul portal wali murid dan siswa (RPL-12)."""
+
+from classgate_hub.portal.service import PortalService, hash_code
+
+__all__ = ["PortalService", "hash_code"]

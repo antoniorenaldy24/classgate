@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
 
+from classgate_hub.pnc import PncEngine
 from classgate_hub.scheduler.service import WIB, SessionScheduler
 
 logger = logging.getLogger("classgate_hub.scheduler")
@@ -52,6 +54,25 @@ def start_background_scheduler(app: FastAPI) -> BackgroundScheduler:
         hour=5,
         minute=0,
         id="session-create",
+        max_instances=1,
+        coalesce=True,
+    )
+
+    def run_outside_hours() -> None:
+        with app.state.session_factory() as session:
+            try:
+                PncEngine(session, now=datetime.now(WIB)).evaluate_outside_hours()
+            except Exception:
+                session.rollback()
+                logger.exception("pnc_outside_hours_gagal")
+
+    scheduler.add_job(
+        run_outside_hours,
+        trigger="cron",
+        hour=6,
+        minute=30,
+        day_of_week="mon-fri",
+        id="pnc-outside-hours",
         max_instances=1,
         coalesce=True,
     )

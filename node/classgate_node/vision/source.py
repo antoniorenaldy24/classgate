@@ -1,4 +1,209 @@
-"""Kerangka FrameSource untuk RTSP, berkas video, dan webcam.
+"""FrameSource untuk RTSP, berkas video, dan webcam.
+
 Pemilik: SC — SC-03.
 Rujukan: SSOT §5.2.
 """
+
+from __future__ import annotations
+
+import os
+import threading
+import time
+from collections.abc import Callable, Iterator
+from datetime import datetime
+from typing import Protocol
+
+import cv2
+import numpy as np
+from classgate_common.timeutil import format_timestamp, now_wib
+
+from ..interfaces import Frame
+
+
+class Capture(Protocol):
+    """Bagian kecil cv2.VideoCapture yang dipakai sumber frame."""
+
+    def isOpened(self) -> bool: ...
+
+    def read(self) -> tuple[bool, np.ndarray | None]: ...
+
+    def release(self) -> None: ...
+
+
+CaptureFactory = Callable[[str | int], Capture]
+
+REMOTE_PREFIXES = ("rtsp://", "rtmp://", "http://", "https://")
+
+
+def _is_remote(source: str) -> bool:
+    return source.lower().startswith(REMOTE_PREFIXES)
+
+
+def _open_capture(source: str | int) -> Capture:
+    """Buka capture OpenCV; RTSP memakai FFmpeg dengan transport TCP."""
+
+    if isinstance(source, str) and _is_remote(source):
+        os.environ.setdefault("OPENCV_FFMPEG_CAPTURE_OPTIONS", "rtsp_transport;tcp")
+        props = [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 5000, cv2.CAP_PROP_READ_TIMEOUT_MSEC, 5000]
+        capture = cv2.VideoCapture(source, cv2.CAP_FFMPEG, props)
+    else:
+        capture = cv2.VideoCapture(source)
+    return capture
+
+
+class OpenCVFrameSource:
+    """Sumber frame dengan resize, batas fps, dan reconnect ber-backoff.
+
+    `index` adalah urutan frame yang dikirim (mulai 0). `dropped_before` adalah
+    jumlah frame yang dilewati sebelum frame ini karena batas fps atau kegagalan
+    baca. Sumber berkas berhenti di EOF; RTSP dan webcam tersambung ulang.
+    """
+
+    def __init__(
+        self,
+        source: str | int,
+        *,
+        proc_width: int = 1280,
+        proc_height: int = 720,
+        proc_fps: float = 12.0,
+        healthy_timeout_s: float = 5.0,
+        reconnect_initial_s: float = 0.5,
+        reconnect_max_s: float = 5.0,
+        loop_file: bool = False,
+        capture_factory: CaptureFactory | None = None,
+        monotonic: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+        now: Callable[[], datetime] = now_wib,
+    ) -> None:
+        if proc_width <= 0 or proc_height <= 0:
+            raise ValueError("proc_width dan proc_height harus positif")
+        if proc_fps <= 0:
+            raise ValueError("proc_fps harus positif")
+        if healthy_timeout_s <= 0:
+            raise ValueError("healthy_timeout_s harus positif")
+        if reconnect_initial_s <= 0 or reconnect_max_s < reconnect_initial_s:
+            raise ValueError("parameter backoff tidak valid")
+
+        self.source = source
+        self.proc_width = proc_width
+        self.proc_height = proc_height
+        self.proc_fps = proc_fps
+        self.healthy_timeout_s = healthy_timeout_s
+        self.reconnect_initial_s = reconnect_initial_s
+        self.reconnect_max_s = reconnect_max_s
+        self.loop_file = loop_file
+
+        self._capture_factory = capture_factory or _open_capture
+        self._monotonic = monotonic
+        self._sleep = sleep
+        self._now = now
+        self._is_file = isinstance(source, str) and not _is_remote(source)
+        self._stop = threading.Event()
+        self._lock = threading.Lock()
+        self._capture: Capture | None = None
+        self._last_frame_at: float | None = None
+
+    @property
+    def is_file(self) -> bool:
+        """True bila sumber adalah berkas video lokal."""
+
+        return self._is_file
+
+    def frames(self) -> Iterator[Frame]:
+        """Hasilkan frame yang sudah di-resize sampai sumber berhenti/ditutup."""
+
+        capture: Capture | None = None
+        dropped = 0
+        index = 0
+        last_emit: float | None = None
+        backoff = self.reconnect_initial_s
+        emit_interval = 1.0 / self.proc_fps
+
+        try:
+            while not self._stop.is_set():
+                if capture is None:
+                    capture = self._capture_factory(self.source)
+                    if not capture.isOpened():
+                        capture.release()
+                        capture = None
+                        if self._is_file:
+                            raise FileNotFoundError(
+                                f"sumber video tidak dapat dibuka: {self.source}"
+                            )
+                        self._sleep(backoff)
+                        backoff = min(backoff * 2.0, self.reconnect_max_s)
+                        continue
+                    backoff = self.reconnect_initial_s
+                    with self._lock:
+                        self._capture = capture
+
+                ok, image = capture.read()
+                if not ok or image is None:
+                    dropped += 1
+                    capture.release()
+                    capture = None
+                    with self._lock:
+                        self._capture = None
+                    if self._is_file and not self.loop_file:
+                        break
+                    self._sleep(backoff)
+                    backoff = min(backoff * 2.0, self.reconnect_max_s)
+                    continue
+
+                read_at = self._monotonic()
+                with self._lock:
+                    self._last_frame_at = read_at
+
+                if last_emit is not None and read_at - last_emit < emit_interval:
+                    dropped += 1
+                    continue
+
+                resized = cv2.resize(
+                    image,
+                    (self.proc_width, self.proc_height),
+                    interpolation=cv2.INTER_AREA,
+                )
+                yield Frame(
+                    image=resized,
+                    ts=format_timestamp(self._now()),
+                    index=index,
+                    dropped_before=dropped,
+                )
+                index += 1
+                dropped = 0
+                last_emit = read_at
+                backoff = self.reconnect_initial_s
+        finally:
+            with self._lock:
+                self._capture = None
+            if capture is not None:
+                capture.release()
+
+    def healthy(self) -> bool:
+        """False bila belum ada frame atau frame terakhir lebih dari 5 detik lalu."""
+
+        with self._lock:
+            last = self._last_frame_at
+        return last is not None and self._monotonic() - last <= self.healthy_timeout_s
+
+    def close(self) -> None:
+        """Hentikan iterasi dan lepaskan capture."""
+
+        self._stop.set()
+        with self._lock:
+            capture = self._capture
+            self._capture = None
+        if capture is not None:
+            capture.release()
+
+    def __enter__(self) -> OpenCVFrameSource:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+
+# Nama pendek untuk pemakai yang tidak ingin detail backend OpenCV.
+FrameSource = OpenCVFrameSource
+
+__all__ = ["Capture", "FrameSource", "OpenCVFrameSource"]

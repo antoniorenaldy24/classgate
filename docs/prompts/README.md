@@ -10,3 +10,4 @@ Prompt tidak boleh memuat rahasia, isi `.env`, data siswa asli, nomor telepon as
 Templat yang tersedia:
 
 - [trello-agent.md](trello-agent.md) — aturan pemindahan kartu Trello oleh AI agent (J-00).
+- [task-packets/README.md](task-packets/README.md) — task packet, prompt siap tempel, dan protokol bukti untuk SC, ST, dan J-06.

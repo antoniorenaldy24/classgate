@@ -39,3 +39,4 @@ files = ["shared/classgate_common"]
 testpaths = ["shared", "node", "hub", "tests"]
 addopts = "--ignore=tests/load"
 norecursedirs = [".git", ".venv", "tests/load"]
+pythonpath = ["."]

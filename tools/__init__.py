@@ -1,0 +1,1 @@
+"""Alat bantu pengembangan ClassGate."""

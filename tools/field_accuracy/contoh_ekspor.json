@@ -1,0 +1,119 @@
+{
+  "meta": {
+    "dataset": "sintetis contoh, bukan data lapangan",
+    "model_version": "sface-w600k-v1",
+    "operator": "contoh",
+    "sumber": "data fiktif untuk uji alat"
+  },
+  "events": [
+    {
+      "type": "DETECTED",
+      "ts": "2027-01-11T07:05:00.000+07:00",
+      "clock_suspect": false,
+      "payload": {
+        "siswa_id": "sis-9001",
+        "skor_match": 0.82,
+        "margin": 0.11,
+        "skor_pad": 0.93,
+        "waktu_lintas": "2027-01-11T07:05:00.000+07:00",
+        "track_id": 1,
+        "model_version": "sface-w600k-v1"
+      }
+    },
+    {
+      "type": "PAD_REJECT",
+      "ts": "2027-01-11T07:06:00.000+07:00",
+      "clock_suspect": false,
+      "payload": {
+        "kandidat_siswa_id": "sis-9002",
+        "skor_pad": 0.22,
+        "waktu_lintas": "2027-01-11T07:06:00.000+07:00",
+        "track_id": 2
+      }
+    },
+    {
+      "type": "PAD_REJECT",
+      "ts": "2027-01-11T07:07:00.000+07:00",
+      "clock_suspect": false,
+      "payload": {
+        "kandidat_siswa_id": "sis-9002",
+        "skor_pad": 0.24,
+        "waktu_lintas": "2027-01-11T07:07:00.000+07:00",
+        "track_id": 3
+      }
+    },
+    {
+      "type": "T1_QUALITY",
+      "ts": "2027-01-11T07:08:00.000+07:00",
+      "clock_suspect": false,
+      "payload": {
+        "waktu_lintas": "2027-01-11T07:08:00.000+07:00",
+        "crop_layak": false,
+        "track_id": 4
+      }
+    },
+    {
+      "type": "UNMATCHED_COUNT",
+      "ts": "2027-01-11T07:09:00.000+07:00",
+      "clock_suspect": false,
+      "payload": {
+        "jumlah": 2,
+        "jendela_mulai": "2027-01-11T07:05:00.000+07:00",
+        "jendela_akhir": "2027-01-11T07:10:00.000+07:00"
+      }
+    },
+    {
+      "type": "PAD_REJECT",
+      "ts": "2027-01-10T23:59:00.000+07:00",
+      "clock_suspect": true,
+      "diterima_pada": "2027-01-11T07:10:00.000+07:00",
+      "payload": {
+        "kandidat_siswa_id": "sis-9003",
+        "skor_pad": 0.31,
+        "waktu_lintas": "2027-01-10T23:59:00.000+07:00",
+        "track_id": 5
+      }
+    }
+  ],
+  "sesi": [
+    {
+      "sesi_id": "ses-contoh-1",
+      "tanggal": "2027-01-11",
+      "cakupan": "OK"
+    }
+  ],
+  "kehadiran": [
+    {
+      "sesi_id": "ses-contoh-1",
+      "siswa_id": "sis-9001",
+      "status_hadir": "HADIR",
+      "sumber_status": "KAMERA"
+    },
+    {
+      "sesi_id": "ses-contoh-1",
+      "siswa_id": "sis-9002",
+      "status_hadir": "TERLAMBAT",
+      "sumber_status": "MANUAL"
+    },
+    {
+      "sesi_id": "ses-contoh-1",
+      "siswa_id": "sis-9003",
+      "status_hadir": "ALFA",
+      "sumber_status": "MANUAL"
+    }
+  ],
+  "koreksi": [
+    {
+      "sesi_id": "ses-contoh-1",
+      "siswa_id": "sis-9002",
+      "dari": "BELUM_DIKETAHUI",
+      "ke": "TERLAMBAT"
+    },
+    {
+      "sesi_id": "ses-contoh-1",
+      "siswa_id": "sis-9003",
+      "dari": "BELUM_DIKETAHUI",
+      "ke": "ALFA"
+    }
+  ]
+}

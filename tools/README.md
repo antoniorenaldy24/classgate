@@ -2,7 +2,7 @@
 
 Tujuan: menampung alat pengembangan, benchmark, kalibrasi, PQT, dan simulator.
 
-Pemilik: SC dan ST sesuai subfolder. ID tugas terkait: SC-01, SC-12, SC-13, ST-12.
+Pemilik: SC dan ST sesuai subfolder. ID tugas terkait: SC-01, SC-12, SC-13, SC-16, ST-12.
 Rujukan: SSOT §7, §15.1.
 
 Subfolder:
@@ -10,8 +10,11 @@ Subfolder:
 - `benchmark/` — benchmark pipeline (SC-01).
 - `pqt/` — logika PQT (SC-13); lihat `tools/pqt/README.md`.
 - `calibrate/` — kalibrasi ambang (SC-12); lihat `tools/calibrate/README.md`.
+- `field_accuracy/` — laporan akurasi lapangan C500 (SC-16); lihat
+  `tools/field_accuracy/README.md`.
 - `sim/` — simulator node dan RTSP (ST-12).
 
-`tools/calibrate/` (SC-12) dan `tools/pqt/` (SC-13) sudah berisi implementasi.
-`tools/benchmark/` dan `tools/sim/` masih kerangka. Rekaman wajah dan video
-mentah tidak boleh di-commit.
+`tools/calibrate/` (SC-12), `tools/pqt/` (SC-13), dan
+`tools/field_accuracy/` (SC-16) sudah berisi implementasi. `tools/benchmark/`
+dan `tools/sim/` masih kerangka. Rekaman wajah dan video mentah tidak boleh
+di-commit.

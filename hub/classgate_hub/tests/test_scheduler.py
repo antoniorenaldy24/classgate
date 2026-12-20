@@ -209,6 +209,7 @@ def test_apscheduler_lifespan(tmp_path: Path) -> None:
             "session-tick",
             "session-create",
             "pnc-outside-hours",
+            "ess-weekly",
         }
     assert not app.state.scheduler.running
 

@@ -8,6 +8,7 @@ from datetime import datetime
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
 
+from classgate_hub.ess import EssJob
 from classgate_hub.pnc import PncEngine
 from classgate_hub.scheduler.service import WIB, SessionScheduler
 
@@ -73,6 +74,25 @@ def start_background_scheduler(app: FastAPI) -> BackgroundScheduler:
         minute=30,
         day_of_week="mon-fri",
         id="pnc-outside-hours",
+        max_instances=1,
+        coalesce=True,
+    )
+
+    def run_ess_weekly() -> None:
+        with app.state.session_factory() as session:
+            try:
+                EssJob(session, now=datetime.now(WIB)).run_week()
+            except Exception:
+                session.rollback()
+                logger.exception("ess_weekly_gagal")
+
+    scheduler.add_job(
+        run_ess_weekly,
+        trigger="cron",
+        day_of_week="sat",
+        hour=0,
+        minute=5,
+        id="ess-weekly",
         max_instances=1,
         coalesce=True,
     )

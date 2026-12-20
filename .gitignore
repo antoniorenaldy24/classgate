@@ -12,6 +12,9 @@ infra/cloudflared/*.json
 .env.*
 !.env.example
 
+# Dokumen sumber C100-C300 (berisi data internal; jangan di-push ke repo publik)
+DOKUMEN C100-C300/
+
 # Data biometrik dan rekaman (SSOT §17, INV-01) — tidak boleh masuk Git
 **/recordings/
 *.mp4

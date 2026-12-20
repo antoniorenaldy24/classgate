@@ -14,8 +14,9 @@ Rujukan: SSOT §13, §14.1, §14.2 (TC-33), §15.1; TASKS.md SC-12.
 ## Status dependensi
 
 - SC-10 (TrackDecider/pipeline) sudah tersedia.
-- SC-13 (PQT dan profil penempatan) belum tersedia; alat ini tidak bergantung
-  pada kode PQT dan dapat menerima skor dari pipeline mana pun.
+- SC-13 (PQT dan profil penempatan) sudah tersedia di `tools/pqt/`; alat ini
+  tetap tidak bergantung pada kode PQT dan dapat menerima skor dari pipeline
+  mana pun.
 - Data L2/L3 dan `model_version` final menunggu SC-02, SC-01, dan SC-17.
 
 ## Format data

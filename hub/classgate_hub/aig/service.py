@@ -18,7 +18,7 @@ from classgate_common.enums import (
     SumberStatus,
     TingkatBukti,
 )
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from classgate_hub.auth.dependencies import CurrentUser
@@ -57,6 +57,14 @@ def _aware(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=WIB)
     return value.astimezone(WIB)
+
+
+def _effective_time(event: EventNode) -> datetime:
+    """Waktu efektif event; clock_suspect memakai waktu terima hub (SSOT §9.9)."""
+
+    if event.clock_suspect and event.diterima_pada is not None:
+        return _aware(event.diterima_pada)
+    return _aware(event.ts)
 
 
 def _new_id() -> str:
@@ -131,15 +139,7 @@ class AigEngine:
                 select(KehadiranSesi).where(KehadiranSesi.sesi_id == sesi.id)
             ).all()
         )
-        detected = list(
-            self.session.scalars(
-                select(EventNode).where(
-                    EventNode.type == "DETECTED",
-                    EventNode.ts >= sesi.mulai,
-                    EventNode.ts < sesi.selesai,
-                )
-            ).all()
-        )
+        detected = self._detected_for_session(sesi)
         detected_by_student: dict[str, list[EventNode]] = {}
         for event in detected:
             if isinstance(event.payload, dict) and event.payload.get("siswa_id"):
@@ -210,6 +210,28 @@ class AigEngine:
         self.session.commit()
         return created
 
+    def _detected_for_session(self, sesi: Sesi) -> list[EventNode]:
+        """DETECTED yang waktunya masuk sesi menurut aturan waktu efektif."""
+
+        normal = and_(
+            EventNode.clock_suspect.is_(False),
+            EventNode.ts >= sesi.mulai,
+            EventNode.ts < sesi.selesai,
+        )
+        suspect = and_(
+            EventNode.clock_suspect.is_(True),
+            EventNode.diterima_pada >= sesi.mulai,
+            EventNode.diterima_pada < sesi.selesai,
+        )
+        return list(
+            self.session.scalars(
+                select(EventNode).where(
+                    EventNode.type == "DETECTED",
+                    or_(normal, suspect),
+                )
+            ).all()
+        )
+
     def _previous(self, sesi: Sesi) -> Sesi | None:
         return self.session.scalar(
             select(Sesi)
@@ -247,7 +269,7 @@ class AigEngine:
             for right in events[index + 1 :]:
                 if (
                     left.node_id != right.node_id
-                    and abs((_aware(left.ts) - _aware(right.ts)).total_seconds())
+                    and abs((_effective_time(left) - _effective_time(right)).total_seconds())
                     <= DOUBLE_WINDOW.total_seconds()
                 ):
                     return True
@@ -259,7 +281,7 @@ class AigEngine:
             for event in self.session.scalars(
                 select(EventNode).where(EventNode.type == "PAD_REJECT")
             ).all()
-            if _aware(event.ts).date() == sesi.tanggal
+            if _effective_time(event).date() == sesi.tanggal
             and isinstance(event.payload, dict)
             and event.payload.get("kandidat_siswa_id")
         ]

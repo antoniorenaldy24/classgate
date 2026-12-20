@@ -458,6 +458,134 @@ def test_event_duplikat_urutan_acak_dan_clock_suspect() -> None:
     assert result.status_hadir == StatusHadir.HADIR
 
 
+def test_lintasan_ganda_siswa_sama_idempoten() -> None:
+    """Dua lintasan DETECTED siswa sama: lintasan paling awal menang, tanpa baris ganda."""
+
+    start = datetime(2027, 1, 11, 7, 0)
+    session = _session("ses-1", start, start + timedelta(minutes=90), reset=True)
+    student = StudentInput("sis-uji", "kls-uji", True)
+    early = DetectedInput(
+        "evt-awal",
+        "sis-uji",
+        ts=start + timedelta(minutes=3),
+        waktu_lintas=start + timedelta(minutes=3),
+        skor_match=0.81,
+        skor_pad=0.92,
+    )
+    late = DetectedInput(
+        "evt-ulang",
+        "sis-uji",
+        ts=start + timedelta(minutes=25),
+        waktu_lintas=start + timedelta(minutes=25),
+        skor_match=0.83,
+        skor_pad=0.94,
+    )
+    result = _statuses(
+        students=[student],
+        sessions=[session],
+        events=[late, early, early, late],
+    )
+    assert len(result) == 1
+    assert result[0].status_hadir == StatusHadir.HADIR
+    assert result[0].sumber_status == SumberStatus.KAMERA
+    assert result[0].event_ref == "evt-awal"
+    assert result[0].waktu_lintas == start + timedelta(minutes=3)
+
+
+def test_lintasan_saat_sesi_aktif_tidak_masuk_sesi_berikutnya() -> None:
+    """K-1: jendela -15 menit sesi berikutnya tidak merebut lintasan saat sesi aktif."""
+
+    start = datetime(2027, 1, 11, 7, 0)
+    first = _session("ses-1", start, start + timedelta(minutes=40), reset=True)
+    second = _session(
+        "ses-2",
+        start + timedelta(minutes=45),
+        start + timedelta(minutes=85),
+        reset=True,
+    )
+    student = StudentInput("sis-uji", "kls-uji", True)
+    during_first = DetectedInput(
+        "evt-1",
+        "sis-uji",
+        ts=start + timedelta(minutes=30),
+        waktu_lintas=start + timedelta(minutes=30),
+    )
+    in_gap = DetectedInput(
+        "evt-2",
+        "sis-uji",
+        ts=start + timedelta(minutes=42),
+        waktu_lintas=start + timedelta(minutes=42),
+    )
+    result = {
+        item.sesi_id: item
+        for item in _statuses(
+            students=[student],
+            sessions=[first, second],
+            events=[during_first, in_gap],
+        )
+    }
+    assert result["ses-1"].status_hadir == StatusHadir.TERLAMBAT
+    assert result["ses-1"].event_ref == "evt-1"
+    assert result["ses-2"].status_hadir == StatusHadir.HADIR
+    assert result["ses-2"].event_ref == "evt-2"
+
+
+def test_clock_suspect_memakai_waktu_terima_dua_arah() -> None:
+    """clock_suspect: waktu node diabaikan; waktu terima hub menentukan status."""
+
+    start = datetime(2027, 1, 11, 7, 0)
+    session = _session("ses-1", start, start + timedelta(minutes=90), reset=True)
+    student = StudentInput("sis-uji", "kls-uji", True)
+    node_lambat = DetectedInput(
+        "evt-node-lambat",
+        "sis-uji",
+        ts=start + timedelta(minutes=25),
+        waktu_lintas=start + timedelta(minutes=25),
+        clock_suspect=True,
+        diterima_pada=start + timedelta(minutes=3),
+    )
+    node_cepat = DetectedInput(
+        "evt-node-cepat",
+        "sis-uji",
+        ts=start + timedelta(minutes=3),
+        waktu_lintas=start + timedelta(minutes=3),
+        clock_suspect=True,
+        diterima_pada=start + timedelta(minutes=25),
+    )
+    assert (
+        _statuses(students=[student], sessions=[session], events=[node_lambat])[0].status_hadir
+        == StatusHadir.HADIR
+    )
+    assert (
+        _statuses(students=[student], sessions=[session], events=[node_cepat])[0].status_hadir
+        == StatusHadir.TERLAMBAT
+    )
+
+
+def test_clock_suspect_di_luar_jendela_sesi_waktu_terima_diabaikan() -> None:
+    """clock_suspect yang diterima setelah sesi selesai tidak diatribusikan ke sesi."""
+
+    start = datetime(2027, 1, 11, 7, 0)
+    session = _session(
+        "ses-1",
+        start,
+        start + timedelta(minutes=90),
+        reset=True,
+        status=StatusSesi.BERJALAN,
+    )
+    student = StudentInput("sis-uji", "kls-uji", True)
+    event = DetectedInput(
+        "evt-terlambat-batch",
+        "sis-uji",
+        ts=start + timedelta(minutes=5),
+        waktu_lintas=start + timedelta(minutes=5),
+        clock_suspect=True,
+        diterima_pada=start + timedelta(minutes=95),
+    )
+    result = _statuses(students=[student], sessions=[session], events=[event])[0]
+    assert result.status_hadir == StatusHadir.BELUM_DIKETAHUI
+
+
 def test_finalisasi_belum_jadi_alfa() -> None:
     """Sesi FINAL mengubah BELUM_DIKETAHUI/T1 menjadi ALFA."""
 
@@ -556,4 +684,92 @@ def test_status_deriver_penyimpanan_dan_koreksi() -> None:
         session.refresh(row)
         assert row.sumber_status == SumberStatus.MANUAL
         assert row.aal == Aal.AAL1
+    engine.dispose()
+
+
+def test_status_deriver_abaikan_pad_reject_dan_pakai_waktu_terima() -> None:
+    """PAD_REJECT lalu DETECTED clock_suspect: status dari DETECTED memakai waktu hub."""
+
+    engine = create_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    start = datetime(2027, 1, 11, 7, 0)
+    with Session(engine) as session:
+        session.add(Kelas(id="kls-uji", nama_rombel="X-1", tahun_ajaran="2026/2027"))
+        session.add(
+            Siswa(
+                id="sis-uji",
+                nisn="0000000001",
+                nama="Siswa Uji",
+                kelas_id="kls-uji",
+                opt_in=True,
+            )
+        )
+        session.add(
+            Sesi(
+                id="ses-uji",
+                jadwal_id="jdw-uji",
+                kelas_id="kls-uji",
+                tanggal=start.date(),
+                mulai=start,
+                selesai=start + timedelta(minutes=90),
+                reset_sebelum=True,
+                status_sesi=StatusSesi.BERJALAN,
+            )
+        )
+        session.add(
+            EventNode(
+                event_id="evt-pad",
+                node_id="node-x1",
+                seq=1,
+                type="PAD_REJECT",
+                ts=start + timedelta(minutes=4),
+                payload={
+                    "kandidat_siswa_id": "sis-uji",
+                    "skor_pad": 0.22,
+                    "waktu_lintas": (start + timedelta(minutes=4)).isoformat(),
+                    "track_id": 1,
+                },
+                clock_suspect=False,
+                prev_hash="0" * 64,
+                hash="0" * 64,
+                sig=b"x",
+            )
+        )
+        session.add(
+            EventNode(
+                event_id="evt-det",
+                node_id="node-x1",
+                seq=2,
+                type="DETECTED",
+                ts=start + timedelta(minutes=25),
+                payload={
+                    "siswa_id": "sis-uji",
+                    "skor_match": 0.82,
+                    "margin": 0.11,
+                    "skor_pad": 0.93,
+                    "waktu_lintas": (start + timedelta(minutes=25)).isoformat(),
+                    "track_id": 2,
+                    "model_version": "sface-w600k-v1",
+                },
+                clock_suspect=True,
+                diterima_pada=start + timedelta(minutes=3),
+                prev_hash="0" * 64,
+                hash="0" * 64,
+                sig=b"x",
+            )
+        )
+        session.commit()
+
+        derived = StatusDeriver(session).derive_for_session("ses-uji")
+        assert len(derived) == 1
+        assert derived[0].status_hadir == StatusHadir.HADIR
+        assert derived[0].sumber_status == SumberStatus.KAMERA
+        assert derived[0].event_ref == "evt-det"
+        row = session.get(KehadiranSesi, ("ses-uji", "sis-uji"))
+        assert row is not None
+        assert row.event_ref == "evt-det"
     engine.dispose()

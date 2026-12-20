@@ -183,6 +183,44 @@ def add_detected(env: Env, *, sesi_id: str, when: datetime) -> None:
         session.commit()
 
 
+def add_event(
+    env: Env,
+    *,
+    event_id: str,
+    node_id: str = "node-x1",
+    seq: int = 1,
+    type: str = "DETECTED",
+    when: datetime,
+    payload: dict | None = None,
+    clock_suspect: bool = False,
+    diterima_pada: datetime | None = None,
+) -> None:
+    if payload is None:
+        payload = {
+            "siswa_id": "sis-0101",
+            "waktu_lintas": when.isoformat(),
+            "skor_match": 0.82,
+            "skor_pad": 0.93,
+        }
+    with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        event = EventNode(
+            event_id=event_id,
+            node_id=node_id,
+            seq=seq,
+            type=type,
+            ts=when,
+            payload=payload,
+            clock_suspect=clock_suspect,
+            prev_hash="0" * 64,
+            hash="0" * 64,
+            sig=b"x",
+        )
+        if diterima_pada is not None:
+            event.diterima_pada = diterima_pada
+        session.add(event)
+        session.commit()
+
+
 def _outbox(env: Env) -> list[NotifikasiOutbox]:
     with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
         return list(session.query(NotifikasiOutbox).all())
@@ -428,6 +466,122 @@ def test_pad_alert_and_double_presence(tmp_path: Path) -> None:
         codes = {item.kode_aturan_aig for item in cases}
         assert KodeAturanAig.DOUBLE_PRESENCE in codes
         assert KodeAturanAig.PAD_ALERT in codes
+
+
+def test_pad_reject_lalu_detected_status_dan_pad_alert(tmp_path: Path) -> None:
+    """PAD_REJECT lalu DETECTED: status dari DETECTED; PAD_ALERT butuh >= 2."""
+
+    env = make_env(tmp_path)
+    start = env.now.replace(hour=8, minute=0)
+    add_session(env, sesi_id="ses-1", start=start, end=start + timedelta(minutes=40))
+    pad_payload = {
+        "kandidat_siswa_id": "sis-0101",
+        "skor_pad": 0.22,
+        "waktu_lintas": (start + timedelta(minutes=4)).isoformat(),
+        "track_id": 1,
+    }
+    add_event(
+        env,
+        event_id="evt-pad-1",
+        type="PAD_REJECT",
+        when=start + timedelta(minutes=4),
+        payload=pad_payload,
+    )
+    add_event(
+        env,
+        event_id="evt-det-1",
+        seq=2,
+        when=start + timedelta(minutes=5),
+    )
+    with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        cases = AigEngine(session, now=env.now).evaluate_session("ses-1")
+        assert cases == []
+        row = session.get(KehadiranSesi, ("ses-1", "sis-0101"))
+        assert row is not None
+        assert row.status_hadir == StatusHadir.HADIR
+        assert row.sumber_status == SumberStatus.KAMERA
+        assert row.event_ref == "evt-det-1"
+
+    add_event(
+        env,
+        event_id="evt-pad-2",
+        type="PAD_REJECT",
+        seq=3,
+        when=start + timedelta(minutes=6),
+        payload=pad_payload,
+    )
+    with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        cases = AigEngine(session, now=env.now).evaluate_session("ses-1")
+        assert [item.kode_aturan_aig for item in cases] == [KodeAturanAig.PAD_ALERT]
+        row = session.get(KehadiranSesi, ("ses-1", "sis-0101"))
+        assert row is not None
+        assert row.status_hadir == StatusHadir.HADIR
+        assert row.sumber_status == SumberStatus.KAMERA
+
+
+def test_lintasan_ganda_node_sama_bukan_double_presence(tmp_path: Path) -> None:
+    """Dua DETECTED siswa sama di node yang sama bukan DOUBLE_PRESENCE."""
+
+    env = make_env(tmp_path)
+    start = env.now.replace(hour=8, minute=0)
+    add_session(env, sesi_id="ses-1", start=start, end=start + timedelta(minutes=40))
+    add_event(env, event_id="evt-1", node_id="node-x1", seq=1, when=start + timedelta(minutes=5))
+    add_event(env, event_id="evt-2", node_id="node-x1", seq=2, when=start + timedelta(minutes=6))
+    with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        cases = AigEngine(session, now=env.now).evaluate_session("ses-1")
+        assert not any(item.kode_aturan_aig == KodeAturanAig.DOUBLE_PRESENCE for item in cases)
+        row = session.get(KehadiranSesi, ("ses-1", "sis-0101"))
+        assert row is not None
+        assert row.status_hadir == StatusHadir.HADIR
+        assert row.event_ref == "evt-1"
+
+
+def test_clock_suspect_aig_memakai_waktu_terima(tmp_path: Path) -> None:
+    """clock_suspect: keanggotaan sesi AIG memakai waktu terima hub."""
+
+    env = make_env(tmp_path)
+    start = env.now.replace(hour=8, minute=0)
+    add_session(env, sesi_id="ses-1", start=start, end=start + timedelta(minutes=40))
+    add_event(
+        env,
+        event_id="evt-suspect",
+        when=start + timedelta(hours=2),
+        clock_suspect=True,
+        diterima_pada=start + timedelta(minutes=5),
+    )
+    with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        from classgate_hub.deriver import StatusDeriver
+
+        StatusDeriver(session).derive_for_session("ses-1")
+        row = session.get(KehadiranSesi, ("ses-1", "sis-0101"))
+        assert row is not None
+        assert row.status_hadir == StatusHadir.HADIR
+        row.audit_acak = True
+        row.audit_ada = False
+        session.commit()
+        cases = AigEngine(session, now=env.now).evaluate_session("ses-1")
+        assert any(item.kode_aturan_aig == KodeAturanAig.SPOT_MISMATCH for item in cases)
+
+
+def test_clock_suspect_double_presence_memakai_waktu_terima(tmp_path: Path) -> None:
+    """clock_suspect: jendela 5 menit DOUBLE_PRESENCE memakai waktu terima hub."""
+
+    env = make_env(tmp_path)
+    start = env.now.replace(hour=8, minute=0)
+    add_session(env, sesi_id="ses-1", start=start, end=start + timedelta(minutes=40))
+    add_event(env, event_id="evt-a", node_id="node-x1", seq=1, when=start + timedelta(minutes=5))
+    add_event(
+        env,
+        event_id="evt-b",
+        node_id="node-x2",
+        seq=1,
+        when=start + timedelta(minutes=25),
+        clock_suspect=True,
+        diterima_pada=start + timedelta(minutes=6),
+    )
+    with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        cases = AigEngine(session, now=env.now).evaluate_session("ses-1")
+        assert any(item.kode_aturan_aig == KodeAturanAig.DOUBLE_PRESENCE for item in cases)
 
 
 def test_ditutup_alfa_rechecks_pnc_release(tmp_path: Path) -> None:

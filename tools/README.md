@@ -8,9 +8,10 @@ Rujukan: SSOT §7, §15.1.
 Subfolder:
 
 - `benchmark/` — benchmark pipeline (SC-01).
-- `pqt/` — logika PQT (SC-13).
+- `pqt/` — logika PQT (SC-13); lihat `tools/pqt/README.md`.
 - `calibrate/` — kalibrasi ambang (SC-12); lihat `tools/calibrate/README.md`.
 - `sim/` — simulator node dan RTSP (ST-12).
 
-Selain `tools/calibrate/` (alat kalibrasi skor SC-12), subfolder lain masih
-kerangka. Rekaman wajah dan video mentah tidak boleh di-commit.
+`tools/calibrate/` (SC-12) dan `tools/pqt/` (SC-13) sudah berisi implementasi.
+`tools/benchmark/` dan `tools/sim/` masih kerangka. Rekaman wajah dan video
+mentah tidak boleh di-commit.

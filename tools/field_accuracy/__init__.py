@@ -249,11 +249,6 @@ def _parse_events(payload: Mapping[str, object]) -> tuple[_EventRecord, ...]:
         clock_suspect = event.get("clock_suspect", False)
         if not isinstance(clock_suspect, bool):
             raise FieldAccuracyError(f"{label}.clock_suspect harus boolean")
-        if clock_suspect:
-            effective = _parse_timestamp(event.get("diterima_pada"), name=f"{label}.diterima_pada")
-        else:
-            effective = ts
-        tanggal = effective.astimezone(WIB).date()
         jumlah = 1
         kandidat: str | None = None
         event_payload = event.get("payload")
@@ -262,6 +257,15 @@ def _parse_events(payload: Mapping[str, object]) -> tuple[_EventRecord, ...]:
             if event_payload is not None
             else None
         )
+        if clock_suspect:
+            effective = _parse_timestamp(event.get("diterima_pada"), name=f"{label}.diterima_pada")
+        else:
+            waktu_lintas = body.get("waktu_lintas") if body is not None else None
+            if waktu_lintas is None or (isinstance(waktu_lintas, str) and not waktu_lintas.strip()):
+                effective = ts
+            else:
+                effective = _parse_timestamp(waktu_lintas, name=f"{label}.payload.waktu_lintas")
+        tanggal = effective.astimezone(WIB).date()
         if jenis == "UNMATCHED_COUNT":
             if body is None:
                 raise FieldAccuracyError(f"{label}.payload wajib memuat jumlah")
@@ -623,7 +627,8 @@ def render_markdown(report: FieldAccuracyReport) -> str:
         "`kandidat_siswa_id` tetap dihitung sebagai insiden, tetapi tidak membentuk "
         "`PAD_ALERT est.`.",
         "- Event `clock_suspect` dikelompokkan pada tanggal waktu terima hub "
-        "(`diterima_pada`), sesuai SSOT §9.9; event lain memakai `ts`. Tanggal mengikuti WIB.",
+        "(`diterima_pada`), sesuai SSOT §9.9. Event lain memakai "
+        "`payload.waktu_lintas` bila valid, lalu `ts`; tanggal mengikuti WIB.",
         "",
         "## 2. Hasil harian",
         "",

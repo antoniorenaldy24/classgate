@@ -17,7 +17,7 @@
 - **Proporsi T1** = `T1_QUALITY` / total lintasan.
 - **FRR estimasi** = siswa-sesi final `HADIR`/`TERLAMBAT` pada sesi bercakupan `OK` yang memiliki setidaknya satu koreksi guru dari status non-hadir ke `HADIR`/`TERLAMBAT`, dibagi seluruh siswa-sesi final `HADIR`/`TERLAMBAT` pada sesi `OK`. Sesi `DEGRADED`/`DOWN` dikecualikan. Ini estimasi dari koreksi guru, bukan FMR/FRR laboratorium.
 - **Insiden PAD** = jumlah `PAD_REJECT` per hari dan `PAD_ALERT est.` = jumlah kandidat dengan ≥ 2 `PAD_REJECT` pada hari yang sama. `PAD_REJECT` tanpa `kandidat_siswa_id` tetap dihitung sebagai insiden, tetapi tidak membentuk `PAD_ALERT est.`.
-- Event `clock_suspect` dikelompokkan pada tanggal waktu terima hub (`diterima_pada`), sesuai SSOT §9.9; event lain memakai `ts`. Tanggal mengikuti WIB.
+- Event `clock_suspect` dikelompokkan pada tanggal waktu terima hub (`diterima_pada`), sesuai SSOT §9.9. Event lain memakai `payload.waktu_lintas` bila valid, lalu `ts`; tanggal mengikuti WIB.
 
 ## 2. Hasil harian
 

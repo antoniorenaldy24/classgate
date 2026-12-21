@@ -73,8 +73,9 @@ Keterangan:
   `PAD_REJECT`, dan `UNMATCHED_COUNT`; jenis lain diabaikan.
   - `type` dan `ts` wajib. `clock_suspect` opsional (default `false`). Bila
     `clock_suspect: true`, `diterima_pada` wajib diisi dan tanggal dihitung
-    dari waktu terima hub (SSOT §9.9); selain itu tanggal dihitung dari `ts`.
-    Tanggal selalu dalam WIB.
+    dari waktu terima hub (SSOT §9.9); selain itu tanggal dihitung dari
+    `payload.waktu_lintas` bila ada, atau `ts` bila tidak ada. Tanggal selalu
+    dalam WIB.
   - `UNMATCHED_COUNT` wajib memiliki `payload.jumlah` bilangan bulat ≥ 0.
   - `PAD_REJECT` boleh memiliki `payload.kandidat_siswa_id`. Tanpa kandidat,
     event tetap dihitung sebagai insiden tetapi tidak membentuk estimasi
@@ -171,7 +172,9 @@ uv run python -m tools.field_accuracy \
 - Insiden PAD bukan pengganti APCER/BPCER PQT; `PAD_ALERT` estimasi bukan
   status kasus AIG final.
 - Event `clock_suspect` tetap dihitung, tetapi tanggalnya mengikuti waktu terima
-  hub. Jam node yang bergeser dapat memengaruhi nilai harian lain.
+  hub. Untuk event lain, `payload.waktu_lintas` didahulukan daripada `ts` agar
+  konsisten dengan `StatusDeriver`; bila jam node/`waktu_lintas` bergeser,
+  nilai harian dapat terpengaruh.
 
 ## Langkah manusia untuk TC-03 dan TC-33
 

@@ -344,10 +344,31 @@ def test_clock_suspect_uses_receipt_day_and_requires_receipt() -> None:
         "clock_suspect": True,
         "diterima_pada": "2027-01-12T00:05:00+07:00",
     }
+    lintas = {
+        "type": "DETECTED",
+        "ts": "2027-01-12T00:01:00+07:00",
+        "clock_suspect": False,
+        "payload": {"waktu_lintas": "2027-01-11T23:59:00+07:00"},
+    }
+    suspect_dengan_lintas = {
+        **suspect,
+        "payload": {"waktu_lintas": "2027-01-11T20:00:00+07:00"},
+    }
     normal_report = analyze_export({"events": [normal]})
     assert [day.tanggal for day in normal_report.daily] == ["2027-01-11"]
     suspect_report = analyze_export({"events": [suspect]})
     assert [day.tanggal for day in suspect_report.daily] == ["2027-01-12"]
+    lintas_report = analyze_export({"events": [lintas]})
+    assert [day.tanggal for day in lintas_report.daily] == ["2027-01-11"]
+    suspect_lintas_report = analyze_export({"events": [suspect_dengan_lintas]})
+    assert [day.tanggal for day in suspect_lintas_report.daily] == ["2027-01-12"]
+    invalid_lintas = {
+        "type": "DETECTED",
+        "ts": "2027-01-11T23:59:00+07:00",
+        "payload": {"waktu_lintas": "bukan-waktu"},
+    }
+    with pytest.raises(FieldAccuracyError, match=r"events\[0\]\.payload\.waktu_lintas tidak valid"):
+        analyze_export({"events": [invalid_lintas]})
 
     with pytest.raises(FieldAccuracyError, match=r"events\[0\]\.diterima_pada"):
         analyze_export(

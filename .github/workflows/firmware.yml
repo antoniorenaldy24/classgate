@@ -1,0 +1,29 @@
+name: Firmware
+
+on:
+  pull_request:
+    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+  push:
+    branches: [main, develop]
+    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: firmware/esp32-indicator
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.11.7"
+          python-version: "3.12"
+      - name: Pakai konfigurasi contoh
+        run: cp include/secrets.example.h include/secrets.h
+      - name: Kompilasi
+        run: uvx platformio@6.1.18 run

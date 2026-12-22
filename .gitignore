@@ -9,6 +9,8 @@ infra/cloudflared/*.json
 **/keys/
 *.ed25519
 *.aes
+firmware/**/secrets.h
+.pio/
 .env.*
 !.env.example
 

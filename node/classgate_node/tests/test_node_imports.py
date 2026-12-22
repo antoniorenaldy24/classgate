@@ -8,6 +8,7 @@ from classgate_node.main import main
 MODULES = [
     "classgate_node",
     "classgate_node.enroll",
+    "classgate_node.fakes",
     "classgate_node.fallback",
     "classgate_node.health",
     "classgate_node.indicator",
@@ -20,6 +21,8 @@ MODULES = [
     "classgate_node.pqt.sc02",
     "classgate_node.pqt.types",
     "classgate_node.store",
+    "classgate_node.store.database",
+    "classgate_node.store.events",
     "classgate_node.store.templates",
     "classgate_node.sync",
     "classgate_node.vision",

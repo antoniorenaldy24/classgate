@@ -700,7 +700,7 @@ Ditambah `tiket_perangkat` di dalam `tiket_koreksi` dengan kolom `jenis` (`KOREK
 
 ### 10.2 Node (SQLite, 7 tabel)
 
-`node_meta` (node_id, pubkey, versi), `roster` (siswa_id, kelas_id, opt_in), `template` (siswa_id, model_version, idx, nonce, ciphertext), `jadwal_cache` (sesi_id, mulai, selesai, reset_sebelum, isi_json), `parameter` (kunci, nilai, config_version), `event_outbox` (seq PK, event_id UNIQUE, envelope_json, synced 0/1, dibuat_pada), `checkpoint` (seq, hash, pada).
+`node_meta` (node_id, pubkey, versi), `roster` (siswa_id, kelas_id, opt_in), `template` (siswa_id, model_version, idx, nonce, ciphertext), `jadwal_cache` (sesi_id, mulai, selesai, reset_sebelum, isi_json), `parameter` (kunci, nilai, config_version), `event_outbox` (seq PK, event_id UNIQUE, envelope_json, synced 0/1, dibuat_pada, disinkron_pada), `checkpoint` (seq, hash, pada).
 
 ### 10.3 Retensi
 

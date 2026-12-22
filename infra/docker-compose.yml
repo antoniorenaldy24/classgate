@@ -58,6 +58,8 @@ services:
       WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
       WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
       PORTAL_URL: ${PORTAL_URL:-}
+      HUB_URL: ${HUB_URL:-}
+      HUB_CERT_FINGERPRINT: ${HUB_CERT_FINGERPRINT:-}
       TZ: Asia/Jakarta
     volumes:
       - uploads:/data/uploads

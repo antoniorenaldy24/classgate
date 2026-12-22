@@ -21,6 +21,7 @@ from classgate_common.timeutil import now_wib, parse_timestamp
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from classgate_hub.errors import ApiError
 from classgate_hub.models import EventNode, KarantinaEvent, Node, TiketKoreksi
 
 from .nodes import get_node, node_public_key
@@ -65,6 +66,8 @@ class IngestService:
         """Terima batch urut ``seq``; aman diulang untuk batch yang sama."""
 
         node = get_node(self.session, node_id, lock=True)
+        if node.kelas_id is None:
+            raise ApiError("NODE_DIGANTI", "Node ini sudah diganti.", status_code=401)
         key = node_public_key(node)
         seq = node.last_seq
         previous = node.last_hash or genesis_hash(node_id)

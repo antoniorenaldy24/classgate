@@ -1,0 +1,54 @@
+{% extends "admin_base.html" %}
+{% block title %}Akun staf — {{ app_name }}{% endblock %}
+{% block isi %}
+  <h1 class="h4 mb-1">Akun staf</h1>
+  <p class="text-secondary">Akun baru dibuat lewat <a href="/admin/impor">Impor</a> (guru.csv atau pengguna.csv).</p>
+  <div class="d-grid gap-2">
+    {% for item in accounts %}
+      <form class="card p-3 akun" data-id="{{ item.id }}" data-nama="{{ item.nama }}">
+        <div class="d-flex justify-content-between gap-2">
+          <div><strong>{{ item.nama }}</strong><div class="small text-secondary">{{ item.username }}</div></div>
+          <div>
+            {% if not item.aktif %}<span class="badge text-bg-secondary">Nonaktif</span>{% endif %}
+            {% if item.wajib_ganti_sandi %}<span class="badge text-bg-warning">Belum ganti sandi awal</span>{% endif %}
+          </div>
+        </div>
+        <fieldset class="mt-2">
+          <legend class="visually-hidden">Peran {{ item.nama }}</legend>
+          {% for role, label in labels.items() %}
+            <label class="me-3 py-2"><input class="form-check-input" type="checkbox" name="peran" value="{{ role }}" {% if role in item.peran %}checked{% endif %}> {{ label }}</label>
+          {% endfor %}
+          <label class="me-3 py-2"><input class="form-check-input" type="checkbox" name="aktif" {% if item.aktif %}checked{% endif %}> Aktif</label>
+        </fieldset>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <button class="btn btn-outline-primary simpan" type="submit" style="min-height:48px">Simpan</button>
+          {% if item.id != own_id %}
+            <button class="btn btn-outline-secondary atur-ulang" type="button" style="min-height:48px">Buat sandi awal baru</button>
+          {% else %}
+            <a class="btn btn-outline-secondary" href="/akun/sandi" style="min-height:48px;line-height:2.1">Ganti sandi</a>
+          {% endif %}
+          <strong class="kode" aria-live="polite"></strong>
+        </div>
+      </form>
+    {% endfor %}
+  </div>
+{% endblock %}
+{% block script %}
+  <script>
+    document.querySelectorAll(".akun").forEach((form) => {
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        run(form.querySelector(".simpan"), async () => {
+          const peran = [...form.querySelectorAll('[name="peran"]:checked')].map((item) => item.value);
+          await api(`/api/v1/admin/akun/${form.dataset.id}`, {method: "PUT", body: {aktif: form.elements.aktif.checked, peran}});
+          notify(`Akun ${form.dataset.nama} disimpan.`, true);
+        });
+      });
+      form.querySelector(".atur-ulang")?.addEventListener("click", (event) => run(event.target, async () => {
+        if (!confirm(`Buat sandi awal baru untuk ${form.dataset.nama}? Sandi lamanya tidak berlaku lagi.`)) return;
+        const data = await api(`/api/v1/admin/akun/${form.dataset.id}/sandi`);
+        form.querySelector(".kode").textContent = data.sandi_awal;
+      }));
+    });
+  </script>
+{% endblock %}

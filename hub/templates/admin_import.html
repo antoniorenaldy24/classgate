@@ -1,59 +1,78 @@
-{% extends "base.html" %}
+{% extends "admin_base.html" %}
 {% block title %}A-04 Impor CSV — {{ app_name }}{% endblock %}
-{% block content %}
-  <div class="row justify-content-center">
-    <div class="col-xl-10">
-      <div class="d-flex align-items-center justify-content-between mb-3">
-        <div>
-          <h1 class="h4 mb-1">A-04 Impor data induk</h1>
-          <p class="text-secondary mb-0">Siswa, wali, guru, kelas, dan jadwal.</p>
+{% block isi %}
+  <h1 class="h4 mb-1">A-04 Impor data</h1>
+  <p class="text-secondary">Pilih berkas yang tersedia; boleh diulang, data yang sama diperbarui. <a href="/admin/impor/contoh.zip">Unduh contoh berkas</a></p>
+  <form id="import-form" class="p-3 p-md-4 bg-white border rounded-3">
+    <div class="row g-3">
+      {% for name, label in [
+        ("guru", "guru.csv (guru dan akunnya)"),
+        ("pengguna", "pengguna.csv (akun staf selain guru)"),
+        ("kelas", "kelas.csv"),
+        ("siswa", "siswa.csv"),
+        ("wali", "wali_murid.csv"),
+        ("jadwal", "jadwal.csv (jadwal mingguan)"),
+        ("libur", "libur.csv (hari libur)"),
+      ] %}
+        <div class="col-md-6">
+          <label class="form-label" for="{{ name }}">{{ label }}</label>
+          <input class="form-control" type="file" id="{{ name }}" name="{{ name }}" accept=".csv,text/csv">
         </div>
-        <a class="btn btn-outline-secondary btn-sm" href="/">Beranda</a>
-      </div>
-      <form id="import-form" class="p-4 bg-white border rounded-3 shadow-sm" enctype="multipart/form-data">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <div class="row g-3">
-          <div class="col-md-6">
-            <label class="form-label" for="guru">guru.csv</label>
-            <input class="form-control" type="file" id="guru" name="guru" accept=".csv,text/csv">
-          </div>
-          <div class="col-md-6">
-            <label class="form-label" for="kelas">kelas.csv</label>
-            <input class="form-control" type="file" id="kelas" name="kelas" accept=".csv,text/csv">
-          </div>
-          <div class="col-md-6">
-            <label class="form-label" for="siswa">siswa.csv</label>
-            <input class="form-control" type="file" id="siswa" name="siswa" accept=".csv,text/csv">
-          </div>
-          <div class="col-md-6">
-            <label class="form-label" for="wali">wali_murid.csv</label>
-            <input class="form-control" type="file" id="wali" name="wali" accept=".csv,text/csv">
-          </div>
-          <div class="col-12">
-            <label class="form-label" for="jadwal">jadwal.csv</label>
-            <input class="form-control" type="file" id="jadwal" name="jadwal" accept=".csv,text/csv">
-          </div>
-        </div>
-        <button class="btn btn-primary mt-4" type="submit">Impor</button>
-        <pre id="import-result" class="mt-3 mb-0 p-3 bg-light border rounded" hidden></pre>
-      </form>
+      {% endfor %}
     </div>
-  </div>
+    <button class="btn btn-primary mt-4" type="submit" style="min-height:48px">Impor</button>
+  </form>
+  <section id="hasil" class="mt-3" hidden>
+    <h2 class="h6">Hasil</h2>
+    <ul id="ringkasan"></ul>
+    <div id="gagal" hidden>
+      <h2 class="h6 text-danger">Baris yang perlu diperbaiki</h2>
+      <div class="table-responsive"><table class="table table-sm bg-white">
+        <thead><tr><th scope="col">Berkas</th><th scope="col">Baris</th><th scope="col">Masalah</th></tr></thead>
+        <tbody id="baris-gagal"></tbody>
+      </table></div>
+    </div>
+    <div id="akun-baru" class="alert alert-warning" hidden>
+      <p class="mb-2"><strong><span id="jumlah-akun"></span> akun baru.</strong> Sandi awal hanya tampil sekali. Cetak sekarang, lalu bagikan ke pemiliknya.</p>
+      <button id="cetak-akun" class="btn btn-primary" type="button" style="min-height:48px">Cetak slip akun</button>
+    </div>
+  </section>
+{% endblock %}
+{% block after %}<section class="cetak" id="slip-akun"></section>{% endblock %}
+{% block script %}
   <script>
+    const names = {guru: "Guru", pengguna: "Akun staf", kelas: "Kelas", siswa: "Siswa", wali: "Wali murid", jadwal: "Jadwal", libur: "Hari libur"};
+    const show = (id, visible) => { document.getElementById(id).hidden = !visible; };
     const form = document.getElementById("import-form");
-    const output = document.getElementById("import-result");
-    const csrf = {{ csrf_token|tojson }};
-    form.addEventListener("submit", async (event) => {
+    form.addEventListener("submit", (event) => {
       event.preventDefault();
-      output.hidden = false;
-      output.textContent = "Mengimpor...";
-      const response = await fetch("/api/v1/admin/impor", {
-        method: "POST",
-        headers: {"X-CSRF-Token": csrf},
-        body: new FormData(form),
+      run(form.querySelector("button"), async () => {
+        const body = new FormData();
+        form.querySelectorAll("input[type=file]").forEach((input) => { if (input.files.length) body.append(input.name, input.files[0]); });
+        const result = await api("/api/v1/admin/impor", {body});
+        show("hasil", true);
+        document.getElementById("ringkasan").replaceChildren(...Object.entries(result.diproses).map(([key, total]) => element("li", `${names[key]}: ${total} baris`)));
+        show("gagal", result.gagal.length);
+        document.getElementById("baris-gagal").replaceChildren(...result.gagal.map((item) => {
+          const row = element("tr");
+          row.append(element("td", item.file), element("td", item.baris), element("td", item.pesan));
+          return row;
+        }));
+        show("akun-baru", result.akun.length);
+        document.getElementById("jumlah-akun").textContent = result.akun.length;
+        document.getElementById("slip-akun").replaceChildren(...result.akun.map((item) => {
+          const slip = element("div", undefined, "slip border p-3 mb-3");
+          slip.append(element("strong", item.nama), element("div", `Alamat: ${window.location.origin}/login`), element("div", `Username: ${item.username}`), element("div", `Sandi awal: ${item.sandi_awal}`), element("div", "Ganti sandi saat pertama masuk. Jangan dibagikan."));
+          return slip;
+        }));
+        notify(result.ok ? "Semua baris masuk." : `${result.gagal.length} baris belum masuk; perbaiki lalu impor lagi.`, result.ok);
+        form.reset();
       });
-      const result = await response.json();
-      output.textContent = JSON.stringify(result, null, 2);
+    });
+    document.getElementById("cetak-akun").addEventListener("click", () => {
+      document.body.classList.add("mencetak");
+      window.print();
+      document.body.classList.remove("mencetak");
     });
   </script>
 {% endblock %}

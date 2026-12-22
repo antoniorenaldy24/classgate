@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     whatsapp_app_secret: SecretStr | None = None
     whatsapp_graph_version: str = "v24.0"
     portal_url: str = ""
+    hub_url: str = ""
+    """Alamat hub di LAN yang diketik saat memasang node."""
+    hub_cert_fingerprint: str = ""
+    """SHA-256 sertifikat hub; diisi infra/setup-hub.sh."""
 
     @model_validator(mode="after")
     def _production_is_safe(self) -> Self:

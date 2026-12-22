@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ClassGate node-hub sync API
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Kontrak API node–hub (SSOT §8.6). Node memakai TLS ke Caddy dengan sidik
     jari sertifikat hub disematkan. Setiap event bertanda tangan Ed25519.
@@ -81,6 +81,59 @@ paths:
                   quarantine_id:
                     type: string
                     minLength: 1
+  /api/v1/nodes/pasang:
+    post:
+      tags: [sync]
+      summary: Pasang node baru dengan kode sekali pakai
+      operationId: pairNode
+      description: |
+        Kode 12 karakter dibuat Admin TI, berlaku 24 jam, dan tidak pernah
+        dikirim. `bukti` = HMAC-SHA256 heks dengan kunci
+        SHA-256("classgate-pasang\0" + kode) atas
+        `node|sidik_jari_hub|pubkey|nonce`; balasan hub memakai awalan `hub`.
+        Aman diulang oleh node dengan kunci publik yang sama.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pubkey, nonce, bukti]
+              properties:
+                pubkey:
+                  type: string
+                  description: Kunci publik Ed25519 mentah, base64.
+                nonce:
+                  type: string
+                  pattern: "^[0-9a-f]{32}$"
+                bukti:
+                  type: string
+                  pattern: "^[0-9a-f]{64}$"
+                alamat:
+                  type: string
+                  format: ipv4
+                  description: IP node di LAN untuk tautan verifikasi cadangan.
+      responses:
+        "200":
+          description: Node terdaftar.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [node_id, kelas, bukti]
+                properties:
+                  node_id:
+                    type: string
+                    pattern: "^node-[a-z0-9-]{1,32}$"
+                  kelas:
+                    type: string
+                  bukti:
+                    type: string
+                    pattern: "^[0-9a-f]{64}$"
+        "403":
+          description: Kode salah, sudah dipakai, atau kedaluwarsa.
   /api/v1/nodes/{id}/config:
     get:
       tags: [config]

@@ -1,6 +1,18 @@
 # ST-02: image hub. Konteks build adalah akar repo.
 FROM ghcr.io/astral-sh/uv:0.11.7 AS uv
 
+# Bootstrap disajikan hub sendiri supaya layar tetap rapi saat internet sekolah mati.
+FROM python:3.12-slim-bookworm AS aset
+RUN python - <<'PY'
+import base64, hashlib, os, urllib.request
+url = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+data = urllib.request.urlopen(url, timeout=60).read()
+expected = "QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+assert base64.b64encode(hashlib.sha384(data).digest()).decode() == expected, "berkas berubah"
+os.makedirs("/aset/vendor")
+open("/aset/vendor/bootstrap.min.css", "wb").write(data)
+PY
+
 FROM python:3.12-slim-bookworm
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never PYTHONUNBUFFERED=1
@@ -12,6 +24,7 @@ COPY node/pyproject.toml node/
 RUN uv sync --frozen --no-dev --package classgate-hub --no-install-workspace
 COPY shared shared
 COPY hub hub
+COPY --from=aset /aset/ hub/static/
 RUN uv sync --frozen --no-dev --package classgate-hub \
  && useradd --system --uid 10001 --home-dir /nonexistent classgate \
  && install -d -o classgate -g classgate -m 0700 /data/uploads

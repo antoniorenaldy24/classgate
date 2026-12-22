@@ -59,6 +59,9 @@ class Pengguna(Base):
     nama: Mapped[str] = mapped_column(sa.String(160), nullable=False)
     hash_sandi: Mapped[str] = mapped_column(sa.String(255), nullable=False)
     aktif: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, default=True)
+    wajib_ganti_sandi: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, default=False, server_default=sa.false()
+    )
     gagal_login: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
     terkunci_sampai: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     dibuat_pada: Mapped[datetime] = mapped_column(
@@ -220,6 +223,9 @@ class Node(Base):
     perintah: Mapped[list[dict[str, Any]]] = mapped_column(
         sa.JSON, nullable=False, default=list, server_default="[]"
     )
+    alamat: Mapped[str | None] = mapped_column(sa.String(64))
+    kode_pasang_hash: Mapped[str | None] = mapped_column(sa.String(64))
+    kode_pasang_sampai: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 
 
 class PlacementProfile(Base):

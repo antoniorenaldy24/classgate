@@ -17,12 +17,21 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from classgate_common.enums import Peran
+from classgate_common.pairing import pairing_key, pairing_proof
+from classgate_common.signing import generate_private_key, public_key_base64
 from classgate_common.timeutil import now_wib
+from classgate_hub.auth.service import create_user
 from classgate_hub.db import create_session_factory
 from classgate_hub.dbroles import APP_ROLE, RETENTION_ROLE, apply_roles
+from classgate_hub.ingest.pairing import issue_code, pair_node
+from classgate_hub.ingest.rules import set_parameter
 from classgate_hub.integrity import check_audit
 from classgate_hub.models import Base, EventNode, LogAudit, Node
+from classgate_hub.services.accounts import staff_accounts, update_account
 from classgate_hub.services.audit import record_audit
+from classgate_hub.services.consent import activation_letters, grant_consent, revoke_consent
+from classgate_hub.services.importer import import_csv_files
 from classgate_hub.settings import get_settings
 
 URL = os.environ.get("CLASSGATE_TEST_PG_URL", "")
@@ -140,3 +149,36 @@ def test_parallel_audit_writers_keep_one_chain(owner: sa.Engine) -> None:
         assert list(check_audit(session)) == []
         count = sa.select(sa.func.count()).where(LogAudit.objek == "paralel")
         assert session.scalar(count) == 80
+
+
+def test_install_day_as_app_role(owner: sa.Engine) -> None:
+    """Impor contoh, akun, persetujuan, dan pasang node berjalan tanpa hak pemilik."""
+
+    samples = Path(__file__).resolve().parents[2] / "static" / "contoh-impor"
+    engine = _as(APP_ROLE)
+    with create_session_factory(engine)() as session:
+        admin = create_user(
+            session, username="admin-pg", password=PASSWORD, nama="Admin", roles=[Peran.ADMIN_TI]
+        ).id
+        files = {
+            "wali" if path.stem == "wali_murid" else path.stem: path.read_bytes()
+            for path in samples.glob("*.csv")
+        }
+        result = import_csv_files(session, files)
+        assert result.gagal == [] and len(result.akun) == 5
+        staff = next(item for item in staff_accounts(session) if item.username == "bk.contoh")
+        update_account(session, staff.id, aktif=True, roles=[Peran.KESISWAAN], actor=admin)
+        assert grant_consent(session, ["sis-0101", "sis-0102"], actor=admin) == 2
+        assert len(activation_letters(session, "kls-x1", actor=admin)) == 2
+        key = public_key_base64(generate_private_key().public_key())
+        values = {"fingerprint": "ab" * 32, "pubkey": key, "nonce": "0" * 32}
+        paired = []
+        for replace in (False, True):  # pemasangan pertama, lalu sambung ulang
+            code = issue_code(session, "kls-x1", replace=replace, actor=admin)
+            proof = pairing_proof(pairing_key(code.kode), "node", **values)
+            paired.append(pair_node(session, proof=proof, **values).node_id)
+        assert paired[0] == paired[1]
+        assert revoke_consent(session, "sis-0101", alasan="uji", actor=admin)
+        assert set_parameter(session, "occluded_max_mean", None, actor=admin) is None
+        assert list(check_audit(session)) == []
+    engine.dispose()

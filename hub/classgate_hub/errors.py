@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger(__name__)
@@ -56,11 +56,31 @@ def _http_error(status_code: int, detail: Any) -> tuple[str, str, dict[str, Any]
     return code, message, {}
 
 
+def _login_page(request: Request, exc: ApiError) -> str | None:
+    """Halaman web tujuan bila browser membuka layar tanpa sesi yang sah."""
+
+    path = request.url.path
+    if (
+        request.method != "GET"
+        or path.startswith("/api/")
+        or "text/html" not in request.headers.get("accept", "")
+    ):
+        return None
+    if exc.code == "GANTI_SANDI_WAJIB":
+        return "/akun/sandi"
+    if exc.status_code == 401:
+        return "/portal/login" if path.startswith("/portal") else "/login"
+    return None
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Daftarkan handler galat HTTP, validasi, aplikasi, dan tak terduga."""
 
     @app.exception_handler(ApiError)
-    async def api_error_handler(_: Request, exc: ApiError) -> JSONResponse:
+    async def api_error_handler(request: Request, exc: ApiError) -> Response:
+        target = _login_page(request, exc)
+        if target is not None:
+            return RedirectResponse(target, status_code=303)
         return JSONResponse(
             status_code=exc.status_code,
             content=error_payload(exc.code, exc.message, exc.detail),

@@ -112,6 +112,41 @@
         }
       }
     },
+    "/api/v1/auth/sandi": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Change Own Password",
+        "description": "Ganti sandi sendiri; wajib untuk akun yang masih memakai sandi awal.",
+        "operationId": "change_own_password_api_v1_auth_sandi_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/logout": {
       "post": {
         "tags": [
@@ -131,6 +166,32 @@
                   },
                   "type": "object",
                   "title": "Response Logout Api V1 Auth Logout Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portal/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Logout",
+        "description": "Keluar dan hapus cookie sesi.",
+        "operationId": "logout_api_v1_portal_auth_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Logout Api V1 Portal Auth Logout Post"
                 }
               }
             }
@@ -213,6 +274,364 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/consent": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Record Consent",
+        "description": "Catat persetujuan biometrik dari formulir kertas.",
+        "operationId": "record_consent_api_v1_admin_consent_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentGrant"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecorded"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/consent/{siswa_id}/cabut": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Withdraw Consent",
+        "description": "Cabut persetujuan dan perintahkan node menghapus data wajah.",
+        "operationId": "withdraw_consent_api_v1_admin_consent__siswa_id__cabut_post",
+        "parameters": [
+          {
+            "name": "siswa_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Siswa Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRevoke"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRevoked"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/kode-aktivasi": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Create Letters",
+        "description": "Kode aktivasi portal baru untuk satu kelas atau satu siswa.",
+        "operationId": "create_letters_api_v1_admin_kode_aktivasi_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LetterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LetterView"
+                  },
+                  "type": "array",
+                  "title": "Response Create Letters Api V1 Admin Kode Aktivasi Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/parameter/{kunci}": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Change Parameter",
+        "description": "Ubah satu ambang; nilai lama dan baru tercatat di log audit.",
+        "operationId": "change_parameter_api_v1_admin_parameter__kunci__put",
+        "parameters": [
+          {
+            "name": "kunci",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kunci"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParameterUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/karantina/{karantina_id}/selesai": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Close Quarantine",
+        "description": "Tandai batch karantina sudah diperiksa; isinya tidak diubah.",
+        "operationId": "close_quarantine_api_v1_admin_karantina__karantina_id__selesai_post",
+        "parameters": [
+          {
+            "name": "karantina_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Karantina Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/tiket/{tiket_id}/selesai": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Close Ticket",
+        "description": "Tutup tiket perangkat atau integritas.",
+        "operationId": "close_ticket_api_v1_admin_tiket__tiket_id__selesai_post",
+        "parameters": [
+          {
+            "name": "tiket_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tiket Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/akun/{pengguna_id}/sandi": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "New Password",
+        "description": "Buat sandi awal baru untuk akun staf.",
+        "operationId": "new_password_api_v1_admin_akun__pengguna_id__sandi_post",
+        "parameters": [
+          {
+            "name": "pengguna_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pengguna Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/akun/{pengguna_id}": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Change Account",
+        "description": "Ubah peran atau nonaktifkan akun staf.",
+        "operationId": "change_account_api_v1_admin_akun__pengguna_id__put",
+        "parameters": [
+          {
+            "name": "pengguna_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pengguna Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -1138,6 +1557,90 @@
         }
       }
     },
+    "/api/v1/nodes/pasang": {
+      "post": {
+        "tags": [
+          "sync"
+        ],
+        "summary": "Pair",
+        "description": "Pasang node baru. Autentikasinya bukti kode sekali pakai dari Admin TI.",
+        "operationId": "pair_api_v1_nodes_pasang_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairingReply"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/nodes/kode": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Create Pairing Code",
+        "description": "Kode pasang 24 jam untuk satu kelas; ditampilkan sekali.",
+        "operationId": "create_pairing_code_api_v1_admin_nodes_kode_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairingCodeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairingCodeView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/nodes/{id}/config": {
       "get": {
         "tags": [
@@ -1575,6 +2078,28 @@
   },
   "components": {
     "schemas": {
+      "AccountUpdate": {
+        "properties": {
+          "aktif": {
+            "type": "boolean",
+            "title": "Aktif"
+          },
+          "peran": {
+            "items": {
+              "$ref": "#/components/schemas/Peran"
+            },
+            "type": "array",
+            "title": "Peran"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "aktif",
+          "peran"
+        ],
+        "title": "AccountUpdate"
+      },
       "ActivationBody": {
         "properties": {
           "kode": {
@@ -1832,6 +2357,32 @@
               }
             ],
             "title": "Jadwal"
+          },
+          "pengguna": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pengguna"
+          },
+          "libur": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Libur"
           }
         },
         "type": "object",
@@ -2002,6 +2553,83 @@
         "title": "ConfirmationIn",
         "description": "Konfirmasi manual."
       },
+      "ConsentGrant": {
+        "properties": {
+          "siswa_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Siswa Ids"
+          },
+          "notif_wa": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "maxProperties": 100,
+            "title": "Notif Wa"
+          },
+          "wali_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wali Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ConsentGrant",
+        "description": "Siswa yang formulirnya sudah ditandatangani."
+      },
+      "ConsentRecorded": {
+        "properties": {
+          "dicatat": {
+            "type": "integer",
+            "title": "Dicatat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dicatat"
+        ],
+        "title": "ConsentRecorded"
+      },
+      "ConsentRevoke": {
+        "properties": {
+          "alasan": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Alasan"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "alasan"
+        ],
+        "title": "ConsentRevoke"
+      },
+      "ConsentRevoked": {
+        "properties": {
+          "perintah_hapus": {
+            "type": "boolean",
+            "title": "Perintah Hapus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "perintah_hapus"
+        ],
+        "title": "ConsentRevoked"
+      },
       "CorrectionBody": {
         "properties": {
           "siswa_id": {
@@ -2166,13 +2794,21 @@
             },
             "type": "array",
             "title": "Gagal"
+          },
+          "akun": {
+            "items": {
+              "$ref": "#/components/schemas/NewAccountView"
+            },
+            "type": "array",
+            "title": "Akun"
           }
         },
         "type": "object",
         "required": [
           "ok",
           "diproses",
-          "gagal"
+          "gagal",
+          "akun"
         ],
         "title": "ImportResponse",
         "description": "Laporan impor A-04."
@@ -2196,6 +2832,73 @@
           "DISPENSASI"
         ],
         "title": "KategoriIzin"
+      },
+      "LetterRequest": {
+        "properties": {
+          "kelas_id": {
+            "type": "string",
+            "title": "Kelas Id"
+          },
+          "siswa_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siswa Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kelas_id"
+        ],
+        "title": "LetterRequest"
+      },
+      "LetterView": {
+        "properties": {
+          "wali": {
+            "type": "string",
+            "title": "Wali"
+          },
+          "siswa": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Siswa"
+          },
+          "nomor_formulir": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Nomor Formulir"
+          },
+          "kode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wali",
+          "siswa",
+          "nomor_formulir",
+          "kode"
+        ],
+        "title": "LetterView",
+        "description": "Surat aktivasi satu wali; kode hanya tampil di respons ini."
       },
       "LoginRequest": {
         "properties": {
@@ -2226,6 +2929,11 @@
           "csrf_token": {
             "type": "string",
             "title": "Csrf Token"
+          },
+          "wajib_ganti_sandi": {
+            "type": "boolean",
+            "title": "Wajib Ganti Sandi",
+            "default": false
           }
         },
         "type": "object",
@@ -2235,6 +2943,38 @@
         ],
         "title": "LoginResponse",
         "description": "Respons login; token CSRF dapat dipakai untuk request berikutnya."
+      },
+      "NewAccountView": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "nama": {
+            "type": "string",
+            "title": "Nama"
+          },
+          "peran": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Peran"
+          },
+          "sandi_awal": {
+            "type": "string",
+            "title": "Sandi Awal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "nama",
+          "peran",
+          "sandi_awal"
+        ],
+        "title": "NewAccountView",
+        "description": "Akun baru; sandi awal tidak dapat dilihat lagi setelah respons ini."
       },
       "NodeCreate": {
         "properties": {
@@ -2331,6 +3071,213 @@
           "perintah"
         ],
         "title": "NodeView"
+      },
+      "PairingCodeCreate": {
+        "properties": {
+          "kelas_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Kelas Id"
+          },
+          "ganti": {
+            "type": "boolean",
+            "title": "Ganti",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kelas_id"
+        ],
+        "title": "PairingCodeCreate"
+      },
+      "PairingCodeView": {
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "title": "Node Id"
+          },
+          "kode": {
+            "type": "string",
+            "title": "Kode"
+          },
+          "berlaku_sampai": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Berlaku Sampai"
+          },
+          "alamat_hub": {
+            "type": "string",
+            "title": "Alamat Hub"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node_id",
+          "kode",
+          "berlaku_sampai",
+          "alamat_hub"
+        ],
+        "title": "PairingCodeView"
+      },
+      "PairingReply": {
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "title": "Node Id"
+          },
+          "kelas": {
+            "type": "string",
+            "title": "Kelas"
+          },
+          "bukti": {
+            "type": "string",
+            "title": "Bukti"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node_id",
+          "kelas",
+          "bukti"
+        ],
+        "title": "PairingReply"
+      },
+      "PairingRequest": {
+        "properties": {
+          "pubkey": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Pubkey"
+          },
+          "nonce": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Nonce"
+          },
+          "bukti": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Bukti"
+          },
+          "alamat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "ipv4"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alamat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pubkey",
+          "nonce",
+          "bukti"
+        ],
+        "title": "PairingRequest"
+      },
+      "ParameterUpdate": {
+        "properties": {
+          "nilai": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nilai"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nilai"
+        ],
+        "title": "ParameterUpdate"
+      },
+      "ParameterView": {
+        "properties": {
+          "kunci": {
+            "type": "string",
+            "title": "Kunci"
+          },
+          "nilai": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nilai"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kunci",
+          "nilai"
+        ],
+        "title": "ParameterView"
+      },
+      "PasswordChange": {
+        "properties": {
+          "sandi_lama": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Sandi Lama"
+          },
+          "sandi_baru": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 10,
+            "title": "Sandi Baru"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sandi_lama",
+          "sandi_baru"
+        ],
+        "title": "PasswordChange",
+        "description": "Penggantian sandi sendiri."
+      },
+      "PasswordView": {
+        "properties": {
+          "sandi_awal": {
+            "type": "string",
+            "title": "Sandi Awal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sandi_awal"
+        ],
+        "title": "PasswordView"
+      },
+      "Peran": {
+        "type": "string",
+        "enum": [
+          "SISWA",
+          "WALI_MURID",
+          "GURU",
+          "WALI_KELAS",
+          "GURU_BK",
+          "KESISWAAN",
+          "KEPSEK",
+          "ADMIN_TI"
+        ],
+        "title": "Peran"
       },
       "QuarantineView": {
         "properties": {

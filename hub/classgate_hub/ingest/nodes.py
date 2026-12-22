@@ -158,6 +158,7 @@ def queue_command(
     args: dict[str, Any] | None,
     *,
     actor: uuid.UUID | None,
+    commit: bool = True,
 ) -> dict[str, Any]:
     """Tambahkan perintah; node mengambilnya pada tarikan konfigurasi berikutnya."""
 
@@ -185,7 +186,8 @@ def queue_command(
         objek=f"node:{node_id}",
         detail={key: command[key] for key in ("cmd_id", "type", "args")},
     )
-    session.commit()
+    if commit:
+        session.commit()
     return command
 
 

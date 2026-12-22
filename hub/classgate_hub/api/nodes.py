@@ -7,6 +7,7 @@ Rujukan: SSOT §8.6, §8.8; contracts/sync.openapi.yaml.
 from __future__ import annotations
 
 from datetime import datetime
+from ipaddress import IPv4Address
 from typing import Annotated, Any, Literal
 
 from classgate_common.events import NODE_ID_PATTERN
@@ -27,6 +28,7 @@ from classgate_hub.ingest.nodes import (
     register_node,
     verify_node_request,
 )
+from classgate_hub.ingest.pairing import issue_code, pair_node
 from classgate_hub.ingest.service import IngestService
 from classgate_hub.models import KarantinaEvent, Node, TiketKoreksi
 
@@ -81,6 +83,31 @@ class NodeCreate(StrictModel):
     node_id: str = Field(pattern=NODE_ID_PATTERN)
     kelas_id: str = Field(min_length=1)
     pubkey: str = Field(min_length=1, max_length=64)
+
+
+class PairingCodeCreate(StrictModel):
+    kelas_id: str = Field(min_length=1)
+    ganti: bool = False
+
+
+class PairingCodeView(BaseModel):
+    node_id: str
+    kode: str
+    berlaku_sampai: datetime
+    alamat_hub: str
+
+
+class PairingRequest(StrictModel):
+    pubkey: str = Field(min_length=1, max_length=64)
+    nonce: str = Field(pattern=r"^[0-9a-f]{32}$")
+    bukti: str = Field(pattern=r"^[0-9a-f]{64}$")
+    alamat: IPv4Address | None = None
+
+
+class PairingReply(BaseModel):
+    node_id: str
+    kelas: str
+    bukti: str
 
 
 class CommandCreate(StrictModel):
@@ -158,6 +185,48 @@ def sync_events(
         body.node_id, [*result.replayed, *result.accepted]
     )
     return {"ack_seq": result.ack_seq}
+
+
+def _fingerprint(request: Request) -> str:
+    text = request.app.state.settings.hub_cert_fingerprint.lower().replace(":", "")
+    if len(text) != 64:
+        raise ApiError(
+            "SIDIK_JARI_BELUM_DIISI",
+            "Hub belum mengetahui sidik jari sertifikatnya. Jalankan ulang infra/setup-hub.sh.",
+            status_code=409,
+        )
+    return str(text)
+
+
+@router.post("/nodes/pasang", response_model=PairingReply, tags=["sync"])
+def pair(body: PairingRequest, request: Request, db: DbSession) -> PairingReply:
+    """Pasang node baru. Autentikasinya bukti kode sekali pakai dari Admin TI."""
+
+    result = pair_node(
+        db,
+        pubkey=body.pubkey,
+        nonce=body.nonce,
+        proof=body.bukti,
+        fingerprint=_fingerprint(request),
+        address=str(body.alamat) if body.alamat else None,
+    )
+    return PairingReply(node_id=result.node_id, kelas=result.kelas, bukti=result.proof)
+
+
+@router.post("/admin/nodes/kode", response_model=PairingCodeView, status_code=201, tags=["admin"])
+def create_pairing_code(
+    body: PairingCodeCreate, request: Request, db: DbSession, user: AdminCreate, _: CsrfDep
+) -> PairingCodeView:
+    """Kode pasang 24 jam untuk satu kelas; ditampilkan sekali."""
+
+    _fingerprint(request)
+    code = issue_code(db, body.kelas_id, replace=body.ganti, actor=user.id)
+    return PairingCodeView(
+        node_id=code.node_id,
+        kode=code.kode,
+        berlaku_sampai=code.berlaku_sampai,
+        alamat_hub=request.app.state.settings.hub_url or request.url.netloc,
+    )
 
 
 @router.get("/nodes/{id}/config", tags=["config"])

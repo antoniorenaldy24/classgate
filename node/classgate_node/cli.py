@@ -29,6 +29,9 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="buat kunci node dan tampilkan kunci publiknya")
     init.add_argument("--node-id", default=os.environ.get("NODE_ID"), help="contoh: node-x1")
+    pairing = commands.add_parser("pasang", help="hubungkan node ke hub dengan kode dari Admin TI")
+    pairing.add_argument("hub", help="alamat hub, contoh 192.168.1.10")
+    pairing.add_argument("kode", help="kode pasang, contoh K7MP-2XQD-9FHN")
     commands.add_parser("pubkey", help="tampilkan kunci publik node")
     commands.add_parser("verify", help="periksa rantai event lokal")
     return parser
@@ -51,6 +54,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             _show(initialize(options.data_dir, options.node_id))
             print("Daftarkan kunci publik ini di hub sebagai Admin TI (POST /api/v1/admin/nodes).")
             return 0
+        if options.command == "pasang":
+            from .pairing import pair
+
+            result = pair(options.data_dir, options.hub, options.kode)
+            print(f"Node {result.node_id} terpasang untuk kelas {result.kelas}.", file=sys.stderr)
+            print(f"HUB_URL={result.hub_url}")
+            print(f"HUB_CERT_FINGERPRINT={result.fingerprint}")
+            return 0
         path = options.data_dir / DATABASE_NAME
         if not path.exists():
             raise IdentityError("node belum diinisialisasi; jalankan classgate-node init")
@@ -70,7 +81,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         print(f"Rantai event utuh: {report.checked} event, seq terakhir {report.last_seq}.")
         return 0
-    except (IdentityError, OSError) as exc:
+    except (RuntimeError, OSError) as exc:
         print(f"Gagal: {exc}", file=sys.stderr)
         return 1
 

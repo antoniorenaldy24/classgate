@@ -15,9 +15,10 @@ from classgate_hub.auth.dependencies import (
     CurrentUser,
     ensure_csrf_token,
     get_current_user,
+    get_session_user,
     require_csrf,
 )
-from classgate_hub.auth.service import AuthUser, authenticate
+from classgate_hub.auth.service import AuthUser, authenticate, change_password
 from classgate_hub.db import get_db
 from classgate_hub.settings import Settings
 
@@ -37,6 +38,7 @@ PORTAL_ROLES = frozenset({Peran.SISWA, Peran.WALI_MURID})
 
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUserDep = Annotated[CurrentUser, Depends(get_current_user)]
+SessionUserDep = Annotated[CurrentUser, Depends(get_session_user)]
 CsrfDep = Annotated[None, Depends(require_csrf)]
 
 
@@ -61,6 +63,14 @@ class LoginResponse(BaseModel):
 
     user: UserResponse
     csrf_token: str
+    wajib_ganti_sandi: bool = False
+
+
+class PasswordChange(BaseModel):
+    """Penggantian sandi sendiri."""
+
+    sandi_lama: str = Field(min_length=1)
+    sandi_baru: str = Field(min_length=10, max_length=128)
 
 
 def _start_session(request: Request, user: AuthUser) -> str:
@@ -71,6 +81,8 @@ def _start_session(request: Request, user: AuthUser) -> str:
     session["nama"] = user.nama
     session["roles"] = [role.value for role in user.roles]
     session["last_seen"] = time.time()
+    session["wajib_ganti_sandi"] = user.wajib_ganti_sandi
+    session["sandi"] = user.sidik_sandi
     token = secrets.token_urlsafe(32)
     session["csrf_token"] = token
     session.modified = True
@@ -109,7 +121,9 @@ def staff_login(
         lock_minutes=settings.login_lock_minutes,
     )
     token = _start_session(request, user)
-    return LoginResponse(user=_user_response(user), csrf_token=token)
+    return LoginResponse(
+        user=_user_response(user), csrf_token=token, wajib_ganti_sandi=user.wajib_ganti_sandi
+    )
 
 
 @router.post("/portal/auth/login", response_model=LoginResponse)
@@ -130,13 +144,28 @@ def portal_login(
         lock_minutes=settings.login_lock_minutes,
     )
     token = _start_session(request, user)
-    return LoginResponse(user=_user_response(user), csrf_token=token)
+    return LoginResponse(
+        user=_user_response(user), csrf_token=token, wajib_ganti_sandi=user.wajib_ganti_sandi
+    )
 
 
+@router.post("/auth/sandi", status_code=204)
+def change_own_password(
+    payload: PasswordChange, request: Request, db: DbSession, user: SessionUserDep, _: CsrfDep
+) -> None:
+    """Ganti sandi sendiri; wajib untuk akun yang masih memakai sandi awal."""
+
+    request.session["sandi"] = change_password(
+        db, user.id, current=payload.sandi_lama, new=payload.sandi_baru
+    )
+    request.session["wajib_ganti_sandi"] = False
+
+
+@router.post("/portal/auth/logout")
 @router.post("/auth/logout")
 def logout(
     request: Request,
-    _: CurrentUserDep,
+    _: SessionUserDep,
     __: CsrfDep,
 ) -> dict[str, bool]:
     """Keluar dan hapus cookie sesi."""

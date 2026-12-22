@@ -1,0 +1,26 @@
+{% extends "admin_base.html" %}
+{% block title %}A-07 Notifikasi — {{ app_name }}{% endblock %}
+{% block isi %}
+  <h1 class="h4">A-07 Notifikasi WhatsApp</h1>
+  <div class="card p-3 mb-3">
+    {% if live %}
+      <p class="mb-0"><span class="badge text-bg-success">Kirim</span> Pesan yang lolos pemeriksaan dikirim ke wali murid.</p>
+    {% else %}
+      <p class="mb-0"><span class="badge text-bg-secondary">Bayangan</span> Pesan disusun dan tampil di portal, tetapi tidak dikirim ke WhatsApp.</p>
+    {% endif %}
+    <p class="small text-secondary mb-0 mt-2">Mode diubah di server hub setelah sekolah menyetujui, bukan dari layar ini. Langkahnya ada di docs/runbooks/whatsapp.md.</p>
+  </div>
+  <h2 class="h6">7 hari terakhir</h2>
+  {% if summary.hari %}
+    <div class="table-responsive bg-white border rounded-3">
+      <table class="table mb-0">
+        <thead><tr><th scope="col">Tanggal</th>{% for _, label in summary.kolom %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for hari, jumlah in summary.hari %}
+            <tr><th scope="row" class="fw-normal">{{ hari.strftime("%d-%m-%Y") }}</th>{% for key, _ in summary.kolom %}<td class="text-end">{{ jumlah[key] }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}<p class="text-secondary">Belum ada pesan.</p>{% endif %}
+{% endblock %}

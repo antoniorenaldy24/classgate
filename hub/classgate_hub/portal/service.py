@@ -6,6 +6,7 @@ import hashlib
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from classgate_common.codes import normalize_code
 from classgate_common.enums import (
     Peran,
     StatusConsent,
@@ -45,7 +46,7 @@ STATUS_LABEL = {
 
 
 def hash_code(code: str) -> str:
-    return hashlib.sha256(code.strip().encode("utf-8")).hexdigest()
+    return hashlib.sha256(normalize_code(code).encode("utf-8")).hexdigest()
 
 
 class PortalService:

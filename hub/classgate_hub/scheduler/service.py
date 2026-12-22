@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from classgate_hub.ingest.coverage import update_coverage
 from classgate_hub.models import Jadwal, Sesi
+from classgate_hub.services.holidays import holidays
 
 WIB = ZoneInfo("Asia/Jakarta")
 CREATE_HOUR = time(5, 0)
@@ -92,6 +93,8 @@ class SessionScheduler:
         if current.time() < CREATE_HOUR:
             return 0
         today = current.date()
+        if today in holidays(session):
+            return 0
         schedules = session.scalars(
             select(Jadwal).where(
                 Jadwal.hari == today.isoweekday(),

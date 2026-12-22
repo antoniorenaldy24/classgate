@@ -64,3 +64,6 @@ Thumbs.db
 
 # Data lokal hub, node, dan simulasi
 var/
+
+# Diunduh saat image hub dibangun (infra/hub/Dockerfile).
+hub/static/vendor/

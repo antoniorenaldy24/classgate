@@ -11,7 +11,8 @@ services:
     ports:
       - "127.0.0.1:8554:8554"
   kamera:
-    image: linuxserver/ffmpeg:7.1-cli-ls1
+    image: bluenviron/mediamtx:1.9.3-ffmpeg
+    entrypoint: [ffmpeg]
     depends_on: [mediamtx]
     restart: on-failure
     volumes:

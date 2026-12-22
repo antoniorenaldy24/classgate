@@ -1,0 +1,41 @@
+{% extends "admin_base.html" %}
+{% block title %}A-06 Tiket perangkat — {{ app_name }}{% endblock %}
+{% block isi %}
+  <h1 class="h4">A-06 Tiket perangkat</h1>
+  <div class="d-grid gap-2 mb-4">
+    {% for item in tickets %}
+      <div class="card p-3">
+        <div class="d-flex justify-content-between gap-2">
+          <div><strong>{{ item.node_id or "Hub" }}</strong> <span class="badge text-bg-light border">{{ "Keutuhan data" if item.jenis == "INTEGRITAS" else "Perangkat" }}</span>
+            <div class="small">{{ item.isi }}</div><div class="small text-secondary">{{ item.pada.strftime("%d-%m-%Y %H.%M") }}</div></div>
+          {% if item.status == "TERBUKA" %}
+            <button class="btn btn-outline-primary selesai" data-url="/api/v1/admin/tiket/{{ item.id }}/selesai" style="min-height:48px">Selesai</button>
+          {% else %}<span class="badge text-bg-success align-self-start">Selesai</span>{% endif %}
+        </div>
+      </div>
+    {% else %}<p class="text-secondary">Tidak ada tiket.</p>{% endfor %}
+  </div>
+  <h2 class="h5">Karantina</h2>
+  <p class="text-secondary small">Kiriman node yang ditolak karena isinya tidak cocok dengan tanda tangannya. Hubungi tim sebelum menandainya selesai.</p>
+  <div class="d-grid gap-2">
+    {% for item in quarantine %}
+      <div class="card p-3">
+        <div class="d-flex justify-content-between gap-2">
+          <div><strong>{{ item.node_id }}</strong>: {{ item.batch | length }} event
+            <div class="small">{{ item.alasan }}</div><div class="small text-secondary">{{ item.diterima_pada.strftime("%d-%m-%Y %H.%M") }}</div></div>
+          {% if item.ditangani_pada is none %}
+            <button class="btn btn-outline-primary selesai" data-url="/api/v1/admin/karantina/{{ item.id }}/selesai" style="min-height:48px">Selesai</button>
+          {% else %}<span class="badge text-bg-success align-self-start">Selesai</span>{% endif %}
+        </div>
+      </div>
+    {% else %}<p class="text-secondary">Tidak ada kiriman yang dikarantina.</p>{% endfor %}
+  </div>
+{% endblock %}
+{% block script %}
+  <script>
+    document.querySelectorAll(".selesai").forEach((button) => button.addEventListener("click", () => run(button, async () => {
+      await api(button.dataset.url);
+      button.replaceWith(element("span", "Selesai", "badge text-bg-success align-self-start"));
+    })));
+  </script>
+{% endblock %}

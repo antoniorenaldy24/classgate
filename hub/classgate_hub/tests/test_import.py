@@ -98,7 +98,8 @@ def test_import_j03_idempotent_and_screen(tmp_path: Path) -> None:
     screen = client.get("/admin/impor")
     assert screen.status_code == 200
     assert "A-04" in screen.text
-    assert "X-CSRF-Token" in screen.text
+    assert 'name="csrf-token"' in screen.text and "/static/app.js" in screen.text
+    assert "X-CSRF-Token" in client.get("/static/app.js").text
 
 
 def test_import_reports_duplicate_nisn(tmp_path: Path) -> None:

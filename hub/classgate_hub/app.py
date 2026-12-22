@@ -17,6 +17,7 @@ from classgate_hub.aig import AigEngine
 from classgate_hub.api.admin import router as admin_router
 from classgate_hub.api.aig import router as aig_router
 from classgate_hub.api.auth import router as auth_router
+from classgate_hub.api.console import router as console_router
 from classgate_hub.api.ess import router as ess_router
 from classgate_hub.api.health import router as health_router
 from classgate_hub.api.leave import router as leave_router
@@ -36,6 +37,8 @@ from classgate_hub.settings import Settings, get_settings
 
 _HUB_DIR = Path(__file__).resolve().parents[1]
 TEMPLATES_DIR = _HUB_DIR / "templates"
+BOOTSTRAP_CDN = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+"""Hanya untuk pengembangan; image hub membawa berkasnya sendiri."""
 STATIC_DIR = _HUB_DIR / "static"
 
 logger = logging.getLogger("classgate_hub.access")
@@ -81,12 +84,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         https_only=active_settings.session_cookie_secure,
     )
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    vendored = STATIC_DIR / "vendor" / "bootstrap.min.css"
+    templates.env.globals["bootstrap_css"] = (
+        "/static/vendor/bootstrap.min.css" if vendored.exists() else BOOTSTRAP_CDN
+    )
     app.state.templates = templates
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(admin_router)
+    app.include_router(console_router)
     app.include_router(sesi_router)
     app.include_router(verification_router)
     app.include_router(web_router)

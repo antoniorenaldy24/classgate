@@ -1,0 +1,105 @@
+{% extends "admin_base.html" %}
+{% block title %}A-03 Persetujuan dan wajah — {{ app_name }}{% endblock %}
+{% block isi %}
+  <h1 class="h4 mb-1">A-03 Persetujuan dan wajah</h1>
+  {% if chosen %}
+    <form method="get" class="d-flex gap-2 align-items-end my-3">
+      <div><label class="form-label" for="kelas">Kelas</label>
+        <select class="form-select" id="kelas" name="kelas" style="min-height:48px">
+          {% for item in classes %}<option value="{{ item.id }}" {% if item.id == chosen.id %}selected{% endif %}>{{ item.nama_rombel }}</option>{% endfor %}
+        </select></div>
+      <button class="btn btn-outline-secondary" type="submit" style="min-height:48px">Buka</button>
+    </form>
+    {% set setuju = rows | selectattr("setuju") | list | length %}
+    <p class="text-secondary">{{ setuju }} dari {{ rows | length }} siswa setuju, {{ rows | selectattr("template") | list | length }} wajah terdaftar. Siswa lainnya dicatat manual oleh guru.</p>
+    <div class="card p-3 mb-3">
+      <strong>1. Cetak dan bagikan</strong>
+      <p class="small text-secondary mb-2">Satu lembar per wali: formulir persetujuan dan kode portal. Teks formulir perlu disetujui sekolah sebelum dibagikan. Mencetak lagi membuat kode baru; lembar lama tidak dapat dipakai untuk masuk portal.</p>
+      <button id="cetak-kelas" class="btn btn-primary align-self-start" style="min-height:48px">Cetak formulir {{ chosen.nama_rombel }}</button>
+    </div>
+    <div class="card p-3">
+      <strong>2. Centang sesuai formulir yang kembali</strong>
+      <div class="table-responsive">
+        <table class="table align-middle mb-2">
+          <thead><tr><th scope="col">Siswa</th><th scope="col">Data wajah</th><th scope="col">WhatsApp</th><th scope="col">Tindakan</th></tr></thead>
+          <tbody>
+            {% for item in rows %}
+              <tr data-siswa="{{ item.siswa_id }}" data-nama="{{ item.nama }}">
+                <th scope="row" class="fw-normal">{{ item.nama }}
+                  <div class="small text-secondary">{{ item.nomor }}{% if item.wali %}, {{ item.wali | join(", ") }}{% else %}, <span class="text-danger">belum ada data wali</span>{% endif %}{% if item.portal %}, portal aktif{% endif %}</div>
+                  {% if item.perintah %}<div class="small">{{ item.perintah }}</div>{% endif %}</th>
+                <td>{% if item.setuju %}<span class="badge text-bg-success">Setuju</span>{% if item.template %} <span class="badge text-bg-light border">Terdaftar</span>{% endif %}
+                  {% else %}<label class="py-2 pe-3"><input type="checkbox" class="form-check-input wajah" {% if not item.wali %}disabled{% endif %}> Setuju</label>{% if item.dicabut %}<div class="small text-secondary">Pernah dicabut</div>{% endif %}{% endif %}</td>
+                <td><label class="py-2 pe-3"><input type="checkbox" class="form-check-input wa" data-awal="{{ '1' if item.wa else '' }}" {% if item.wa %}checked{% endif %} {% if not item.wali %}disabled{% endif %}> Setuju</label></td>
+                <td><div class="d-flex flex-wrap gap-1">
+                  {% if item.setuju %}
+                    {% if punya_node %}<button class="btn btn-sm btn-outline-primary daftar" type="button" style="min-height:48px">{{ "Daftarkan ulang" if item.template else "Daftarkan wajah" }}</button>{% endif %}
+                    <button class="btn btn-sm btn-outline-danger cabut" type="button" style="min-height:48px">Cabut</button>
+                  {% endif %}
+                  {% if item.wali and not item.portal %}<button class="btn btn-sm btn-outline-secondary cetak-satu" type="button" style="min-height:48px">Cetak ulang</button>{% endif %}
+                </div></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <button id="simpan" class="btn btn-primary align-self-start" style="min-height:48px">Simpan centang</button>
+    </div>
+  {% else %}
+    <p class="text-secondary">Belum ada kelas. <a href="/admin/impor">Impor data</a> lebih dulu.</p>
+  {% endif %}
+  <template id="formulir">{% include "_formulir.html" %}</template>
+{% endblock %}
+{% block after %}<section class="cetak" id="lembar"></section>{% endblock %}
+{% block script %}
+  {% if chosen %}
+  <script>
+    const kelas = {{ chosen.id | tojson }};
+    const portal = {{ portal_url | tojson }};
+    async function cetak(siswa) {
+      const letters = await api("/api/v1/admin/kode-aktivasi", {body: {kelas_id: kelas, siswa_id: siswa ?? null}});
+      if (!letters.length) throw new Error("Belum ada data wali murid untuk dicetak.");
+      const sheets = letters.map((letter) => {
+        const sheet = document.getElementById("formulir").content.cloneNode(true);
+        const fill = (name, text) => sheet.querySelectorAll(`[data-isi="${name}"]`).forEach((node) => { node.textContent = text; });
+        fill("nomor", letter.nomor_formulir.join(", "));
+        fill("siswa", letter.siswa.join(", "));
+        fill("kelas", {{ chosen.nama_rombel | tojson }});
+        fill("wali", letter.wali);
+        const place = portal ? `Buka ${portal}/portal/aktivasi` : "Alamat portal akan diberitahukan sekolah";
+        fill("petunjuk", letter.kode ? `${place}, lalu masukkan kode ini:` : "Portal sudah aktif. Tidak perlu kode baru.");
+        fill("kode", letter.kode ?? "");
+        return sheet;
+      });
+      document.getElementById("lembar").replaceChildren(...sheets);
+      document.body.classList.add("mencetak");
+      window.print();
+      document.body.classList.remove("mencetak");
+    }
+    document.getElementById("cetak-kelas").addEventListener("click", (event) => run(event.target, () => cetak()));
+    const act = (name, action) => document.querySelectorAll(name).forEach((button) => button.addEventListener("click", () => run(button, () => action(button.closest("tr")))));
+    act(".cetak-satu", (row) => cetak(row.dataset.siswa));
+    act(".daftar", async (row) => {
+      await api("/api/v1/admin/nodes/{{ chosen.node_id }}/perintah", {body: {type: "ENROLL_START", args: {siswa_id: row.dataset.siswa}}});
+      notify(`Minta ${row.dataset.nama} berdiri di depan kamera, lalu menoleh pelan ke kiri dan kanan. Muat ulang halaman ini untuk melihat hasilnya.`, true);
+    });
+    act(".cabut", async (row) => {
+      const alasan = prompt(`Alasan mencabut persetujuan ${row.dataset.nama}? Data wajahnya akan dihapus.`);
+      if (!alasan) return;
+      await api(`/api/v1/admin/consent/${row.dataset.siswa}/cabut`, {body: {alasan}});
+      window.location.reload();
+    });
+    document.getElementById("simpan").addEventListener("click", (event) => run(event.target, async () => {
+      const siswa_ids = [], notif_wa = {};
+      document.querySelectorAll("tr[data-siswa]").forEach((row) => {
+        if (row.querySelector(".wajah")?.checked) siswa_ids.push(row.dataset.siswa);
+        const wa = row.querySelector(".wa");
+        if (!wa.disabled && wa.checked !== Boolean(wa.dataset.awal)) notif_wa[row.dataset.siswa] = wa.checked;
+      });
+      if (!siswa_ids.length && !Object.keys(notif_wa).length) throw new Error("Belum ada centang yang berubah.");
+      await api("/api/v1/admin/consent", {body: {siswa_ids, notif_wa}});
+      window.location.reload();
+    }));
+  </script>
+  {% endif %}
+{% endblock %}

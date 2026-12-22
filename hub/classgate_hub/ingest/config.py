@@ -33,6 +33,7 @@ from classgate_hub.models import (
     Siswa,
 )
 from classgate_hub.scheduler.service import session_id
+from classgate_hub.services.holidays import holidays
 
 from .nodes import PENDING, get_node
 from .parameters import system_parameters
@@ -135,8 +136,11 @@ def _schedule(session: Session, kelas: Kelas, today: date) -> list[dict[str, Any
             result.append(
                 _entry(sesi.id, sesi.mulai, sesi.selesai, jadwal, sesi.reset_sebelum, kelas)
             )
+    closed = holidays(session)
     for offset in range(SCHEDULE_DAYS):
         day = today + timedelta(days=offset)
+        if day in closed:
+            continue
         for jadwal in schedules:
             if jadwal.hari != day.isoweekday() or not (
                 jadwal.berlaku_dari <= day <= jadwal.berlaku_sampai

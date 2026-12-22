@@ -1,0 +1,75 @@
+{% extends "admin_base.html" %}
+{% block title %}A-01 Perangkat — {{ app_name }}{% endblock %}
+{% block isi %}
+  <h1 class="h4">A-01 Perangkat kelas</h1>
+  {% set kurang = steps | rejectattr("selesai") | list %}
+  <details class="card p-3 mb-3" {% if kurang %}open{% endif %}>
+    <summary><strong>Kesiapan: {{ steps | length - kurang | length }} dari {{ steps | length }} selesai</strong></summary>
+    <ul class="list-unstyled mb-0 mt-2">
+      {% for item in steps %}
+        <li class="py-1">
+          <span class="badge {{ 'text-bg-success' if item.selesai else 'text-bg-warning' }}">{{ "Selesai" if item.selesai else "Belum" }}</span>
+          <a href="{{ item.tautan }}">{{ item.nama }}</a>
+          <span class="small text-secondary">{{ item.keterangan }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  </details>
+  <section id="kode-pasang" class="card border-primary p-3 mb-3" hidden>
+    <h2 class="h6">Pasang node untuk <span id="kode-kelas"></span></h2>
+    <ol class="mb-2">
+      <li>Di VM node, jalankan <code>sudo classgate-pasang</code>.</li>
+      <li>Alamat hub: <strong id="kode-hub"></strong></li>
+      <li>Kode pasang: <strong id="kode-nilai" class="kode"></strong></li>
+    </ol>
+    <p class="small text-secondary mb-0">Berlaku 24 jam untuk satu perangkat dan tidak ditampilkan lagi.</p>
+  </section>
+  <div class="row g-2">
+    {% for item in rows %}
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="card h-100 p-3">
+          <div class="d-flex justify-content-between gap-2">
+            <h2 class="h6 mb-1">{{ item.kelas }}</h2>
+            {% if item.node %}
+              <span class="badge align-self-start {{ 'text-bg-success' if item.terhubung else 'text-bg-danger' }}">{{ "Terhubung" if item.terhubung else "Terputus" }}</span>
+            {% endif %}
+          </div>
+          {% if item.node %}
+            <dl class="small row mb-2">
+              <dt class="col-5">Kamera</dt><dd class="col-7 mb-1">{{ item.kamera }}</dd>
+              <dt class="col-5">Terakhir terlihat</dt><dd class="col-7 mb-1">{{ item.terlihat.strftime("%d-%m %H.%M") if item.terlihat else "Belum pernah" }}</dd>
+              <dt class="col-5">Posisi kamera</dt><dd class="col-7 mb-1">{{ "Lulus uji" if item.profil else "Belum diuji" }}</dd>
+              {% if item.health %}
+                <dt class="col-5">Beban</dt>
+                <dd class="col-7 mb-1">CPU {{ "%.0f" | format(item.health.cpu or 0) }}%, sisa disk {{ "%.0f" | format((item.health.disk_free_mb or 0) / 1024) }} GB, {{ "%.0f" | format(item.health.fps or 0) }} fps</dd>
+              {% endif %}
+              <dt class="col-5">Node</dt><dd class="col-7 mb-1">{{ item.node }}</dd>
+            </dl>
+            {% if item.alamat %}<a class="small" href="https://{{ item.alamat }}:8443">Verifikasi cadangan: {{ item.alamat }}:8443</a>{% endif %}
+            <button class="btn btn-outline-secondary mt-2 buat-kode" data-kelas="{{ item.kelas_id }}" data-nama="{{ item.kelas }}" data-ganti="1" style="min-height:48px">Ganti atau sambung ulang node</button>
+          {% else %}
+            <p class="small text-secondary">Belum ada node.</p>
+            <button class="btn btn-primary buat-kode" data-kelas="{{ item.kelas_id }}" data-nama="{{ item.kelas }}" style="min-height:48px">Buat kode pasang</button>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <p class="text-secondary">Belum ada kelas. <a href="/admin/impor">Impor data</a> lebih dulu.</p>
+    {% endfor %}
+  </div>
+{% endblock %}
+{% block script %}
+  <script>
+    document.querySelectorAll(".buat-kode").forEach((button) => button.addEventListener("click", () => run(button, async () => {
+      const ganti = Boolean(button.dataset.ganti);
+      if (ganti && !confirm(`Buat kode baru untuk ${button.dataset.nama}?\n\nPerangkat yang sama tetap menyimpan datanya. Bila perangkatnya baru, siswa perlu didaftarkan wajahnya lagi.`)) return;
+      const data = await api("/api/v1/admin/nodes/kode", {body: {kelas_id: button.dataset.kelas, ganti}});
+      document.getElementById("kode-kelas").textContent = button.dataset.nama;
+      document.getElementById("kode-hub").textContent = data.alamat_hub;
+      document.getElementById("kode-nilai").textContent = data.kode;
+      const box = document.getElementById("kode-pasang");
+      box.hidden = false;
+      box.scrollIntoView({block: "center"});
+    })));
+  </script>
+{% endblock %}

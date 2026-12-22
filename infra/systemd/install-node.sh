@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ST-18: pasang atau perbarui layanan node di Ubuntu 24.04.
-#   sudo infra/systemd/install-node.sh node-x1     # pertama kali
-#   sudo infra/systemd/install-node.sh             # setelah git pull di /opt/classgate
+#   sudo infra/systemd/install-node.sh     # juga setelah git pull di /opt/classgate
 # Aman dijalankan berulang: kunci, node.db, dan node.env yang ada tidak diubah.
+# Menghubungkan node ke hub dan kamera dilakukan classgate-pasang.
 set -euo pipefail
 
 ROOT=/opt/classgate
@@ -24,21 +24,20 @@ uv sync --frozen --no-dev --package classgate-node --python /usr/bin/python3.12
 
 if [[ ! -f $ENV_FILE ]]; then
   install -m 0600 /dev/null "$ENV_FILE"
-  sed -n '/^# Node:/,/^LED_TOKEN=/p' .env.example | grep -v '^NODE_DATA_DIR=' >"$ENV_FILE"
-fi
-
-if [[ ! -f $DATA/node.db ]]; then
-  [[ -n ${1:-} ]] || { echo "Sebutkan ID node, contoh: node-x1" >&2; exit 1; }
-  runuser -u classgate -- "$ROOT/.venv/bin/python" -m classgate_node.cli --data-dir "$DATA" init --node-id "$1"
+  sed -n '/^# Node:/,/^LED_TOKEN=/p' .env.example | grep -v '^NODE_DATA_DIR=\|^NODE_ID=' >"$ENV_FILE"
 fi
 
 install -m 0644 "infra/systemd/$UNIT" "/etc/systemd/system/$UNIT"
+for item in pasang:setup periksa:doctor; do
+  printf '#!/bin/sh\ncd %s && exec .venv/bin/python -m classgate_node.%s "$@"\n' "$ROOT" "${item#*:}" \
+    >"/usr/local/bin/classgate-${item%:*}"
+  chmod 0755 "/usr/local/bin/classgate-${item%:*}"
+done
 systemctl daemon-reload
 systemctl enable "$UNIT"
 
-if ! grep -q '^HUB_URL=.' "$ENV_FILE" || ! grep -q '^CAMERA_RTSP_URL=.' "$ENV_FILE"; then
-  echo "Isi HUB_URL, HUB_CERT_FINGERPRINT, dan CAMERA_RTSP_URL di $ENV_FILE,"
-  echo "lalu jalankan: sudo systemctl restart $UNIT"
+if [[ ! -f $DATA/node.db ]] || ! grep -q '^CAMERA_RTSP_URL=.' "$ENV_FILE"; then
+  echo "Terpasang. Hubungkan ke hub dan kamera dengan: sudo classgate-pasang"
   exit 0
 fi
 systemctl restart "$UNIT"

@@ -27,14 +27,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Kode keluar 1 bila akun tidak dibuat."""
 
     parser = argparse.ArgumentParser(prog="python -m classgate_hub.create_admin")
-    parser.add_argument("username")
-    parser.add_argument("nama")
+    parser.add_argument("username", nargs="?")
+    parser.add_argument("nama", nargs="?", default="Admin TI")
+    parser.add_argument("--cek", action="store_true", help="hanya periksa apakah Admin TI ada")
     options = parser.parse_args(argv)
+    if not options.cek and not options.username:
+        parser.error("username wajib diisi")
     engine = create_engine_for(get_settings())
     try:
         with create_session_factory(engine)() as session:
             admin = select(PeranPengguna).where(PeranPengguna.peran == Peran.ADMIN_TI)
-            if session.scalar(admin.limit(1)) is not None:
+            exists = session.scalar(admin.limit(1)) is not None
+            if options.cek:
+                return 0 if exists else 1
+            if exists:
                 print("Admin TI sudah ada; akun berikutnya dibuat oleh Admin TI.", file=sys.stderr)
                 return 1
             password = getpass("Kata sandi (minimal 12 karakter): ")

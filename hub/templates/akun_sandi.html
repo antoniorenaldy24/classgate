@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Ganti kata sandi — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-12 col-sm-9 col-md-6 col-lg-5">
+      <div class="p-3 p-md-4 bg-white border rounded-3 shadow-sm">
+        <h1 class="h4 mb-1">Ganti kata sandi</h1>
+        <p class="text-secondary small mb-3">
+          {% if wajib %}Sandi awal hanya untuk masuk pertama kali. Buat sandi sendiri untuk melanjutkan.{% else %}Minimal 10 karakter.{% endif %}
+        </p>
+        <form id="password-form">
+          <input type="hidden" autocomplete="username" value="{{ username }}">
+          <div class="mb-2">
+            <label class="form-label" for="lama">Kata sandi sekarang</label>
+            <input class="form-control" id="lama" type="password" autocomplete="current-password" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="baru">Kata sandi baru (minimal 10 karakter)</label>
+            <input class="form-control" id="baru" type="password" autocomplete="new-password" minlength="10" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="ulang">Ulangi kata sandi baru</label>
+            <input class="form-control" id="ulang" type="password" autocomplete="new-password" minlength="10" required>
+          </div>
+          <button class="btn btn-primary w-100" type="submit" style="min-height:48px">Simpan</button>
+          <p id="error" class="text-danger small mt-3 mb-0" role="alert" hidden></p>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.getElementById("password-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const error = document.getElementById("error");
+      const value = (id) => document.getElementById(id).value;
+      const show = (text) => { error.textContent = text; error.hidden = false; };
+      error.hidden = true;
+      if (value("baru") !== value("ulang")) return show("Dua sandi baru tidak sama.");
+      const response = await fetch("/api/v1/auth/sandi", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRF-Token": {{ csrf_token|tojson }}},
+        body: JSON.stringify({sandi_lama: value("lama"), sandi_baru: value("baru")}),
+      });
+      if (!response.ok) return show((await response.json()).error.message);
+      window.location.href = "/beranda";
+    });
+  </script>
+{% endblock %}

@@ -1,3 +1,47 @@
 body {
   background: #f5f7fb;
 }
+
+.menu-admin {
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.menu-admin a[aria-current="page"] {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.kode {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
+}
+
+.cetak {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  body.mencetak nav,
+  body.mencetak main {
+    display: none !important;
+  }
+
+  body.mencetak .cetak {
+    display: block;
+  }
+
+  .surat {
+    break-after: page;
+    font-size: 11pt;
+  }
+
+  .slip {
+    break-inside: avoid;
+  }
+}

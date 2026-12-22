@@ -1,0 +1,34 @@
+{# RPL-16: isi formulir kertas. Diisi app per wali; teksnya perlu disetujui sekolah. #}
+<article class="surat">
+  <div class="d-flex justify-content-between"><strong>Persetujuan Orang Tua/Wali Murid: ClassGate</strong><span>No. <span data-isi="nomor"></span></span></div>
+  <p class="mb-2">Siswa: <strong data-isi="siswa"></strong>, kelas <strong data-isi="kelas"></strong><br>Orang tua/wali: <strong data-isi="wali"></strong></p>
+  <p class="mb-1">Sekolah mencoba ClassGate, sistem yang mencatat kehadiran per jam pelajaran dan memberi tahu Bapak/Ibu bila anak tidak hadir. Guru tetap memeriksa dan mengesahkan daftar hadir.</p>
+  <p class="mb-1"><strong>Tentang data wajah</strong></p>
+  <ul class="mb-2">
+    <li>Kamera di pintu kelas mengenali siswa dari ciri wajah berupa deretan angka. Foto dan video tidak disimpan.</li>
+    <li>Ciri wajah disimpan terenkripsi di komputer sekolah. Data ini tidak dikirim ke internet dan tidak dipakai untuk keperluan lain.</li>
+    <li>Data wajah dihapus saat siswa lulus, pindah kelas atau sekolah, atau persetujuan dicabut.</li>
+    <li>Bila tidak setuju, kehadiran anak dicatat langsung oleh guru, tanpa pengaruh pada nilai atau perlakuan.</li>
+  </ul>
+  <p class="mb-1"><strong>Tentang portal dan WhatsApp</strong></p>
+  <ul class="mb-2">
+    <li>Catatan kehadiran dapat dilihat di portal. Lalu lintas portal melewati jaringan Cloudflare, yang secara teknis dapat membacanya. Data wajah tidak pernah melewati jalur ini.</li>
+    <li>Pesan WhatsApp dikirim lewat layanan Meta dan memuat nama anak serta keterangan kehadirannya. Pesan hanya dikirim setelah guru memeriksa.</li>
+  </ul>
+  <p class="mb-1"><strong>Pilihan saya</strong> (beri tanda centang)</p>
+  <table class="table table-bordered table-sm mb-2">
+    <tbody>
+      <tr><td>Data wajah anak saya dipakai untuk mencatat kehadiran</td><td>☐ Setuju</td><td>☐ Tidak setuju</td></tr>
+      <tr><td>Saya menerima pemberitahuan kehadiran lewat WhatsApp</td><td>☐ Setuju</td><td>☐ Tidak setuju</td></tr>
+    </tbody>
+  </table>
+  <p>Persetujuan ini dapat dicabut kapan saja lewat wali kelas atau Admin TI sekolah.</p>
+  <div class="d-flex justify-content-between mb-4"><span>Tanggal: ____________________</span><span>Tanda tangan: ______________________________</span></div>
+  <div class="slip border-top pt-2" style="border-top-style:dashed!important">
+    <p class="mb-1 small">Gunting di sini dan simpan bagian ini.</p>
+    <p class="mb-1"><strong>Portal wali murid</strong> untuk <span data-isi="siswa"></span></p>
+    <div data-isi="petunjuk"></div>
+    <div class="kode" data-isi="kode"></div>
+    <p class="small mb-0">Kode berlaku satu kali. Jangan diberikan kepada orang lain.</p>
+  </div>
+</article>

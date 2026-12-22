@@ -13,7 +13,7 @@
   <div class="row g-2">
     <div class="col-12 col-lg-5">
       <div class="card p-3 mb-2">
-        <div class="small text-secondary">Hitung kepala</div>
+        <div class="small text-secondary">Hitung kepala<span id="headcount-note" hidden> (tanpa siswa terlambat)</span></div>
         <div class="d-flex align-items-center gap-2 my-2">
           <button class="btn btn-outline-secondary btn-lg" id="minus" type="button" aria-label="Kurangi">−</button>
           <div class="display-6 fw-bold" id="headcount">0</div>
@@ -54,6 +54,10 @@
       DISPENSASI: "Dispensasi", ALFA: "Alfa", T1_KONFIRMASI: "Perlu konfirmasi",
       BELUM_DIKETAHUI: "Belum tercatat",
     };
+    const sessionLabel = {
+      TERJADWAL: "Terjadwal", BERJALAN: "Berjalan", MENUNGGU_VERIFIKASI: "Menunggu verifikasi",
+      FINAL: "Final", DIBATALKAN: "Dibatalkan",
+    };
     let data = null;
     let audit = [];
     let hitung = 0;
@@ -72,9 +76,16 @@
         || (!student.opt_in && ["BELUM_DIKETAHUI", "T1_KONFIRMASI"].includes(student.status_hadir));
     }
 
+    // Boleh dihadirkan guru walau kamera tidak mengenalinya (SSOT §9.4 butir 3).
+    function canMarkPresent(student) {
+      return !openConfirmation(student) && ["BELUM_DIKETAHUI", "ALFA"].includes(student.status_hadir);
+    }
+
     function hadirAfter() {
       const confirmed = Object.values(confirmations).filter(Boolean).length;
-      return Math.max(0, data.syarat.hadir_sistem - absent.size + confirmed);
+      const missing = data.siswa.filter((student) => student.status_hadir === "HADIR"
+        && (absent.has(student.siswa_id) || auditAnswers[student.siswa_id] === false)).length;
+      return data.syarat.hadir_sistem - missing + confirmed;
     }
 
     function blockers() {
@@ -103,7 +114,7 @@
           <span class="badge ${sesi.lencana.kamera === "OK" ? "text-bg-success" : "text-bg-warning"}">
             Kamera ${esc(sesi.lencana.kamera)}
           </span>
-          <span class="badge text-bg-primary">${esc(statusLabel[sesi.status_sesi])}</span>
+          <span class="badge text-bg-primary">${esc(sessionLabel[sesi.status_sesi])}</span>
         </div>`;
       $("summary").innerHTML = Object.entries({
         "Hadir": data.ringkasan.hadir,
@@ -120,6 +131,7 @@
           </div>
         </div>`).join("");
       $("headcount").textContent = hitung;
+      $("headcount-note").hidden = !data.ringkasan.terlambat;
       $("audit-list").innerHTML = audit.length ? audit.map((item) => `
         <div class="d-flex align-items-center justify-content-between gap-2 border rounded p-2">
           <div class="small"><strong>${esc(item.nama)}</strong><br>${esc(item.siswa_id)}</div>
@@ -155,6 +167,9 @@
                   <option value="1" ${confirmations[student.siswa_id] === true ? "selected" : ""}>Hadir</option>
                   <option value="0" ${confirmations[student.siswa_id] === false ? "selected" : ""}>Tidak hadir</option>
                 </select>` : ""}
+              ${canMarkPresent(student) ? `
+                <button class="btn btn-sm ${confirmations[student.siswa_id] ? "btn-success" : "btn-outline-success"}"
+                  data-present="${student.siswa_id}">${confirmations[student.siswa_id] ? "Batalkan tanda hadir" : "Tandai hadir"}</button>` : ""}
               ${student.status_hadir === "HADIR" && !confirmation ? `
                 <button class="btn btn-sm ${isAbsent ? "btn-warning" : "btn-outline-warning"}"
                   data-absent="${student.siswa_id}">${isAbsent ? "Batalkan tanda tidak hadir" : "Tandai tidak hadir"}</button>` : ""}
@@ -170,7 +185,7 @@
       $("save").classList.toggle("disabled", reasons.length > 0);
     }
 
-    async function load() {
+    async function load(correctedId = null) {
       const [attendanceResponse, auditResponse] = await Promise.all([
         fetch(`/api/v1/sesi/${sesiId}/kehadiran`),
         fetch(`/api/v1/sesi/${sesiId}/audit`),
@@ -187,9 +202,14 @@
       }
       data = await attendanceResponse.json();
       audit = auditResponse.ok ? (await auditResponse.json()).audit : [];
-      hitung = data.syarat.hadir_sistem;
-      confirmations = {};
-      absent = new Set();
+      if (correctedId === null) {
+        confirmations = {};
+        absent = new Set();
+        hitung = data.syarat.hadir_sistem;
+      } else {  // isian untuk siswa lain tidak boleh hilang setelah satu koreksi
+        delete confirmations[correctedId];
+        absent.delete(correctedId);
+      }
       render();
     }
 
@@ -211,6 +231,13 @@
         render();
         return;
       }
+      const presentButton = event.target.closest("[data-present]");
+      if (presentButton) {
+        const id = presentButton.dataset.present;
+        if (confirmations[id]) delete confirmations[id]; else confirmations[id] = true;
+        render();
+        return;
+      }
       const correctButton = event.target.closest("[data-correct]");
       if (correctButton) {
         const siswaId = correctButton.dataset.correct;
@@ -228,7 +255,7 @@
             $("error").textContent = error.error ? error.error.message : "Koreksi gagal.";
             $("error").hidden = false;
           } else {
-            await load();
+            await load(siswaId);
           }
         });
         return;
@@ -237,7 +264,8 @@
     document.addEventListener("change", (event) => {
       const select = event.target.closest("[data-confirm]");
       if (select) {
-        confirmations[select.dataset.confirm] = select.value === "1";
+        if (select.value) confirmations[select.dataset.confirm] = select.value === "1";
+        else delete confirmations[select.dataset.confirm];
         render();
       }
     });

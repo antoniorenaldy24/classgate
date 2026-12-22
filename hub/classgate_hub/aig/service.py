@@ -18,6 +18,7 @@ from classgate_common.enums import (
     SumberStatus,
     TingkatBukti,
 )
+from classgate_common.timeutil import now_wib
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
@@ -76,7 +77,7 @@ class AigEngine:
 
     def __init__(self, session: Session, *, now: datetime | None = None) -> None:
         self.session = session
-        self._now = _aware(now) if now is not None else datetime.now(WIB)
+        self._now = _aware(now) if now is not None else now_wib()
 
     def _has_case(self, *, sesi_id: str | None, siswa_id: str, kode: KodeAturanAig) -> bool:
         return (

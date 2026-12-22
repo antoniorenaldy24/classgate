@@ -10,6 +10,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from classgate_common.enums import Peran, StatusIzin
+from classgate_common.timeutil import now_wib
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -65,7 +66,7 @@ class LeaveService:
     ) -> None:
         self.session = session
         self.upload_dir = Path(upload_dir)
-        self._now = now or (lambda: datetime.now(WIB))
+        self._now = now or now_wib
         self._pnc_recheck = pnc_recheck
 
     def _current(self) -> datetime:

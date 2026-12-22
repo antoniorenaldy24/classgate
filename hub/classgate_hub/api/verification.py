@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Annotated
-from zoneinfo import ZoneInfo
 
 from classgate_common.enums import Peran, StatusHadir
 from fastapi import APIRouter, Depends, Request
@@ -87,9 +85,8 @@ class CorrectionBody(BaseModel):
     alasan: str = Field(min_length=1)
 
 
-def _service(request: Request, db: Session) -> VerificationService:
-    settings = request.app.state.settings
-    return VerificationService(db, now=lambda: datetime.now(ZoneInfo(settings.timezone)))
+def _service(db: Session) -> VerificationService:
+    return VerificationService(db)
 
 
 @router.get("/api/v1/sesi/aktif")
@@ -100,7 +97,7 @@ def active_sessions(
 ) -> list[dict[str, object]]:
     """Sesi berjalan/menunggu milik guru/wali kelas."""
 
-    return _service(request, db).active_sessions(user)
+    return _service(db).active_sessions(user)
 
 
 @router.get("/api/v1/sesi/{sesi_id}/kehadiran")
@@ -112,7 +109,7 @@ def attendance(
 ) -> dict[str, object]:
     """Ringkasan dan daftar status siswa untuk verifikasi."""
 
-    return _service(request, db).attendance(sesi_id, user)
+    return _service(db).attendance(sesi_id, user)
 
 
 @router.get("/api/v1/sesi/{sesi_id}/audit")
@@ -124,7 +121,7 @@ def audit(
 ) -> dict[str, object]:
     """Dua siswa audit acak yang stabil untuk sesi."""
 
-    return _service(request, db).audit(sesi_id, user)
+    return _service(db).audit(sesi_id, user)
 
 
 @router.post("/api/v1/sesi/{sesi_id}/verifikasi")
@@ -138,7 +135,7 @@ def save_verification(
 ) -> dict[str, object]:
     """Simpan verifikasi dengan validasi bersama."""
 
-    result = _service(request, db).verify(
+    result = _service(db).verify(
         sesi_id,
         user,
         VerificationInput(
@@ -176,7 +173,7 @@ def correct_attendance(
 ) -> dict[str, object]:
     """Koreksi status siswa dengan alasan wajib."""
 
-    result = _service(request, db).correct(
+    result = _service(db).correct(
         sesi_id,
         user,
         siswa_id=payload.siswa_id,

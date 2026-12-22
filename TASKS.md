@@ -92,7 +92,7 @@ ST-09 kamera + SC-13 PQT ─► SC-12 kalibrasi ─► M4 pilot
 
 ### J-05 Rilis milestone ke `main`
 - **Pemilik**: RPL · **Validator**: Semua · **Ukuran**: S per milestone · **Milestone**: M0–M5 · **Prioritas**: Must
-- **Hasil**: merge `develop → main` per milestone dengan daftar tugas, hasil uji, tag `v0.<M>.0`.
+- **Hasil**: merge `develop → main` per milestone dengan daftar tugas, hasil uji, tag `v0.<M>.0`. Syarat: `make e2e` lulus (RPL-19).
 
 ### J-06 Lab uji internal: kamera asli lebih awal + pintu tiruan (SSOT §15.1)
 - **Pemilik**: ST (kamera, jaringan, MediaMTX) + SC (geometri, gate line) · **Validator**: SC / ST silang · **Ukuran**: M · **Milestone**: M0 (beli) – M1 (siap) · **Prioritas**: Must

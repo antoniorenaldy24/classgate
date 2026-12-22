@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 import sqlalchemy as sa
 from classgate_common.enums import Peran, StatusSesi
+from classgate_common.timeutil import now_wib
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -26,7 +27,7 @@ CANCEL_ROLES = frozenset({Peran.KESISWAAN, Peran.ADMIN_TI})
 
 def _local(value: datetime | None) -> datetime:
     if value is None:
-        return datetime.now(WIB)
+        return now_wib()
     if value.tzinfo is None:
         return value.replace(tzinfo=WIB)
     return value.astimezone(WIB)
@@ -73,7 +74,7 @@ class SessionScheduler:
         clock: Callable[[], datetime] | None = None,
         hooks: SchedulerHooks | None = None,
     ) -> None:
-        self._clock = clock or (lambda: datetime.now(WIB))
+        self._clock = clock or now_wib
         self.hooks = hooks or SchedulerHooks()
         self._reminded: set[str] = set()
         self._escalated: set[str] = set()

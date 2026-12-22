@@ -16,6 +16,7 @@ from classgate_common.enums import (
     StatusKasus,
     StatusSesi,
 )
+from classgate_common.timeutil import now_wib
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -107,7 +108,7 @@ class EssJob:
 
     def __init__(self, session: Session, *, now: datetime | None = None) -> None:
         self.session = session
-        self._now = _lokal(now) if now is not None else datetime.now(WIB)
+        self._now = _lokal(now) if now is not None else now_wib()
 
     def _sesi_minggu(
         self,

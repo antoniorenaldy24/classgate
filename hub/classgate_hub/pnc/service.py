@@ -17,6 +17,7 @@ from classgate_common.enums import (
     StatusSesi,
     SumberStatus,
 )
+from classgate_common.timeutil import now_wib
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -60,7 +61,7 @@ class PncEngine:
 
     def __init__(self, session: Session, *, now: datetime | None = None) -> None:
         self.session = session
-        self._now = _aware(now) if now is not None else datetime.now(WIB)
+        self._now = _aware(now) if now is not None else now_wib()
 
     def _key(self, siswa_id: str, wali_id: str, tanggal: date) -> str:
         return f"{siswa_id}|{wali_id}|{tanggal.isoformat()}"

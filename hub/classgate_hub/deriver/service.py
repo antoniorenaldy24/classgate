@@ -17,6 +17,7 @@ from classgate_common.status_rules import (
     StudentInput,
     derive_statuses,
 )
+from classgate_common.timeutil import now_wib
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -75,7 +76,7 @@ class StatusDeriver:
         now: Callable[[], datetime] | None = None,
     ) -> None:
         self.session = session
-        self._now = now or (lambda: datetime.now(WIB))
+        self._now = now or now_wib
 
     def derive_for_session(self, sesi_id: str) -> list[DerivedStatus]:
         """Hitung ulang satu sesi; sesi lain di kelas/hari sama ikut diperbarui."""

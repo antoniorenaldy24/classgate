@@ -12,6 +12,7 @@ from enum import StrEnum
 from zoneinfo import ZoneInfo
 
 from classgate_common.enums import LevelEss, Peran, StatusHadir, StatusIzin, StatusSesi
+from classgate_common.timeutil import now_wib
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
@@ -120,7 +121,7 @@ class AgregatDukungan:
 
 
 def _sekarang() -> datetime:
-    return datetime.now(WIB)
+    return now_wib()
 
 
 def _wib(nilai: datetime) -> datetime:

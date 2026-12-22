@@ -28,7 +28,6 @@ class Settings(BaseSettings):
 
     database_url: str = ""
     notify_mode: Literal["SHADOW", "LIVE"] = "SHADOW"
-    timezone: str = "Asia/Jakarta"
     upload_dir: str = "var/uploads"
     session_secret: SecretStr = SecretStr(DEV_SESSION_SECRET)
     session_cookie_secure: bool = True

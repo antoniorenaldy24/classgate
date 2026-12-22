@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
 
 from apscheduler.schedulers.background import BackgroundScheduler
+from classgate_common.timeutil import now_wib
 from fastapi import FastAPI
 
 from classgate_hub.dispatcher import run_dispatcher
@@ -64,7 +64,7 @@ def start_background_scheduler(app: FastAPI) -> BackgroundScheduler:
     def run_outside_hours() -> None:
         with app.state.session_factory() as session:
             try:
-                PncEngine(session, now=datetime.now(WIB)).evaluate_outside_hours()
+                PncEngine(session, now=now_wib()).evaluate_outside_hours()
             except Exception:
                 session.rollback()
                 logger.exception("pnc_outside_hours_gagal")
@@ -83,7 +83,7 @@ def start_background_scheduler(app: FastAPI) -> BackgroundScheduler:
     def run_ess_weekly() -> None:
         with app.state.session_factory() as session:
             try:
-                EssJob(session, now=datetime.now(WIB)).run_week()
+                EssJob(session, now=now_wib()).run_week()
             except Exception:
                 session.rollback()
                 logger.exception("ess_weekly_gagal")

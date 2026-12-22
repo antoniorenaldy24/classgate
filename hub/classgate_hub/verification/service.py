@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from classgate_common.enums import Aal, Peran, StatusHadir, StatusSesi, SumberStatus
 from classgate_common.events import LocalVerifyPayload
+from classgate_common.timeutil import now_wib
 from classgate_common.verification_rules import (
     AUDIT_COUNT,
     headcount_blockers,
@@ -61,7 +62,7 @@ class VerificationService:
         now: Callable[[], datetime] | None = None,
     ) -> None:
         self.session = session
-        self._now = now or (lambda: datetime.now(WIB))
+        self._now = now or now_wib
 
     def _current(self) -> datetime:
         return _aware(self._now())

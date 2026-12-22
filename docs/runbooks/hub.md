@@ -4,31 +4,24 @@ Pemilik: ST. ID tugas: ST-02, ST-14, ST-16. Rujukan: SSOT §5.3, §11.1, §12.
 
 ## Pasang
 
-Prasyarat: Ubuntu 24.04 dengan Docker Engine dan Compose v2 (`vm-hub` atau server ruang TI), IP reservasi, repo di `/opt/classgate`.
+Langkah hari instalasi: [instalasi.md](instalasi.md). VM disiapkan dengan `infra/vm/provision.sh hub`, lalu di sekolah:
 
 ```bash
-cd /opt/classgate
-infra/setup-hub.sh hub.sekolah.lan 192.168.1.10
-sudo infra/firewall.sh hub 192.168.1.0/24
+sudo classgate-pasang
 ```
 
-Skrip membuat `infra/.env` dengan sandi acak, CA dan sertifikat hub, lalu menunggu sampai hub sehat.
-Catat `HUB_CERT_FINGERPRINT` yang ditampilkan; setiap node membutuhkannya.
+Skrip membaca IP sendiri, membuat sandi acak dan sertifikat, menyalakan hub, firewall, dan cadangan harian, lalu meminta
+sandi Admin TI pertama. Aman diulang; data dan sandi dipertahankan.
 
 Setelah itu:
 
 1. Pindahkan `infra/secrets/ca/hub-ca.key` ke penyimpanan luring milik Admin TI.
 2. Pasang `infra/secrets/ca/hub-ca.crt` di perangkat guru sebagai CA tepercaya.
-3. Buat akun Admin TI pertama:
-
-   ```bash
-   cd infra && docker compose exec hub python -m classgate_hub.create_admin admin-ti "Admin TI"
-   ```
 
 ## Perbarui
 
 ```bash
-cd /opt/classgate && infra/backup/backup.sh && git pull --ff-only && infra/setup-hub.sh
+cd /opt/classgate && sudo infra/backup/backup.sh && sudo git pull --ff-only && sudo TANPA_BANGUN= classgate-pasang
 ```
 
 Migrasi basis data dijalankan otomatis oleh layanan `migrate` sebelum hub dimulai.
@@ -49,17 +42,16 @@ Percobaan masuk portal dibatasi 10 kali per menit per alamat IP.
 
 ## Sertifikat
 
-Berlaku 820 hari. Memperbarui: jalankan `infra/caddy/make-cert.sh <nama yang sama>`, `docker compose restart caddy`,
-lalu ganti `HUB_CERT_FINGERPRINT` di semua node dan mulai ulang layanannya.
+Berlaku 820 hari. Memperbarui: kembalikan sementara `infra/secrets/ca/hub-ca.key`, hapus `infra/secrets/tls/hub.crt`, jalankan `sudo classgate-pasang`, lalu buat kode pasang
+baru di layar Perangkat dan jalankan `sudo classgate-pasang` di setiap node.
 
 ## Pemeriksaan
 
 ```bash
-cd /opt/classgate/infra
-docker compose ps
-docker compose exec hub python -m classgate_hub.integrity
-docker compose logs --since 1h hub | grep '"level": "ERROR"'
+sudo classgate-periksa
 ```
 
-`integrity` menjawab `UTUH`, atau `RUSAK` beserta baris yang berubah. Bila rusak: jangan mengubah basis data, simpan cadangan
+Setiap baris `GAGAL` disertai tindakannya. Rincian galat: `cd /opt/classgate/infra && sudo docker compose logs --since 1h hub`.
+
+Bila rantai event atau log audit rusak: jangan mengubah basis data, simpan cadangan
 terakhir, dan hubungi tim.

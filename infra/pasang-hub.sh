@@ -18,7 +18,7 @@ crt=secrets/tls/hub.crt
 if [[ -f $crt ]] && ! openssl x509 -in "$crt" -noout -checkip "$address" | grep -q "does match"; then
   echo "IP hub berubah, sertifikat dibuat ulang."
   echo "Setiap node yang sudah terpasang perlu kode pasang baru (menu Perangkat, tombol Ganti node)."
-  rm "$crt"
+  ./caddy/make-cert.sh "$name" "$address" >/dev/null
 fi
 export TANPA_BANGUN=${TANPA_BANGUN-1}
 ./setup-hub.sh "$name" "$address"

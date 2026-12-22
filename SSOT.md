@@ -2,7 +2,7 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.10.0 |
+| Versi SSOT | 1.11.0 |
 | Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
@@ -520,7 +520,7 @@ Semua endpoint di bawah `/api/v1`, JSON, galat berbentuk `{"error": {"code": "SN
 
 | Metode & jalur | Peran | Fungsi |
 |---|---|---|
-| `POST /auth/login`, `POST /auth/logout` | Semua staf | Masuk/keluar; kunci 15 menit setelah 5 gagal |
+| `POST /auth/login`, `POST /auth/logout`, `POST /auth/sandi` | Semua staf | Masuk/keluar; kunci 15 menit setelah 5 gagal; ganti sandi sendiri |
 | `POST /portal/auth/login`, `POST /portal/auth/aktivasi` | Wali murid, Siswa | Masuk portal; aktivasi dengan kode dari formulir consent |
 | `GET /sesi/aktif` | Guru, Wali Kelas | Sesi berjalan milik pengguna |
 | `GET /sesi/{id}/kehadiran` | Guru, Wali Kelas | Daftar status + ringkasan angka |
@@ -534,12 +534,21 @@ Semua endpoint di bawah `/api/v1`, JSON, galat berbentuk `{"error": {"code": "SN
 | `GET /laporan?kelas=&dari=&sampai=&format=pdf\|xlsx` | Guru, Wali Kelas, Kesiswaan, Kepsek | Ekspor |
 | `GET /portal/kehadiran`, `POST /portal/koreksi`, `GET /portal/kotak-masuk` | Wali murid, Siswa | Data anak sendiri saja |
 | `GET /admin/nodes`, `POST /admin/nodes`, `POST /admin/nodes/{id}/perintah` | Admin TI | Registrasi node, perintah |
+| `POST /admin/nodes/kode`, `POST /nodes/pasang` | Admin TI; node dengan kode | Kode pasang sekali pakai dan pemasangan node (lihat bawah) |
+| `POST /admin/consent`, `POST /admin/consent/{siswa_id}/cabut`, `POST /admin/kode-aktivasi` | Admin TI | Catat/cabut persetujuan; kode portal per wali |
+| `PUT /admin/akun/{id}`, `POST /admin/akun/{id}/sandi` | Admin TI | Peran, status aktif, sandi awal baru |
 | `PUT /admin/parameter/{kunci}` | Admin TI | Ubah ambang (diaudit) |
 | `POST /admin/impor` | Admin TI | CSV data induk/jadwal |
-| `GET /admin/karantina`, `GET /admin/tiket` | Admin TI | Karantina event, tiket perangkat |
+| `GET /admin/karantina`, `GET /admin/tiket`, `POST …/{id}/selesai` | Admin TI | Karantina event, tiket perangkat |
 | `POST /admin/pqt/{node_id}/kunci` | Admin TI | Kunci profil penempatan |
 | `GET, POST /webhooks/whatsapp` | Meta | Tantangan verifikasi dan status kirim |
 | `GET /healthz` | – | Kesehatan proses + DB |
+
+**Pemasangan node.** Admin TI membuat kode pasang untuk satu kelas; hub hanya menyimpan hash-nya dan kode berlaku satu kali dalam waktu terbatas. Node dan hub saling membuktikan bahwa keduanya mengetahui kode itu, beserta sidik jari sertifikat hub dan kunci publik node (`shared/classgate_common/pairing.py`), sehingga perantara di jaringan tidak dapat menyisipkan sertifikat atau kunci lain. Node yang sama dapat disambung ulang tanpa kehilangan rantai event; node baru menggantikan yang lama, dan node lama ditolak dengan `NODE_DIGANTI`.
+
+**Akun staf.** Dibuat dari `guru.csv` dan `pengguna.csv` dengan sandi awal acak yang tampil sekali dan wajib diganti saat masuk pertama. Akun dinonaktifkan, sandi diatur ulang, atau peran diubah berlaku pada permintaan berikutnya.
+
+**Laporan.** Hanya sesi `FINAL` yang dihitung. Persentase hadir = (Hadir + Terlambat) ÷ catatan yang statusnya diketahui. Rentang paling panjang satu semester. Kolom memakai C200 sampai contoh jurnal mitra (IT-08) ada.
 
 OpenAPI dihasilkan otomatis di `/api/v1/openapi.json`; salinannya di-commit ke `contracts/hub.openapi.json` oleh CI.
 
@@ -718,11 +727,11 @@ Ditambah `tiket_perangkat` di dalam `tiket_koreksi` dengan kolom `jenis` (`KOREK
 | Citra wajah | 0 | Tidak pernah ditulis |
 | Template node | Sampai lulus/pindah/consent dicabut | Perintah `TEMPLATE_DELETE` |
 | Event di node | 30 hari setelah tersinkron | Job harian node |
-| event_node, kehadiran_sesi, koreksi, kasus, log_audit | 3 tahun | Job tahunan hub |
+| event_node, kehadiran_sesi, koreksi, kasus, log_audit | 3 tahun | Job tahunan hub (belum dibuat; paling cepat perlu akhir 2029) |
 | Isi pesan notifikasi | 90 hari (metadata 3 tahun) | Job harian |
 | Kesehatan perangkat | 90 hari | Job harian |
-| Lampiran izin | 1 tahun ajaran (IT-07) | Job tahunan |
-| sinyal_ess, tindak_lanjut_ess | Akhir semester | Job akhir semester |
+| Lampiran izin | 1 tahun ajaran (IT-07) | Job harian: berkas tahun ajaran lalu dihapus, hash tetap |
+| sinyal_ess, tindak_lanjut_ess | Akhir semester | Job harian: semester yang sudah lewat dihapus |
 | Cadangan pg_dump | 14 harian + 8 mingguan | Rotasi |
 
 ---
@@ -1018,6 +1027,7 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.3.0 | 15-12-2026 | Kelompok 11 | Tapo C100 sudah dibeli; §4.5 pemasangan tanpa bor + daftar belanja tim; IT-04 ditutup (mitra Rp0); IT-03, IT-06 direvisi |
 | 1.4.0 | 16-12-2026 | Kelompok 11 | Alur kerja dilonggarkan: langsung di `develop`, tanpa PR/review/ruleset/`contract-change` wajib; review opsional; rilis `develop → main` tanpa PR |
 | 1.4.1 | 23-12-2026 | RPL | §9.7: pilihan tindak lanjut W-03, batas baca catatan privat, dan penayangan kartu DITAHAN (dari C300 §8.2 dan C200 UC-08) |
+| 1.11.0 | 23-12-2026 | RPL + ST (diambil alih) | §8.8: pemasangan node dengan kode, akun dari CSV, konsol Admin TI, persetujuan, dan aturan laporan; §10.3: penghapusan ESS dan lampiran |
 | 1.10.0 | 23-12-2026 | ST (diambil alih) | §11.1, §12.3: path webhook lengkap dan sertifikat hub; `/api/v1/portal/izin` untuk wali murid lewat tunnel; hash `log_audit` memuat waktu |
 | 1.9.0 | 23-12-2026 | ST (diambil alih) | §7: node melapor DEGRADED selama model atau profil penempatan belum ada; field `peran` dan `berkas` di manifest model |
 | 1.8.0 | 23-12-2026 | ST (diambil alih) | §8.7: `nama`, `guru`, `guru_ids` untuk verifikasi lokal; §9.4: cara hub memproses `LOCAL_VERIFY` |

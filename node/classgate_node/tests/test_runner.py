@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -302,6 +303,14 @@ def _events(path: Path, kind: str) -> int:
         database.close()
 
 
+def _can_open(path: Path) -> bool:
+    try:
+        NodeDatabase(path).close()
+    except sqlite3.OperationalError:
+        return False
+    return True
+
+
 def test_process_recovers_after_kill(tmp_path: Path) -> None:
     """Proses dibunuh paksa, dimulai lagi ≤ 10 s (ditambah RestartSec 5 s), rantai utuh."""
 
@@ -325,6 +334,9 @@ def test_process_recovers_after_kill(tmp_path: Path) -> None:
         finally:
             process.kill()
             process.wait()
+    if sys.platform == "win32":
+        # python.exe di venv hanya peluncur; proses anaknya melepas berkas sedikit kemudian.
+        wait_for(lambda: _can_open(tmp_path / DATABASE_NAME), 5)
     database = NodeDatabase(tmp_path / DATABASE_NAME)
     try:
         assert EventStore(database, NODE, identity.private_key).verify_chain().valid

@@ -246,7 +246,7 @@ ST-09 kamera + SC-13 PQT ─► SC-12 kalibrasi ─► M4 pilot
 
 ### ST-01 VM node di PC TU
 - **Validator**: SC · **Ukuran**: M · **Milestone**: M1 · **Prioritas**: Must · **Bergantung**: IT-02, IT-02c
-- **Hasil**: `infra/vm/README.md` + skrip `infra/vm/provision-node.sh`: VM Ubuntu Server 24.04 (6 vCPU, 8 GB, 100 GB di SSD SATA), vNIC1 bridged ke `Ethernet` lewat Virtual Network Editor (vNIC2 ke `Lan Local` hanya bila cadangan B2 dipakai), DHCP reservasi untuk VM, `open-vm-tools`, chrony (sinkron waktu host dimatikan), `ufw`, pengguna layanan `classgate`, VMware Autostart Service + Auto Start VM.
+- **Hasil**: `infra/vm/README.md` + skrip `infra/vm/provision.sh`: VM Ubuntu Server 24.04 (6 vCPU, 8 GB, 100 GB di SSD SATA), vNIC1 bridged ke `Ethernet` lewat Virtual Network Editor (vNIC2 ke `Lan Local` hanya bila cadangan B2 dipakai), DHCP reservasi untuk VM, `open-vm-tools`, chrony (sinkron waktu host dimatikan), `ufw`, pengguna layanan `classgate`, VMware Autostart Service + Auto Start VM.
 - **Kriteria terima**:
   - [ ] PC TU di-restart → VM dan layanan node hidup tanpa login siapa pun.
   - [ ] `chronyc tracking` selisih < 100 ms.

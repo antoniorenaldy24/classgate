@@ -10,6 +10,11 @@ umask 077
 mkdir -p secrets/ca secrets/tls
 CA=secrets/ca/hub-ca TLS=secrets/tls/hub
 
+if [[ -f $CA.crt && ! -f $CA.key ]]; then
+  # CA baru akan membuat semua perangkat guru menolak hub.
+  echo "Kembalikan dulu $PWD/$CA.key dari penyimpanan luring, lalu ulangi." >&2
+  exit 1
+fi
 if [[ ! -f $CA.key ]]; then
   openssl ecparam -name prime256v1 -genkey -noout -out $CA.key
   openssl req -x509 -new -key $CA.key -sha256 -days 3650 -subj "/CN=ClassGate Hub CA" \

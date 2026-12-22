@@ -14,6 +14,7 @@ dependencies = [
   "classgate-common",
   "cryptography>=43",
   "fastapi>=0.115",
+  "httpx>=0.27",
   "itsdangerous>=2.2",
   "jinja2>=3.1",
   "psycopg[binary]>=3.2",

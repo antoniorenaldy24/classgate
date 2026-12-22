@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     whatsapp_phone_number_id: str | None = None
     whatsapp_verify_token: SecretStr | None = None
     whatsapp_app_secret: SecretStr | None = None
+    whatsapp_graph_version: str = "v24.0"
+    portal_url: str = ""
     cloudflare_tunnel_token: SecretStr | None = None
 
 

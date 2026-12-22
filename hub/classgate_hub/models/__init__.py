@@ -436,6 +436,8 @@ class NotifikasiOutbox(Base):
     )
     diputuskan_pada: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     dikirim_pada: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    kirim_mulai_pada: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    coba_lagi_pada: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 
 
 class SinyalEss(Base):

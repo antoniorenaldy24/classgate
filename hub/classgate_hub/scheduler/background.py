@@ -8,6 +8,7 @@ from datetime import datetime
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
 
+from classgate_hub.dispatcher import run_dispatcher
 from classgate_hub.ess import EssJob
 from classgate_hub.pnc import PncEngine
 from classgate_hub.scheduler.service import WIB, SessionScheduler
@@ -93,6 +94,21 @@ def start_background_scheduler(app: FastAPI) -> BackgroundScheduler:
         hour=0,
         minute=5,
         id="ess-weekly",
+        max_instances=1,
+        coalesce=True,
+    )
+
+    def run_dispatch() -> None:
+        try:
+            run_dispatcher(app.state.session_factory, app.state.settings)
+        except Exception:
+            logger.exception("dispatcher_gagal")
+
+    scheduler.add_job(
+        run_dispatch,
+        trigger="interval",
+        seconds=20,
+        id="whatsapp-dispatch",
         max_instances=1,
         coalesce=True,
     )

@@ -207,6 +207,7 @@ def test_apscheduler_lifespan(tmp_path: Path) -> None:
         assert app.state.scheduler.running
         assert {job.id for job in app.state.scheduler.get_jobs()} == {
             "session-tick",
+            "whatsapp-dispatch",
             "session-create",
             "pnc-outside-hours",
             "ess-weekly",

@@ -25,6 +25,7 @@ from classgate_hub.api.portal import router as portal_router
 from classgate_hub.api.sesi import router as sesi_router
 from classgate_hub.api.verification import router as verification_router
 from classgate_hub.api.web import router as web_router
+from classgate_hub.api.webhooks import router as webhooks_router
 from classgate_hub.db import create_engine_for, create_session_factory
 from classgate_hub.errors import register_exception_handlers
 from classgate_hub.logging_config import configure_logging
@@ -94,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ess_router)
     app.include_router(portal_router)
     app.include_router(nodes_router)
+    app.include_router(webhooks_router)
     app.state.scheduler_hooks = SchedulerHooks(
         on_aig=lambda session, sesi: AigEngine(session).evaluate_session(sesi.id),
         on_pnc=lambda session, sesi: PncEngine(session).evaluate_session(sesi.id),

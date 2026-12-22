@@ -2,7 +2,7 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.6.0 |
+| Versi SSOT | 1.7.0 |
 | Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
@@ -637,6 +637,8 @@ Urutan pemeriksaan, yang pertama terpenuhi menentukan:
 - Sesi tainted yang setiap ALFA-nya ditandai eksplisit guru boleh `RELEASE` dengan AAL1.
 - Kunci idempoten `siswa_id|wali_id|tanggal` menjamin ≤ 1 pesan per hari (INV-07).
 - Gagal kirim → ulang 1, 5, 15 menit; setelah 3 kali `GAGAL`, pesan tetap ada di kotak masuk portal.
+- Hasil kirim yang tidak diketahui (waktu baca habis, 502/504, hub mati saat mengirim) langsung `GAGAL` dan **tidak** diulang, agar tidak ada pesan ganda (INV-07).
+- Setelah pengiriman dimulai, keputusan PNC baris itu tidak berubah lagi. `RELEASE` yang belum terkirim saat jam kirim habis menjadi `HOLD`/`OUTSIDE_HOURS`.
 - Templat Meta: `classgate_alfa_v1` (kategori utility, bahasa Indonesia), isi: nama siswa, tanggal, jam/mapel, "belum tercatat hadir dan telah diverifikasi guru", tautan portal. Tanpa kata menghakimi.
 
 ### 9.7 ESS (job mingguan, setelah hari sekolah terakhir minggu ISO)
@@ -696,7 +698,7 @@ Semua waktu disimpan sebagai `timestamptz`, ditampilkan dalam `Asia/Jakarta` (WI
 | Perangkat | `kesehatan_perangkat` (id, node_id, ts, status_kamera, cpu, fps, skew_ms) |
 | Izin | `pengajuan_izin` (id, siswa_id, wali_id?, kategori_izin, mulai, selesai, sesi_ids[], berkas_path, berkas_sha256, status_izin, alasan_keputusan, diputuskan_oleh) |
 | AIG | `kasus_aig` (id, sesi_id, siswa_id, kode_aturan_aig, tingkat_bukti, status_kasus, catatan, diselesaikan_oleh), `bukti_kasus` (kasus_id, jenis, ref_id, ringkasan) |
-| PNC & ESS & lain | `notifikasi_outbox` (id, siswa_id, wali_id, tanggal, sesi_id, keputusan_pnc, alasan_pnc, kunci_idempoten UNIQUE, isi_pesan, status_kirim, wa_message_id, jumlah_retry), `sinyal_ess` (id, siswa_id, minggu_iso, n_efektif, y, skor_ewma, level_ess, status_kartu), `tindak_lanjut_ess` (id, sinyal_id, jenis, catatan, oleh), `tiket_koreksi` (id, siswa_id, sesi_id, isi, status, oleh), `log_audit` (id, pada, aktor, aksi, objek, detail jsonb, prev_hash, hash) |
+| PNC & ESS & lain | `notifikasi_outbox` (id, siswa_id, wali_id, tanggal, sesi_id, keputusan_pnc, alasan_pnc, kunci_idempoten UNIQUE, isi_pesan, status_kirim, wa_message_id, jumlah_retry, kirim_mulai_pada, coba_lagi_pada), `sinyal_ess` (id, siswa_id, minggu_iso, n_efektif, y, skor_ewma, level_ess, status_kartu), `tindak_lanjut_ess` (id, sinyal_id, jenis, catatan, oleh), `tiket_koreksi` (id, siswa_id, sesi_id, isi, status, oleh), `log_audit` (id, pada, aktor, aksi, objek, detail jsonb, prev_hash, hash) |
 
 Ditambah `tiket_perangkat` di dalam `tiket_koreksi` dengan kolom `jenis` (`KOREKSI`, `PERANGKAT`, `INTEGRITAS`) agar jumlah tabel tetap 27. Tiket `PERANGKAT` dan `INTEGRITAS` memakai `node_id`; `siswa_id`, `sesi_id`, dan `oleh` boleh kosong untuk keduanya.
 
@@ -1011,5 +1013,6 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.3.0 | 15-12-2026 | Kelompok 11 | Tapo C100 sudah dibeli; §4.5 pemasangan tanpa bor + daftar belanja tim; IT-04 ditutup (mitra Rp0); IT-03, IT-06 direvisi |
 | 1.4.0 | 16-12-2026 | Kelompok 11 | Alur kerja dilonggarkan: langsung di `develop`, tanpa PR/review/ruleset/`contract-change` wajib; review opsional; rilis `develop → main` tanpa PR |
 | 1.4.1 | 23-12-2026 | RPL | §9.7: pilihan tindak lanjut W-03, batas baca catatan privat, dan penayangan kartu DITAHAN (dari C300 §8.2 dan C200 UC-08) |
+| 1.7.0 | 23-12-2026 | ST (diambil alih) | §9.6: hasil kirim tidak diketahui tidak diulang, keputusan terkunci setelah kirim dimulai; §10: kolom klaim outbox |
 | 1.6.0 | 23-12-2026 | ST (diambil alih) | §13: rumus cakupan sesi dan tiga ambang kesehatan kamera yang wajib diukur |
 | 1.5.0 | 23-12-2026 | ST (diambil alih) | §8.6: tanda tangan `ack`, arti `config_version`, `opt_in`, dan `placement_profile.versi = 0`; §10.1: tiket perangkat tanpa siswa, `node.perintah`; §10.2: `event_outbox.disinkron_pada` |

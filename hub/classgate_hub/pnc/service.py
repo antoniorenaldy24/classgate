@@ -44,6 +44,17 @@ def _aware(value: datetime) -> datetime:
     return value.astimezone(WIB)
 
 
+def delivery_started(outbox: NotifikasiOutbox) -> bool:
+    """Pesan sedang/sudah dikirim; keputusannya tidak boleh berubah lagi (INV-07)."""
+
+    return outbox.kirim_mulai_pada is not None or outbox.status_kirim in {
+        StatusKirim.TERKIRIM,
+        StatusKirim.DITERIMA,
+        StatusKirim.DIBACA,
+        StatusKirim.GAGAL,
+    }
+
+
 class PncEngine:
     """Urutan tujuh pemeriksaan dan satu baris outbox per siswa-wali-hari."""
 
@@ -64,13 +75,10 @@ class PncEngine:
         key = self._key(row.siswa_id, wali.id, tanggal)
         if not wali.setuju_notif_wa:
             return KeputusanPnc.SKIP, AlasanPnc.NO_CONSENT
-        released = self.session.scalar(
-            select(NotifikasiOutbox.id).where(
-                NotifikasiOutbox.kunci_idempoten == key,
-                NotifikasiOutbox.keputusan_pnc == KeputusanPnc.RELEASE,
-            )
+        previous = self.session.scalar(
+            select(NotifikasiOutbox).where(NotifikasiOutbox.kunci_idempoten == key)
         )
-        if released is not None:
+        if previous is not None and delivery_started(previous):
             return KeputusanPnc.SKIP, AlasanPnc.DAILY_LIMIT
         if sesi.cakupan != Cakupan.OK:
             alfa = self.session.scalars(
@@ -109,7 +117,7 @@ class PncEngine:
             is not None
         ):
             return KeputusanPnc.HOLD, AlasanPnc.OPEN_AIG_CASE
-        if not (WINDOW_START <= self._now.timetz().replace(tzinfo=None) < WINDOW_END):
+        if not self.within_hours():
             return KeputusanPnc.HOLD, AlasanPnc.OUTSIDE_HOURS
         return KeputusanPnc.RELEASE, AlasanPnc.NONE
 
@@ -151,7 +159,12 @@ class PncEngine:
                 dibuat_pada=self._now,
             )
             self.session.add(outbox)
+        elif delivery_started(outbox):
+            return outbox
         else:
+            outbox.sesi_id = sesi.id
+            outbox.jumlah_retry = 0
+            outbox.coba_lagi_pada = None
             outbox.keputusan_pnc = keputusan
             outbox.alasan_pnc = alasan
             outbox.status_kirim = (
@@ -317,6 +330,20 @@ class PncEngine:
             results.append(self._recheck_row(sesi, row, wali))
         self.session.commit()
         return results
+
+    def within_hours(self) -> bool:
+        """Jam kirim 06.30-17.00 WIB."""
+
+        return WINDOW_START <= self._now.timetz().replace(tzinfo=None) < WINDOW_END
+
+    def hold_outside_hours(self, outbox: NotifikasiOutbox) -> None:
+        """RELEASE yang belum sempat terkirim ditahan sampai evaluasi 06.30."""
+
+        outbox.keputusan_pnc = KeputusanPnc.HOLD
+        outbox.alasan_pnc = AlasanPnc.OUTSIDE_HOURS
+        outbox.status_kirim = StatusKirim.SHADOW
+        outbox.isi_pesan = None
+        outbox.diputuskan_pada = self._now
 
     def evaluate_outside_hours(self) -> list[NotifikasiOutbox]:
         """Evaluasi ulang HOLD OUTSIDE_HOURS pada pukul 06.30."""

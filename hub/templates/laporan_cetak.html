@@ -1,0 +1,45 @@
+{% macro kepala(judul) %}
+  <h1>{{ judul }}</h1>
+  <p>Kelas {{ report.kelas }}, tahun ajaran {{ report.tahun_ajaran }}. Wali kelas: {{ report.wali_kelas or "-" }}<br>
+    {{ report.dari.strftime("%d-%m-%Y") }} s.d. {{ report.sampai.strftime("%d-%m-%Y") }}{% if report.mapel %}. Mata pelajaran: {{ report.mapel }}{% endif %}</p>
+{% endmacro %}
+{% macro angka(counts) %}{% for value in counts.values %}<td class="n">{{ value }}</td>{% endfor %}<td class="n">{{ counts.total }}</td><td class="n">{{ "-" if counts.percent is none else "%.1f"|format(counts.percent)|replace(".", ",") }}</td>{% endmacro %}
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <title>Rekap kehadiran {{ report.kelas }}</title>
+    <style>
+      @page { size: A4 landscape; margin: 14mm 12mm 16mm; @bottom-left { content: "Dibuat ClassGate {{ report.dibuat.strftime('%d-%m-%Y %H.%M') }} WIB"; font-size: 8pt; } @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; } }
+      body { font: 9pt "DejaVu Sans", sans-serif; }
+      h1 { font-size: 13pt; margin: 0 0 4pt; }
+      table { width: 100%; border-collapse: collapse; margin-bottom: 14pt; }
+      th, td { border: 0.5pt solid #777; padding: 2.5pt 4pt; text-align: left; vertical-align: top; }
+      th { background: #e9ecef; font-size: 8pt; }
+      tr { break-inside: avoid; }
+      tfoot { display: table-row-group; font-weight: bold; }
+      .n { text-align: right; }
+      .w { white-space: nowrap; }
+      .baru { break-before: page; }
+      .ttd { width: 60mm; margin-left: auto; break-inside: avoid; }
+      .ttd div { border-bottom: 0.5pt solid #000; height: 20mm; }
+    </style>
+  </head>
+  <body>
+    {{ kepala("Rekap kehadiran siswa") }}
+    <table>
+      <thead><tr><th>No</th><th>NISN</th><th>Nama</th>{% for label in labels %}<th>{{ label }}</th>{% endfor %}<th>Jumlah sesi</th><th>Hadir (%)</th></tr></thead>
+      <tbody>{% for row in report.siswa %}<tr><td class="n">{{ loop.index }}</td><td>{{ row.nisn }}</td><td>{{ row.nama }}</td>{{ angka(row.counts) }}</tr>{% endfor %}</tbody>
+      <tfoot><tr><td></td><td></td><td>Jumlah</td>{{ angka(report.total) }}</tr></tfoot>
+    </table>
+    <div class="ttd">Wali kelas,<div></div>{{ report.wali_kelas or "" }}</div>
+    <section class="baru">
+      {{ kepala("Jurnal kehadiran per sesi") }}
+      <table>
+        <thead><tr><th>No</th><th>Waktu</th><th>Mata pelajaran</th><th>Guru</th>{% for label in labels %}<th>{{ label }}</th>{% endfor %}<th>Jumlah siswa</th><th>Hadir (%)</th><th>Keterangan</th></tr></thead>
+        <tbody>{% for row in report.sesi %}<tr><td class="n">{{ loop.index }}</td><td class="w">{{ row.hari }}, {{ row.tanggal.strftime("%d-%m-%Y") }}<br>{{ row.jam }}</td><td>{{ row.mapel }}</td><td>{{ row.guru }}</td>{{ angka(row.counts) }}<td>{{ row.keterangan }}</td></tr>{% endfor %}</tbody>
+        <tfoot><tr><td></td><td></td><td></td><td>Jumlah</td>{{ angka(report.total) }}<td></td></tr></tfoot>
+      </table>
+    </section>
+  </body>
+</html>

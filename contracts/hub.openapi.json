@@ -1366,6 +1366,80 @@
         }
       }
     },
+    "/api/v1/laporan": {
+      "get": {
+        "tags": [
+          "laporan"
+        ],
+        "summary": "Ekspor rekap kehadiran satu kelas",
+        "description": "Unduh rekap; setiap ekspor tercatat di log audit.",
+        "operationId": "eksporLaporan",
+        "parameters": [
+          {
+            "name": "kelas",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kelas"
+            }
+          },
+          {
+            "name": "dari",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Dari"
+            }
+          },
+          {
+            "name": "sampai",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Sampai"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pdf",
+                "xlsx"
+              ],
+              "type": "string",
+              "default": "xlsx",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/portal/auth/aktivasi": {
       "post": {
         "tags": [

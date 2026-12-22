@@ -45,3 +45,16 @@ body {
     break-inside: avoid;
   }
 }
+
+.grafik text {
+  fill: #495057;
+  font-size: 11px;
+}
+
+.grafik .garis {
+  stroke: #dee2e6;
+}
+
+.grafik .batang {
+  fill: #0d6efd;
+}

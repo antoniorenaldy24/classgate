@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from classgate_hub.dispatcher import run_dispatcher
 from classgate_hub.ess import EssJob
 from classgate_hub.pnc import PncEngine
-from classgate_hub.retention import purge_expired
+from classgate_hub.retention import purge_attachments, purge_expired, purge_past_semesters
 from classgate_hub.scheduler.service import WIB, SessionScheduler
 
 logger = logging.getLogger("classgate_hub.scheduler")
@@ -118,6 +118,8 @@ def start_background_scheduler(app: FastAPI) -> BackgroundScheduler:
         with app.state.session_factory() as session:
             try:
                 purge_expired(session)
+                purge_past_semesters(session)
+                purge_attachments(session, app.state.settings.upload_dir)
             except Exception:
                 session.rollback()
                 logger.exception("retensi_gagal")

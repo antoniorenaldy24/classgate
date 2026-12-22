@@ -23,6 +23,7 @@ from classgate_hub.api.health import router as health_router
 from classgate_hub.api.leave import router as leave_router
 from classgate_hub.api.nodes import router as nodes_router
 from classgate_hub.api.portal import router as portal_router
+from classgate_hub.api.reports import router as reports_router
 from classgate_hub.api.sesi import router as sesi_router
 from classgate_hub.api.verification import router as verification_router
 from classgate_hub.api.web import router as web_router
@@ -101,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(leave_router)
     app.include_router(aig_router)
     app.include_router(ess_router)
+    app.include_router(reports_router)
     app.include_router(portal_router)
     app.include_router(nodes_router)
     app.include_router(webhooks_router)

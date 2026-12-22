@@ -14,8 +14,13 @@ open("/aset/vendor/bootstrap.min.css", "wb").write(data)
 PY
 
 FROM python:3.12-slim-bookworm
+# Pango dan huruf untuk ekspor PDF (WeasyPrint).
+RUN apt-get update -q \
+ && apt-get install -qy --no-install-recommends \
+      fonts-dejavu-core libharfbuzz-subset0 libpango-1.0-0 libpangoft2-1.0-0 \
+ && rm -rf /var/lib/apt/lists/*
 COPY --from=uv /uv /usr/local/bin/uv
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never PYTHONUNBUFFERED=1
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never PYTHONUNBUFFERED=1 XDG_CACHE_HOME=/tmp
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY shared/pyproject.toml shared/

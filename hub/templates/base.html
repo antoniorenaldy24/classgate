@@ -14,7 +14,7 @@
   <body>
     <nav class="navbar navbar-expand bg-dark navbar-dark" aria-label="Utama">
       <div class="container">
-        <a class="navbar-brand" href="/">{{ app_name }}</a>
+        <a class="navbar-brand" href="{{ '/beranda' if csrf_token else '/' }}">{{ app_name }}</a>
         {% if csrf_token %}
           <button id="keluar" class="btn btn-outline-light btn-sm" type="button" style="min-height:48px">Keluar</button>
         {% else %}

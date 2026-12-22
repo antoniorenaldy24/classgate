@@ -33,6 +33,10 @@ jobs:
           version: "0.11.7"
           python-version: "3.12"
           enable-cache: true
+      - name: Pasang Pango untuk ekspor PDF
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
       - name: Sinkronkan workspace
         run: uv sync --all-packages --frozen
       - name: Jalankan make check

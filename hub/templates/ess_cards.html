@@ -2,7 +2,7 @@
 {% block title %}W-03 Kartu Dukungan — {{ app_name }}{% endblock %}
 {% block content %}
   <div class="mb-3">
-    {% if dari_guru %}<a class="small text-decoration-none" href="/guru">← Beranda guru</a>{% endif %}
+    {% if dari_guru %}<a class="small text-decoration-none" href="/guru">← Beranda guru</a>{% else %}<a class="small me-3" href="/aig">Kasus integritas</a><a class="small" href="/laporan">Rekap kehadiran</a>{% endif %}
     <h1 class="h5 mb-0">W-03 Kartu Dukungan</h1>
     <p class="text-secondary small mb-0">Siswa yang mungkin perlu disapa lebih dulu. Dihitung tiap akhir pekan dan dihapus di akhir semester.</p>
   </div>

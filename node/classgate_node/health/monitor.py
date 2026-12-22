@@ -86,6 +86,7 @@ class HealthMonitor:
         self._dark_since: float | None = None
         self._moved_hits = 0
         self._moved = False
+        self._fault: str | None = None
         self._next_heartbeat = self._stream_start + HEARTBEAT_S
         self.status: StatusKamera | None = None
         self.configure(settings or HealthSettings())
@@ -108,6 +109,16 @@ class HealthMonitor:
             logger.warning("pemeriksaan OCCLUDED mati: ambang belum diukur")
         if reference is None or settings.moved_min_similarity is None:
             logger.warning("pemeriksaan MOVED mati: ambang atau referensi PQT belum ada")
+
+    def set_fault(self, reason: str | None) -> None:
+        """Alasan pencatatan mati walau gambar ada, misalnya model belum terpasang.
+
+        Selama ada alasan, kamera dilaporkan DEGRADED sehingga sesi menjadi tainted
+        dan siswa tidak dianggap alfa karena node tidak bekerja.
+        """
+
+        with self._lock:
+            self._fault = reason
 
     def observe(self, frame: Frame) -> None:
         """Catat kedatangan frame dan ambil contoh kecerahan/tepi berkala."""
@@ -184,6 +195,8 @@ class HealthMonitor:
                 return StatusKamera.OCCLUDED, "gambar gelap dan rata"
             if self._moved:
                 return StatusKamera.MOVED, "tepi gambar berbeda dari referensi PQT"
+            if self._fault is not None:
+                return StatusKamera.DEGRADED, self._fault
             if now - self._stream_start >= FPS_WINDOW_S and fps < MIN_FPS:
                 return StatusKamera.DEGRADED, f"fps {fps:.1f}"
         return StatusKamera.OK, None

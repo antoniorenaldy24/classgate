@@ -6,4 +6,6 @@
 #   sha256: <hash berkas>
 #   lisensi: <lisensi>
 #   sumber_unduh: <URL resmi>
+#   peran: detector | recognizer | pad   (dibaca runner node, ST-18)
+#   berkas: <nama berkas di folder models/>
 models: []

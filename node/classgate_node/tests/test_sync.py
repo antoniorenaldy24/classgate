@@ -94,6 +94,9 @@ def config_body(version: int = 1, **changes: Any) -> dict[str, Any]:
             "ess_l3": 0.35,
             "coverage_ok_pct": 90,
             "coverage_degraded_pct": 50,
+            "occluded_max_mean": None,
+            "occluded_max_std": None,
+            "moved_min_similarity": None,
         },
         "placement_profile": {
             "versi": 2,

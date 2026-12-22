@@ -14,10 +14,11 @@ from collections.abc import Callable, Sequence
 from datetime import date, datetime, time
 
 from classgate_common.enums import StatusKamera, StatusSesi
-from classgate_common.timeutil import WIB, format_timestamp, now_wib, parse_timestamp
+from classgate_common.timeutil import WIB, now_wib, parse_timestamp
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from classgate_hub.aig import AigEngine
 from classgate_hub.deriver import StatusDeriver
 from classgate_hub.models import EventNode, KesehatanPerangkat, Node, Sesi, TemplateMeta
 from classgate_hub.pnc import PncEngine
@@ -25,18 +26,15 @@ from classgate_hub.scheduler.service import SchedulerHooks, SessionScheduler
 from classgate_hub.services.audit import record_audit
 from classgate_hub.verification.local import process_local_verify
 
+from .coverage import WINDOW_AFTER, to_wib, update_coverage
+from .service import open_ticket
+
 logger = logging.getLogger("classgate_hub.ingest")
-
-
-def _wib(value: datetime) -> datetime:
-    """Waktu WIB; SQLite mengembalikan nilai tanpa zona yang berarti WIB."""
-
-    return parse_timestamp(format_timestamp(value))
 
 
 def _crossing_date(event: EventNode) -> date:
     if event.clock_suspect:
-        return _wib(event.diterima_pada).date()
+        return to_wib(event.diterima_pada).date()
     return parse_timestamp(event.payload["waktu_lintas"]).astimezone(WIB).date()
 
 
@@ -62,11 +60,18 @@ class EventEffects:
                 self._guard(event, handler)
         detected = {_crossing_date(event): event for event in events if event.type == "DETECTED"}
         verifications = [event for event in events if event.type == "LOCAL_VERIFY"]
-        days = set(detected) | {_wib(event.ts).date() for event in verifications}
+        days = set(detected) | {to_wib(event.ts).date() for event in verifications}
         for day in sorted(days):
             self._prepare_sessions(day)
         for day, event in sorted(detected.items()):
             self._guard(event, lambda _, day=day: self._derive(node_id, day))
+        health = {
+            to_wib(event.ts).date(): event
+            for event in events
+            if event.type in {"HEARTBEAT", "CAMERA_STATUS"}
+        }
+        for day, event in sorted(health.items()):
+            self._guard(event, lambda _, day=day: self._refresh_coverage(node_id, day))
         for event in verifications:
             self._guard(event, lambda item: process_local_verify(self.session, item))
 
@@ -130,7 +135,34 @@ class EventEffects:
             row.fps = data["fps"]
             row.skew_ms = data["skew_ms"]
         self.session.add(row)
+        if row.status_kamera != StatusKamera.OK and event.type == "CAMERA_STATUS":
+            open_ticket(
+                self.session,
+                event.node_id,
+                "PERANGKAT",
+                f"Kamera {event.node_id} berstatus {row.status_kamera.value}.",
+            )
         self.session.flush()
+
+    def _refresh_coverage(self, node_id: str, day: date) -> None:
+        """Hitung ulang cakupan; sesi FINAL yang berubah dievaluasi ulang."""
+
+        node = self.session.get(Node, node_id)
+        now = now_wib()
+        for sesi in self.session.scalars(
+            select(Sesi).where(
+                Sesi.kelas_id == (node.kelas_id if node else None),
+                Sesi.tanggal == day,
+                Sesi.status_sesi != StatusSesi.DIBATALKAN,
+            )
+        ).all():
+            if to_wib(sesi.mulai) + WINDOW_AFTER > now:
+                continue
+            if update_coverage(self.session, sesi) and sesi.status_sesi == StatusSesi.FINAL:
+                self.session.commit()
+                AigEngine(self.session).evaluate_session(sesi.id)
+                PncEngine(self.session).evaluate_session(sesi.id)
+                PncEngine(self.session).recheck_verification(sesi.id)
 
     def _enrolled(self, event: EventNode) -> None:
         data = event.payload

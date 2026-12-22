@@ -21,6 +21,7 @@ from classgate_node.store import NodeDatabase
 
 KEY_CLASS: Final = "_kelas"
 KEY_PROFILE: Final = "_placement_profile"
+KEY_REFERENCE: Final = "_edge_signature"
 KEY_CAMERA: Final = "_camera"
 KEY_COMMANDS: Final = "_perintah"
 
@@ -83,17 +84,31 @@ class NodeRuntimeContext:
         return None
 
     def param(self, key: str) -> float | int | str:
-        """Parameter SSOT §13; KeyError bila belum pernah menerima konfigurasi."""
+        """Parameter SSOT §13; KeyError bila belum ada atau belum dikalibrasi."""
+
+        value = self.optional_param(key)
+        if value is None:
+            raise KeyError(key)
+        return value
+
+    def optional_param(self, key: str) -> float | int | str | None:
+        """Seperti ``param``, tetapi None untuk ambang yang belum dikalibrasi."""
 
         if key.startswith("_"):
             raise KeyError(key)
-        value: float | int | str = self._data[key]
+        value: float | int | str | None = self._data.get(key)
         return value
 
     def placement_profile(self) -> dict[str, Any]:
         """Profil penempatan; ``versi = 0`` berarti belum ada profil dari PQT."""
 
         return dict(self._data[KEY_PROFILE])
+
+    def edge_reference(self) -> str | None:
+        """Tanda tangan tepi referensi PQT dalam heks, bila ada."""
+
+        value: str | None = self._data.get(KEY_REFERENCE)
+        return value
 
 
 __all__ = ["NodeRuntimeContext"]

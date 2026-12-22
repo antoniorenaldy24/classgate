@@ -124,7 +124,11 @@ def _profile(session: Session, node_id: str, parameters: dict[str, Any]) -> dict
         )
         if row is not None:
             source = row.isi_json.get("placement_profile", row.isi_json)
-            return {key: source[key] for key in PROFILE_KEYS} | {"versi": row.versi}
+            reference = row.isi_json.get("referensi_pergeseran") or {}
+            return {key: source[key] for key in PROFILE_KEYS} | {
+                "versi": row.versi,
+                "edge_signature_hex": reference.get("edge_signature_hex"),
+            }
     width, height = parameters["proc_width"], parameters["proc_height"]
     return {
         "versi": 0,
@@ -133,6 +137,7 @@ def _profile(session: Session, node_id: str, parameters: dict[str, Any]) -> dict
         "arah_masuk": "atas_ke_bawah",
         "masker": [],
         "ref_hash": "belum-ada-profil",
+        "edge_signature_hex": None,
     }
 
 

@@ -26,6 +26,7 @@ from .runtime import (
     KEY_CLASS,
     KEY_COMMANDS,
     KEY_PROFILE,
+    KEY_REFERENCE,
     NodeRuntimeContext,
     write_value,
 )
@@ -112,6 +113,7 @@ class ConfigSync:
         if config.node_id != self.identity.node_id:
             raise ValueError("konfigurasi untuk node lain")
         profile = config.placement_profile.model_dump(mode="json")
+        reference = profile.pop("edge_signature_hex")
         if config.placement_profile.versi > 0:
             validate_placement_profile(profile)
         version = config.config_version
@@ -146,6 +148,7 @@ class ConfigSync:
                 **config.parameter.model_dump(mode="json"),
                 KEY_CLASS: config.kelas.model_dump(mode="json"),
                 KEY_PROFILE: profile,
+                KEY_REFERENCE: reference,
                 KEY_CAMERA: config.camera.model_dump(mode="json"),
                 KEY_COMMANDS: results,
             }

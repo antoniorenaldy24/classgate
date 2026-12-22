@@ -2,7 +2,7 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.5.0 |
+| Versi SSOT | 1.6.0 |
 | Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
@@ -808,6 +808,10 @@ Hanya hostname portal dengan path `/portal/*`, `/api/v1/portal/*`, `/static/*`, 
 | `ess_alpha` / `ess_n_min` | 0,30 / 10 | tetap |
 | `ess_l1` / `ess_l2` / `ess_l3` | 0,10 / 0,20 / 0,35 | tetap |
 | `coverage_ok_pct` / `coverage_degraded_pct` | 90 / 50 | C500 |
+| `occluded_max_mean` / `occluded_max_std` | kosong: pemeriksaan OCCLUDED mati sampai diukur | PQT (lensa ditutup) |
+| `moved_min_similarity` | kosong: pemeriksaan MOVED mati sampai diukur | PQT (kamera digeser) |
+
+**Cakupan sesi** (C300 §5.5). Jendela masuk = [mulai − 15 menit, mulai + 10 menit]. `OK`: kamera OK ≥ `coverage_ok_pct` jendela dan tidak ada gangguan > 5 menit berturut-turut selama sesi. `DOWN`: kamera OK < `coverage_degraded_pct` jendela, atau `MOVED`. Selain itu `DEGRADED`. Rentang tanpa `HEARTBEAT` > 150 s dihitung tidak OK. Kelas tanpa node tidak memiliki nilai cakupan. Cakupan dihitung ulang saat data node yang terlambat tiba.
 
 Perubahan parameter oleh Admin TI wajib tercatat di `log_audit`.
 
@@ -1007,4 +1011,5 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.3.0 | 15-12-2026 | Kelompok 11 | Tapo C100 sudah dibeli; §4.5 pemasangan tanpa bor + daftar belanja tim; IT-04 ditutup (mitra Rp0); IT-03, IT-06 direvisi |
 | 1.4.0 | 16-12-2026 | Kelompok 11 | Alur kerja dilonggarkan: langsung di `develop`, tanpa PR/review/ruleset/`contract-change` wajib; review opsional; rilis `develop → main` tanpa PR |
 | 1.4.1 | 23-12-2026 | RPL | §9.7: pilihan tindak lanjut W-03, batas baca catatan privat, dan penayangan kartu DITAHAN (dari C300 §8.2 dan C200 UC-08) |
+| 1.6.0 | 23-12-2026 | ST (diambil alih) | §13: rumus cakupan sesi dan tiga ambang kesehatan kamera yang wajib diukur |
 | 1.5.0 | 23-12-2026 | ST (diambil alih) | §8.6: tanda tangan `ack`, arti `config_version`, `opt_in`, dan `placement_profile.versi = 0`; §10.1: tiket perangkat tanpa siswa, `node.perintah`; §10.2: `event_outbox.disinkron_pada` |

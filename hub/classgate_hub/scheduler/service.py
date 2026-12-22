@@ -11,6 +11,7 @@ from classgate_common.enums import Peran, StatusSesi
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from classgate_hub.ingest.coverage import update_coverage
 from classgate_hub.models import Jadwal, Sesi
 
 WIB = ZoneInfo("Asia/Jakarta")
@@ -131,6 +132,7 @@ class SessionScheduler:
     def _finalize(self, session: Session, sesi: Sesi, now: datetime) -> None:
         sesi.status_sesi = StatusSesi.FINAL
         sesi.final_pada = now
+        update_coverage(session, sesi)
         self.hooks.on_aig(session, sesi)
         self.hooks.on_pnc(session, sesi)
 

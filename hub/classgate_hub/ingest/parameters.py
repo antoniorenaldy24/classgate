@@ -45,6 +45,10 @@ DEFAULT_PARAMETERS: Final[dict[str, Any]] = {
     "ess_l3": 0.35,
     "coverage_ok_pct": 90,
     "coverage_degraded_pct": 50,
+    # Diukur saat PQT (lensa ditutup, kamera digeser). None = pemeriksaan mati.
+    "occluded_max_mean": None,
+    "occluded_max_std": None,
+    "moved_min_similarity": None,
 }
 
 

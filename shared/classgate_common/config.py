@@ -82,6 +82,9 @@ class ParameterConfig(ConfigModel):
     ess_l3: Ratio
     coverage_ok_pct: Percent
     coverage_degraded_pct: Percent
+    occluded_max_mean: Annotated[float, Field(ge=0, le=255)] | None
+    occluded_max_std: Annotated[float, Field(ge=0, le=255)] | None
+    moved_min_similarity: Ratio | None
 
 
 class PlacementProfileConfig(ConfigModel):
@@ -91,6 +94,7 @@ class PlacementProfileConfig(ConfigModel):
     arah_masuk: Text
     masker: Polygon | list[Polygon]
     ref_hash: Text
+    edge_signature_hex: Annotated[str, Field(pattern=r"^[0-9a-f]+$")] | None = None
 
 
 class CameraConfig(ConfigModel):

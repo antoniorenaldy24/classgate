@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = "==3.12.*"
 
 [manifest]
@@ -289,6 +289,7 @@ dependencies = [
     { name = "apscheduler" },
     { name = "argon2-cffi" },
     { name = "classgate-common" },
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "itsdangerous" },
     { name = "jinja2" },
@@ -306,6 +307,7 @@ requires-dist = [
     { name = "apscheduler", specifier = ">=3.10,<4" },
     { name = "argon2-cffi", specifier = ">=23.1" },
     { name = "classgate-common", editable = "shared" },
+    { name = "cryptography", specifier = ">=43" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "itsdangerous", specifier = ">=2.2" },
     { name = "jinja2", specifier = ">=3.1" },
@@ -323,17 +325,21 @@ version = "0.0.0"
 source = { editable = "node" }
 dependencies = [
     { name = "classgate-common" },
+    { name = "cryptography" },
     { name = "numpy" },
     { name = "onnxruntime" },
     { name = "opencv-python-headless" },
+    { name = "python-ulid" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "classgate-common", editable = "shared" },
+    { name = "cryptography", specifier = ">=43" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "onnxruntime", specifier = ">=1.19" },
     { name = "opencv-python-headless", specifier = ">=4.10" },
+    { name = "python-ulid", specifier = ">=3" },
 ]
 
 [[package]]

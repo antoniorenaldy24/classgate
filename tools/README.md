@@ -14,7 +14,7 @@ Subfolder:
   `tools/field_accuracy/README.md`.
 - `sim/` — simulator node dan RTSP (ST-12).
 
-`tools/calibrate/` (SC-12), `tools/pqt/` (SC-13), dan
-`tools/field_accuracy/` (SC-16) sudah berisi implementasi. `tools/benchmark/`
-dan `tools/sim/` masih kerangka. Rekaman wajah dan video mentah tidak boleh
+`tools/calibrate/` (SC-12), `tools/pqt/` (SC-13), `tools/field_accuracy/`
+(SC-16), dan `tools/benchmark/` (SC-01) sudah berisi implementasi.
+`tools/sim/` masih kerangka. Rekaman wajah dan video mentah tidak boleh
 di-commit.

@@ -17,6 +17,7 @@ from classgate_hub.aig import AigEngine
 from classgate_hub.api.admin import router as admin_router
 from classgate_hub.api.aig import router as aig_router
 from classgate_hub.api.auth import router as auth_router
+from classgate_hub.api.ess import router as ess_router
 from classgate_hub.api.health import router as health_router
 from classgate_hub.api.leave import router as leave_router
 from classgate_hub.api.portal import router as portal_router
@@ -89,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(web_router)
     app.include_router(leave_router)
     app.include_router(aig_router)
+    app.include_router(ess_router)
     app.include_router(portal_router)
     app.state.scheduler_hooks = SchedulerHooks(
         on_aig=lambda session, sesi: AigEngine(session).evaluate_session(sesi.id),

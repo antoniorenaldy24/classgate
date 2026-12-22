@@ -754,6 +754,89 @@
         }
       }
     },
+    "/api/v1/ess/kartu": {
+      "get": {
+        "tags": [
+          "ess"
+        ],
+        "summary": "List Cards",
+        "description": "Kartu Dukungan terbuka sesuai kelas dan level peran.",
+        "operationId": "list_cards_api_v1_ess_kartu_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Cards Api V1 Ess Kartu Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ess/kartu/{kartu_id}/tindak-lanjut": {
+      "post": {
+        "tags": [
+          "ess"
+        ],
+        "summary": "Add Follow Up",
+        "description": "Catat tindak lanjut dan catatan privat.",
+        "operationId": "add_follow_up_api_v1_ess_kartu__kartu_id__tindak_lanjut_post",
+        "parameters": [
+          {
+            "name": "kartu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Kartu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TindakLanjutBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Add Follow Up Api V1 Ess Kartu  Kartu Id  Tindak Lanjut Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/portal/auth/aktivasi": {
       "post": {
         "tags": [
@@ -1314,6 +1397,17 @@
         "title": "ImportResponse",
         "description": "Laporan impor A-04."
       },
+      "JenisTindakLanjut": {
+        "type": "string",
+        "enum": [
+          "SAPAAN",
+          "KOMUNIKASI_WALI",
+          "KONSELING_BK",
+          "TIDAK_PERLU"
+        ],
+        "title": "JenisTindakLanjut",
+        "description": "Pilihan tindak lanjut Kartu Dukungan (C300 §8.2, W-03)."
+      },
       "KategoriIzin": {
         "type": "string",
         "enum": [
@@ -1448,6 +1542,30 @@
         ],
         "title": "TicketBody",
         "description": "Tiket koreksi portal."
+      },
+      "TindakLanjutBody": {
+        "properties": {
+          "jenis": {
+            "$ref": "#/components/schemas/JenisTindakLanjut"
+          },
+          "catatan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catatan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jenis"
+        ],
+        "title": "TindakLanjutBody",
+        "description": "Tindak lanjut Kartu Dukungan."
       },
       "UserResponse": {
         "properties": {

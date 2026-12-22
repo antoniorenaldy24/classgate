@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}W-03 Kartu Dukungan — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="mb-3">
+    {% if dari_guru %}<a class="small text-decoration-none" href="/guru">← Beranda guru</a>{% endif %}
+    <h1 class="h5 mb-0">W-03 Kartu Dukungan</h1>
+    <p class="text-secondary small mb-0">Siswa yang mungkin perlu disapa lebih dulu. Dihitung tiap akhir pekan dan dihapus di akhir semester.</p>
+  </div>
+  {% if pendamping %}
+    {% if ditahan %}
+      <div class="alert alert-secondary py-2 small">
+        {{ ditahan }} kartu belum ditampilkan karena kasus integritasnya masih ditinjau.
+        <a href="/aig">Lihat kasus integritas</a>
+      </div>
+    {% endif %}
+    <div class="d-grid gap-2">
+      {% for item in items %}
+        <a class="card p-3 text-decoration-none text-body" href="/ess/{{ item.id }}">
+          <div class="d-flex justify-content-between gap-2">
+            <div>
+              <strong>{{ item.siswa_nama }}</strong>
+              <div class="small text-secondary">{{ item.kelas }}</div>
+            </div>
+            <div class="text-end">
+              <span class="badge text-bg-light border">{{ item.level }} · {{ item.level_label }}</span>
+              <div class="small text-secondary mt-1">Skor {{ item.skor_label }}</div>
+            </div>
+          </div>
+          <div class="small mt-2">
+            {% if item.tindak_lanjut %}
+              Terakhir: {{ item.tindak_lanjut[0].jenis_label }}, {{ item.tindak_lanjut[0].pada_label }}
+            {% else %}
+              Belum ada tindak lanjut
+            {% endif %}
+          </div>
+        </a>
+      {% else %}
+        <div class="text-secondary">Belum ada Kartu Dukungan yang terbuka.</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% if agregat %}
+    <section class="card p-3 {{ 'mt-3' if pendamping }}">
+      <h2 class="h6">Ringkasan sekolah</h2>
+      <p class="small text-secondary">Jumlah siswa per level, tanpa nama dan kelas.</p>
+      <table class="table table-sm mb-0">
+        <thead><tr><th scope="col">Level</th><th scope="col" class="text-end">Siswa</th></tr></thead>
+        <tbody>
+          {% for level, jumlah in agregat.per_level.items() %}
+            <tr><td>{{ level }} · {{ label_level[level] }}</td><td class="text-end">{{ jumlah }}</td></tr>
+          {% endfor %}
+          <tr><td>Menunggu tinjauan kasus integritas</td><td class="text-end">{{ agregat.ditahan }}</td></tr>
+        </tbody>
+      </table>
+    </section>
+  {% endif %}
+{% endblock %}

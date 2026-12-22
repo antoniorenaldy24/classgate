@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}W-03 Kartu Dukungan {{ item.siswa_nama }} — {{ app_name }}{% endblock %}
+{% block content %}
+  <style>
+    .skor-grafik { max-width: 480px; }
+    .skor-grafik svg { display: block; width: 100%; height: auto; }
+    .skor-grafik text { font-size: 12px; fill: #595959; }
+    .skor-grafik .nilai { font-weight: 600; fill: #191919; stroke: #fff; stroke-width: 3px; paint-order: stroke; }
+    .skor-grafik .sasaran { fill: transparent; outline: none; }
+    .skor-grafik g:focus-within .titik, .skor-grafik g:hover .titik { stroke: #191919; }
+    .pilihan { min-height: 48px; }
+  </style>
+  <div class="mb-3">
+    <a class="small text-decoration-none" href="/ess">← Daftar Kartu Dukungan</a>
+    <h1 class="h5 mb-0">{{ item.siswa_nama }}</h1>
+    <p class="text-secondary small mb-0">W-03 Kartu Dukungan · {{ item.kelas }}</p>
+  </div>
+  <div class="row g-3">
+    <div class="col-12 col-lg-6 d-grid gap-3 align-content-start">
+      <section class="card p-3">
+        <div class="d-flex justify-content-between gap-3">
+          <div>
+            <div class="small text-secondary">Level {{ item.level }}</div>
+            <h2 class="h5 mb-0">{{ item.level_label }}</h2>
+          </div>
+          <div class="text-end">
+            <div class="small text-secondary">Skor</div>
+            <div class="h5 mb-0">{{ item.skor_label }}</div>
+          </div>
+        </div>
+        <p class="small mt-2 mb-0">{{ saran }}</p>
+      </section>
+      <section class="card p-3">
+        <h2 class="h6 mb-1">Skor 8 minggu terakhir</h2>
+        <p class="small text-secondary mb-2">Makin rendah makin baik. Kartu tertutup sendiri bila skor di bawah 0,10.</p>
+        <div class="skor-grafik">
+          <svg viewBox="0 0 {{ grafik.lebar }} {{ grafik.tinggi }}" role="group" aria-label="Grafik garis skor per minggu; angkanya ada di tabel di bawah">
+            <line x1="{{ grafik.kiri }}" x2="{{ grafik.kanan }}" y1="{{ grafik.bawah }}" y2="{{ grafik.bawah }}" stroke="#d9d9d9"></line>
+            {% for batas in grafik.ambang %}
+              <line x1="{{ grafik.kiri }}" x2="{{ grafik.kanan }}" y1="{{ batas.y }}" y2="{{ batas.y }}" stroke="#666" stroke-width="1.5" stroke-dasharray="6 4"></line>
+              <text x="{{ grafik.kanan + 6 }}" y="{{ batas.y + 4 }}">{{ batas.nama }} {{ batas.nilai }}</text>
+            {% endfor %}
+            <polyline points="{{ grafik.garis }}" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></polyline>
+            {% for titik in grafik.titik %}
+              {% if titik.label_sumbu %}<text x="{{ titik.x }}" y="{{ grafik.bawah + 18 }}" text-anchor="middle">{{ titik.minggu }}</text>{% endif %}
+              <g>
+                <circle class="titik" cx="{{ titik.x }}" cy="{{ titik.y }}" r="4.5" fill="{{ '#257de0' if titik.diperbarui else '#fff' }}" stroke="{{ '#fff' if titik.diperbarui else '#257de0' }}" stroke-width="2"></circle>
+                <circle class="sasaran" cx="{{ titik.x }}" cy="{{ titik.y }}" r="18" tabindex="0" role="img" aria-label="Minggu {{ titik.minggu }}: skor {{ titik.skor }}, {{ titik.level }}" data-baca="Minggu {{ titik.minggu }}: skor {{ titik.skor }} ({{ titik.level }})"></circle>
+              </g>
+              {% if loop.last %}<text class="nilai" x="{{ titik.x + 4 }}" y="{{ (titik.y - 9)|round(1) }}" text-anchor="end">{{ titik.skor }}</text>{% endif %}
+            {% endfor %}
+          </svg>
+          <p id="baca-titik" class="small mb-2" aria-hidden="true">Sentuh titik untuk melihat angkanya.</p>
+        </div>
+        <details>
+          <summary class="small">Tabel angka</summary>
+          <div class="table-responsive">
+            <table class="table table-sm small mb-0">
+              <thead><tr><th scope="col">Minggu</th><th scope="col">Skor</th><th scope="col">Level</th><th scope="col">Alfa/terlambat</th><th scope="col">Sesi dihitung</th></tr></thead>
+              <tbody>
+                {% for titik in grafik.titik %}
+                  <tr><td>{{ titik.minggu }}</td><td>{{ titik.skor }}</td><td>{{ titik.level }}</td><td>{{ titik.sesi }}</td><td>{{ titik.n_efektif }}{% if not titik.diperbarui %} (skor tetap){% endif %}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <p class="small text-secondary mt-2 mb-0">Batas level: L1 0,10 · L2 0,20 · L3 0,35. Skor tetap (titik kosong) bila sesi yang dihitung kurang dari 10.</p>
+        </details>
+      </section>
+      <section class="card p-3">
+        <h2 class="h6 mb-1">Sesi alfa dan terlambat</h2>
+        <p class="small text-secondary mb-2">Sesi saat kamera terganggu dan sesi berizin tidak dihitung.</p>
+        <ul class="list-unstyled small mb-0 pe-3" style="max-height: 320px; overflow-y: auto" tabindex="0" aria-label="Daftar sesi alfa dan terlambat">
+          {% for baris in sesi %}
+            <li class="d-flex justify-content-between gap-2 border-bottom py-1">
+              <span>{{ baris.tanggal }}, {{ baris.jam }}{% if baris.mapel %} · {{ baris.mapel }}{% endif %}</span>
+              <span>{{ baris.status }}</span>
+            </li>
+          {% else %}
+            <li class="text-secondary">Tidak ada dalam 8 minggu terakhir.</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+    <div class="col-12 col-lg-6 d-grid gap-3 align-content-start">
+      {% if draf %}
+        <section class="card p-3">
+          <h2 class="h6 mb-1"><label for="draf">Draf pesan untuk wali murid</label></h2>
+          <p class="small text-secondary mb-2">Sistem tidak mengirim pesan ini. Sesuaikan, lalu sampaikan sendiri.</p>
+          <textarea class="form-control small" id="draf" rows="9">{{ draf }}</textarea>
+          <button class="btn btn-outline-secondary mt-2 pilihan" type="button" id="salin">Salin draf</button>
+        </section>
+      {% endif %}
+      <section class="card p-3">
+        <h2 class="h6">Catat tindak lanjut</h2>
+        <form id="form-tindak-lanjut" class="d-grid gap-3">
+          <fieldset class="d-grid gap-2">
+            <legend class="form-label fs-6 mb-0">Pilihan</legend>
+            {% for nilai, label in pilihan %}
+              <label class="pilihan border rounded d-flex align-items-center gap-2 px-3">
+                <input class="form-check-input mt-0" type="radio" name="jenis" value="{{ nilai }}" required>
+                {{ label }}
+              </label>
+            {% endfor %}
+          </fieldset>
+          <div>
+            <label class="form-label mb-0" for="catatan">Catatan privat (opsional)</label>
+            <div class="small text-secondary mb-1" id="catatan-info">Hanya terbaca oleh wali kelas dan Guru BK. Maksimal {{ catatan_maks }} karakter.</div>
+            <textarea class="form-control" id="catatan" name="catatan" rows="3" maxlength="{{ catatan_maks }}" aria-describedby="catatan-info"></textarea>
+          </div>
+          <button class="btn btn-primary pilihan" type="submit">Simpan catatan dukungan</button>
+          <p id="error" class="text-danger small mb-0" role="alert" hidden></p>
+        </form>
+      </section>
+      <section class="card p-3">
+        <h2 class="h6">Tindak lanjut semester ini</h2>
+        <ul class="list-unstyled small mb-0">
+          {% for tindak in item.tindak_lanjut %}
+            <li class="border-bottom py-2">
+              <strong>{{ tindak.jenis_label }}</strong>
+              <div class="text-secondary">{{ tindak.oleh }}, {{ tindak.pada_label }}</div>
+              {% if tindak.catatan %}<div class="text-break">{{ tindak.catatan }}</div>{% endif %}
+            </li>
+          {% else %}
+            <li class="text-secondary">Belum ada tindak lanjut.</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+  </div>
+  <script>
+    const csrf = {{ csrf_token|tojson }};
+    const baca = document.getElementById("baca-titik");
+    document.querySelectorAll(".sasaran").forEach((titik) => {
+      const tampil = () => { baca.textContent = titik.dataset.baca; };
+      titik.addEventListener("pointerenter", tampil);
+      titik.addEventListener("focus", tampil);
+    });
+    const salin = document.getElementById("salin");
+    if (salin) {
+      salin.addEventListener("click", async () => {
+        const draf = document.getElementById("draf");
+        try {
+          await navigator.clipboard.writeText(draf.value);
+          salin.textContent = "Draf tersalin";
+        } catch {
+          draf.select();
+          salin.textContent = "Teks terpilih, tekan Ctrl+C";
+        }
+      });
+    }
+    const form = document.getElementById("form-tindak-lanjut");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const error = document.getElementById("error");
+      const tombol = form.querySelector("button[type=submit]");
+      error.hidden = true;
+      tombol.disabled = true;
+      try {
+        const response = await fetch("/api/v1/ess/kartu/{{ item.id }}/tindak-lanjut", {
+          method: "POST",
+          headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf},
+          body: JSON.stringify({jenis: form.jenis.value, catatan: form.catatan.value}),
+        });
+        if (response.ok) {
+          window.location.reload();
+          return;
+        }
+        const data = await response.json().catch(() => ({}));
+        error.textContent = data.error ? data.error.message : "Catatan belum tersimpan. Coba lagi.";
+      } catch {
+        error.textContent = "Hub tidak terjangkau. Catatan belum tersimpan.";
+      }
+      error.hidden = false;
+      tombol.disabled = false;
+    });
+  </script>
+{% endblock %}

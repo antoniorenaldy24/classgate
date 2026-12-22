@@ -189,7 +189,7 @@ def correct_attendance(
 @router.get("/guru", response_class=HTMLResponse, include_in_schema=False)
 def guru_home(
     request: Request,
-    _: Teacher,
+    user: Teacher,
 ) -> HTMLResponse:
     """Layar G-01: beranda guru."""
 
@@ -200,6 +200,7 @@ def guru_home(
             "app_name": request.app.state.settings.app_name,
             "version": request.app.state.settings.app_version,
             "csrf_token": ensure_csrf_token(request),
+            "wali_kelas": Peran.WALI_KELAS in user.roles,
         },
     )
 

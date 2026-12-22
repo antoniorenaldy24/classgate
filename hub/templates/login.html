@@ -52,8 +52,10 @@
         window.location.href = "/portal";
       } else if (data.user.roles.includes("ADMIN_TI")) {
         window.location.href = "/admin/impor";
-      } else {
+      } else if (data.user.roles.some((role) => role === "GURU" || role === "WALI_KELAS")) {
         window.location.href = "/guru";
+      } else {
+        window.location.href = "/ess";
       }
     });
   </script>

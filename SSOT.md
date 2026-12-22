@@ -2,8 +2,8 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.4.0 |
-| Tanggal | 16 Desember 2026 |
+| Versi SSOT | 1.4.1 |
+| Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
 | Lingkup | Implementasi C400 dan pengujian C500 untuk **1 kelas percontohan** di SMA Muhammadiyah 7 Surabaya |
@@ -646,6 +646,8 @@ Urutan pemeriksaan, yang pertama terpenuhi menentukan:
 - Level: L0 < 0,10 ≤ L1 < 0,20 ≤ L2 < 0,35 ≤ L3.
 - Kartu dibuka bila ≥ L1; status DITAHAN bila ada kasus AIG TERBUKA minggu itu; ditutup otomatis saat kembali L0.
 - Visibilitas: Wali Kelas L1–L2 kelasnya; Guru BK L2–L3; Kesiswaan agregat anonim.
+- Tindak lanjut (W-03): `SAPAAN`, `KOMUNIKASI_WALI`, `KONSELING_BK`, `TIDAK_PERLU`, dengan catatan privat opsional (≤ 255 karakter) yang hanya terbaca Wali Kelas dan Guru BK. `log_audit` hanya mencatat jenisnya, tanpa siswa, level, atau isi catatan.
+- Kartu DITAHAN tidak ditayangkan; layar hanya menampilkan jumlahnya. Pada L2, Wali Kelas mendapat draf pesan santun untuk disampaikan sendiri; sistem tidak mengirimnya.
 - Uji emas: 0,105 → 0,2085 (N_efektif = 20, Y = 0,45).
 - Dihapus di akhir semester.
 
@@ -1002,3 +1004,4 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.2.0 | 14-12-2026 | Kelompok 11 | Repo dijadikan **publik** (persetujuan mitra + dosen): §16.1 diganti (pemilik bebas, secret scanning, Actions fork, LICENSE, daftar yang tidak boleh di-commit) |
 | 1.3.0 | 15-12-2026 | Kelompok 11 | Tapo C100 sudah dibeli; §4.5 pemasangan tanpa bor + daftar belanja tim; IT-04 ditutup (mitra Rp0); IT-03, IT-06 direvisi |
 | 1.4.0 | 16-12-2026 | Kelompok 11 | Alur kerja dilonggarkan: langsung di `develop`, tanpa PR/review/ruleset/`contract-change` wajib; review opsional; rilis `develop → main` tanpa PR |
+| 1.4.1 | 23-12-2026 | RPL | §9.7: pilihan tindak lanjut W-03, batas baca catatan privat, dan penayangan kartu DITAHAN (dari C300 §8.2 dan C200 UC-08) |

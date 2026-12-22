@@ -577,10 +577,17 @@ class VerificationService:
                 },
             )
         self.session.commit()
+        already_final = sesi.status_sesi == StatusSesi.FINAL
         SessionScheduler().verify_session(self.session, sesi, now=current)
         self._derive(sesi.id)
+        from classgate_hub.aig import AigEngine
         from classgate_hub.pnc import PncEngine
 
+        if sesi.status_sesi == StatusSesi.FINAL and not already_final:
+            # Verifikasi setelah jam sesi usai langsung FINAL; tick scheduler tidak
+            # akan memprosesnya lagi, jadi AIG dan PNC dievaluasi di sini.
+            AigEngine(self.session).evaluate_session(sesi.id)
+            PncEngine(self.session).evaluate_session(sesi.id)
         PncEngine(self.session).recheck_verification(sesi.id)
         return self._attendance_view(sesi.id)
 

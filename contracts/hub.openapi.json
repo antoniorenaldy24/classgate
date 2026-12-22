@@ -973,6 +973,383 @@
           }
         }
       }
+    },
+    "/api/v1/sync/events": {
+      "post": {
+        "tags": [
+          "sync"
+        ],
+        "summary": "Sync Events",
+        "description": "Terima batch event. Keasliannya dijamin tanda tangan tiap event.",
+        "operationId": "sync_events_api_v1_sync_events_post",
+        "parameters": [
+          {
+            "name": "x-node-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^node-[a-z0-9-]{1,32}$",
+              "title": "X-Node-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncAck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/nodes/{id}/config": {
+      "get": {
+        "tags": [
+          "config"
+        ],
+        "summary": "Node Config",
+        "description": "Konfigurasi node; 304 bila ``since`` sudah versi terbaru.",
+        "operationId": "node_config_api_v1_nodes__id__config_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^node-[a-z0-9-]{1,32}$",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "x-node-sig",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Node-Sig"
+            }
+          },
+          {
+            "name": "x-node-ts",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Node-Ts"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/nodes/{id}/commands/{cmd_id}/ack": {
+      "post": {
+        "tags": [
+          "command"
+        ],
+        "summary": "Ack Command",
+        "description": "Catat hasil perintah dari node.",
+        "operationId": "ack_command_api_v1_nodes__id__commands__cmd_id__ack_post",
+        "parameters": [
+          {
+            "name": "cmd_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cmd Id"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^node-[a-z0-9-]{1,32}$",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "x-node-sig",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Node-Sig"
+            }
+          },
+          {
+            "name": "x-node-ts",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Node-Ts"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandAck"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/nodes": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "List Nodes",
+        "description": "Daftar node beserta perintahnya.",
+        "operationId": "list_nodes_api_v1_admin_nodes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NodeView"
+                  },
+                  "type": "array",
+                  "title": "Response List Nodes Api V1 Admin Nodes Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Create Node",
+        "description": "Daftarkan node memakai kunci publik dari ``classgate-node init``.",
+        "operationId": "create_node_api_v1_admin_nodes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/nodes/{id}/perintah": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Create Command",
+        "description": "Antrekan perintah untuk node.",
+        "operationId": "create_command_api_v1_admin_nodes__id__perintah_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^node-[a-z0-9-]{1,32}$",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/karantina": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "List Quarantine",
+        "description": "100 batch karantina terbaru, tanpa isi event.",
+        "operationId": "list_quarantine_api_v1_admin_karantina_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QuarantineView"
+                  },
+                  "type": "array",
+                  "title": "Response List Quarantine Api V1 Admin Karantina Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/tiket": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "List Tickets",
+        "description": "100 tiket PERANGKAT dan INTEGRITAS terbaru; tiket koreksi siswa tidak ikut.",
+        "operationId": "list_tickets_api_v1_admin_tiket_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TicketView"
+                  },
+                  "type": "array",
+                  "title": "Response List Tickets Api V1 Admin Tiket Get"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1205,6 +1582,113 @@
         ],
         "title": "CancelResponse",
         "description": "Status sesi setelah dibatalkan."
+      },
+      "CommandAck": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "SELESAI",
+              "GAGAL"
+            ],
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "CommandAck"
+      },
+      "CommandCreate": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "args": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Args"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "CommandCreate"
+      },
+      "CommandView": {
+        "properties": {
+          "cmd_id": {
+            "type": "string",
+            "title": "Cmd Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "args": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Args"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "dibuat_pada": {
+            "type": "string",
+            "title": "Dibuat Pada"
+          },
+          "selesai_pada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selesai Pada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cmd_id",
+          "type",
+          "args",
+          "status",
+          "detail",
+          "dibuat_pada",
+          "selesai_pada"
+        ],
+        "title": "CommandView"
       },
       "ConfirmationIn": {
         "properties": {
@@ -1456,6 +1940,149 @@
         "title": "LoginResponse",
         "description": "Respons login; token CSRF dapat dipakai untuk request berikutnya."
       },
+      "NodeCreate": {
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "pattern": "^node-[a-z0-9-]{1,32}$",
+            "title": "Node Id"
+          },
+          "kelas_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Kelas Id"
+          },
+          "pubkey": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Pubkey"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "node_id",
+          "kelas_id",
+          "pubkey"
+        ],
+        "title": "NodeCreate"
+      },
+      "NodeView": {
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "title": "Node Id"
+          },
+          "kelas_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kelas Id"
+          },
+          "versi_software": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versi Software"
+          },
+          "terakhir_terlihat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terakhir Terlihat"
+          },
+          "config_version": {
+            "type": "integer",
+            "title": "Config Version"
+          },
+          "last_seq": {
+            "type": "integer",
+            "title": "Last Seq"
+          },
+          "perintah": {
+            "items": {
+              "$ref": "#/components/schemas/CommandView"
+            },
+            "type": "array",
+            "title": "Perintah"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node_id",
+          "kelas_id",
+          "versi_software",
+          "terakhir_terlihat",
+          "config_version",
+          "last_seq",
+          "perintah"
+        ],
+        "title": "NodeView"
+      },
+      "QuarantineView": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "node_id": {
+            "type": "string",
+            "title": "Node Id"
+          },
+          "alasan": {
+            "type": "string",
+            "title": "Alasan"
+          },
+          "jumlah_event": {
+            "type": "integer",
+            "title": "Jumlah Event"
+          },
+          "diterima_pada": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Diterima Pada"
+          },
+          "ditangani_pada": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ditangani Pada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "node_id",
+          "alasan",
+          "jumlah_event",
+          "diterima_pada",
+          "ditangani_pada"
+        ],
+        "title": "QuarantineView"
+      },
       "ResolutionBody": {
         "properties": {
           "resolusi": {
@@ -1518,6 +2145,45 @@
         ],
         "title": "StatusKasus"
       },
+      "SyncAck": {
+        "properties": {
+          "ack_seq": {
+            "type": "integer",
+            "title": "Ack Seq"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ack_seq"
+        ],
+        "title": "SyncAck"
+      },
+      "SyncBatch": {
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "pattern": "^node-[a-z0-9-]{1,32}$",
+            "title": "Node Id"
+          },
+          "events": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Events"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "node_id",
+          "events"
+        ],
+        "title": "SyncBatch",
+        "description": "Batch event; isi tiap event diperiksa ChainVerifier agar yang rusak dikarantina."
+      },
       "TicketBody": {
         "properties": {
           "siswa_id": {
@@ -1542,6 +2208,52 @@
         ],
         "title": "TicketBody",
         "description": "Tiket koreksi portal."
+      },
+      "TicketView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "jenis": {
+            "type": "string",
+            "title": "Jenis"
+          },
+          "isi": {
+            "type": "string",
+            "title": "Isi"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "pada": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Pada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "node_id",
+          "jenis",
+          "isi",
+          "status",
+          "pada"
+        ],
+        "title": "TicketView"
       },
       "TindakLanjutBody": {
         "properties": {

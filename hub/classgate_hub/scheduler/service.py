@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from classgate_common.enums import Peran, StatusSesi
@@ -26,6 +26,12 @@ def _local(value: datetime | None) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=WIB)
     return value.astimezone(WIB)
+
+
+def session_id(tanggal: date, kelas_id: str, jam_ke: int) -> str:
+    """ID sesi harian; dipakai juga untuk jadwal yang dikirim ke node."""
+
+    return f"ses-{tanggal:%Y%m%d}-{kelas_id}-{jam_ke}"
 
 
 def _noop(_session: Session, _sesi: Sesi) -> None:
@@ -109,7 +115,7 @@ class SessionScheduler:
             end = datetime.combine(today, jadwal.selesai, tzinfo=WIB)
             session.add(
                 Sesi(
-                    id=f"ses-{today:%Y%m%d}-{jadwal.kelas_id}-{jadwal.jam_ke}",
+                    id=session_id(today, jadwal.kelas_id, jadwal.jam_ke),
                     jadwal_id=jadwal.id,
                     kelas_id=jadwal.kelas_id,
                     tanggal=today,

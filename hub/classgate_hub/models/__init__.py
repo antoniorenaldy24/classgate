@@ -271,7 +271,10 @@ class EventNode(Base):
         sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
     )
 
-    __table_args__ = (sa.UniqueConstraint("node_id", "seq", name="uq_event_node_seq"),)
+    __table_args__ = (
+        sa.UniqueConstraint("node_id", "seq", name="uq_event_node_seq"),
+        sa.Index("ix_event_node_type_ts", "type", "ts"),
+    )
 
 
 class KarantinaEvent(Base):
@@ -342,6 +345,8 @@ class KesehatanPerangkat(Base):
     disk_free_mb: Mapped[int | None] = mapped_column(sa.Integer)
     fps: Mapped[float | None] = mapped_column(sa.Float)
     skew_ms: Mapped[float | None] = mapped_column(sa.Float)
+
+    __table_args__ = (sa.Index("ix_kesehatan_node_ts", "node_id", "ts"),)
 
 
 class PengajuanIzin(Base):

@@ -154,7 +154,9 @@ def sync_events(
         return JSONResponse({"quarantine_id": result.quarantine_id}, status_code=422)
     if result.expected_seq is not None:
         return JSONResponse({"expected_seq": result.expected_seq}, status_code=409)
-    EventEffects(db, hooks=request.app.state.scheduler_hooks).apply(body.node_id, result.accepted)
+    EventEffects(db, hooks=request.app.state.scheduler_hooks).apply(
+        body.node_id, [*result.replayed, *result.accepted]
+    )
     return {"ack_seq": result.ack_seq}
 
 

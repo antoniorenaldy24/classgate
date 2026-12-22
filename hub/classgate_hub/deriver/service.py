@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from classgate_common.enums import Aal, StatusHadir, StatusIzin, SumberStatus
@@ -33,6 +33,10 @@ WIB = ZoneInfo("Asia/Jakarta")
 
 def _time(value: str) -> datetime:
     return datetime.fromisoformat(value)
+
+
+def _midnight(day: date) -> datetime:
+    return datetime.combine(day, time(), tzinfo=WIB)
 
 
 class StatusDeriver:
@@ -126,6 +130,8 @@ class StatusDeriver:
             StudentInput(siswa_id=student.id, kelas_id=student.kelas_id, opt_in=student.opt_in)
             for student in students
         ]
+        student_ids = {student.id for student in students}
+        days = {session.tanggal for session in sessions}
         events = [
             DetectedInput(
                 event_id=event.event_id,
@@ -142,8 +148,14 @@ class StatusDeriver:
                 skor_pad=event.payload.get("skor_pad"),
             )
             for event in self.session.scalars(
-                select(EventNode).where(EventNode.type == "DETECTED")
+                select(EventNode).where(
+                    EventNode.type == "DETECTED",
+                    # Lebih satu hari di tiap sisi untuk zona waktu dan jam node yang meleset.
+                    EventNode.ts >= _midnight(min(days)) - timedelta(days=1),
+                    EventNode.ts < _midnight(max(days)) + timedelta(days=2),
+                )
             ).all()
+            if event.payload["siswa_id"] in student_ids
         ]
         leaves = [
             LeaveInput(
@@ -154,7 +166,10 @@ class StatusDeriver:
                 diputuskan_pada=leave.diputuskan_pada,
             )
             for leave in self.session.scalars(
-                select(PengajuanIzin).where(PengajuanIzin.status_izin == StatusIzin.DISETUJUI)
+                select(PengajuanIzin).where(
+                    PengajuanIzin.status_izin == StatusIzin.DISETUJUI,
+                    PengajuanIzin.siswa_id.in_(student_ids),
+                )
             ).all()
         ]
         session_ids = {session.id for session in sessions}

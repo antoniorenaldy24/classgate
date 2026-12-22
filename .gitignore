@@ -61,3 +61,6 @@ tools/**/out/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Data lokal hub, node, dan simulasi
+var/

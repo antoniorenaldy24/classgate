@@ -34,6 +34,7 @@ class IngestResult:
     expected_seq: int | None = None
     quarantine_id: str | None = None
     accepted: list[EventNode] = field(default_factory=list)
+    replayed: list[EventNode] = field(default_factory=list)
 
 
 class _Broken(Exception):
@@ -92,7 +93,20 @@ class IngestService:
         node.last_hash = previous if seq else None
         node.terakhir_terlihat = now_wib()
         self.session.commit()
-        return IngestResult(ack_seq=seq, accepted=accepted)
+        return IngestResult(ack_seq=seq, accepted=accepted, replayed=self._stored(node_id, known))
+
+    def _stored(self, node_id: str, known: Mapping[int, str]) -> list[EventNode]:
+        """Event kiriman ulang; balasan sebelumnya hilang atau efeknya terputus."""
+
+        if not known:
+            return []
+        return list(
+            self.session.scalars(
+                select(EventNode)
+                .where(EventNode.node_id == node_id, EventNode.seq.in_(known))
+                .order_by(EventNode.seq)
+            )
+        )
 
     def _known(self, node_id: str, events: Sequence[Mapping[str, Any]]) -> dict[int, str]:
         numbers = [event["seq"] for event in events if isinstance(event.get("seq"), int)]

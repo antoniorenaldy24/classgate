@@ -30,6 +30,7 @@ from classgate_common.timeutil import WIB, format_timestamp, now_wib
 from classgate_hub.app import create_app
 from classgate_hub.auth.service import create_user
 from classgate_hub.ingest.config import build_config
+from classgate_hub.ingest.effects import EventEffects
 from classgate_hub.models import (
     Base,
     ConsentBiometrik,
@@ -459,6 +460,57 @@ def test_late_detection_after_final_cancels_notification(env: Env) -> None:
     with env.session() as session:
         outbox = session.scalars(select(NotifikasiOutbox)).one()
         assert outbox.keputusan_pnc == KeputusanPnc.CANCELLED
+
+
+def test_effects_survive_hub_crash_after_store(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hub mati setelah menyimpan event: kiriman ulang menjalankan efek yang terputus."""
+
+    day = now_wib().date() - timedelta(days=1)
+    sesi_id = env.schedule(day, time(7), time(7, 45))
+    at = datetime.combine(day, time(7, 2), tzinfo=WIB)
+    batch = [
+        env.node.event(
+            "HEARTBEAT",
+            {"cpu_pct": 1.0, "ram_mb": 1.0, "disk_free_mb": 1.0, "fps": 12.0, "skew_ms": 0.0},
+            ts=at,
+        ),
+        env.node.detected("sis-0101", at),
+    ]
+    with monkeypatch.context() as patch:
+        patch.setattr(EventEffects, "apply", _crash)
+        with pytest.raises(RuntimeError):
+            env.send(*batch)
+    with env.session() as session:
+        assert session.get(KehadiranSesi, (sesi_id, "sis-0101")) is None
+    for _ in range(2):
+        assert env.send(*batch).json() == {"ack_seq": 2}
+    with env.session() as session:
+        assert session.get(KehadiranSesi, (sesi_id, "sis-0101")).status_hadir == StatusHadir.HADIR
+        assert len(session.scalars(select(KesehatanPerangkat)).all()) == 1
+
+
+def _crash(*_: object) -> None:
+    raise RuntimeError("hub mati")
+
+
+def test_daily_sessions_created_by_another_request_are_kept(env: Env) -> None:
+    """Dua node pertama pagi hari tidak boleh saling menggagalkan."""
+
+    day = now_wib().date() - timedelta(days=1)
+    sesi_id = env.schedule(day, time(7), time(7, 45))
+    scheduler = SessionScheduler()
+    moment = datetime.combine(day, time(6), tzinfo=WIB)
+    with env.session() as session:
+        assert scheduler.create_daily_sessions(session, moment, kelas_id="kls-lain") == 0
+        assert scheduler.create_daily_sessions(session, moment) == 1
+        session.commit()
+    with env.session() as session:
+        real = session.scalar
+        session.scalar = lambda *args, **kwargs: None  # pemeriksaan lolos sebelum sesi lain commit
+        assert scheduler.create_daily_sessions(session, moment) == 0
+        session.scalar = real
+        session.commit()
+        assert [row.id for row in session.scalars(select(Sesi)).all()] == [sesi_id]
 
 
 def test_failed_effect_keeps_event_and_is_audited(env: Env) -> None:

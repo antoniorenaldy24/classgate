@@ -7,8 +7,10 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+import sqlalchemy as sa
 from classgate_common.enums import Peran, StatusSesi
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from classgate_hub.ingest.coverage import update_coverage
@@ -78,8 +80,13 @@ class SessionScheduler:
     def _now(self, now: datetime | None) -> datetime:
         return _local(now if now is not None else self._clock())
 
-    def create_daily_sessions(self, session: Session, now: datetime | None = None) -> int:
-        """Buat sesi hari itu sesudah pukul 05.00 tanpa duplikasi."""
+    def create_daily_sessions(
+        self, session: Session, now: datetime | None = None, *, kelas_id: str | None = None
+    ) -> int:
+        """Buat sesi hari itu sesudah pukul 05.00 tanpa duplikasi.
+
+        Aman bila penjadwal dan beberapa node memanggilnya bersamaan.
+        """
 
         current = self._now(now)
         if current.time() < CREATE_HOUR:
@@ -90,6 +97,7 @@ class SessionScheduler:
                 Jadwal.hari == today.isoweekday(),
                 Jadwal.berlaku_dari <= today,
                 Jadwal.berlaku_sampai >= today,
+                Jadwal.kelas_id == kelas_id if kelas_id is not None else sa.true(),
             )
         ).all()
         created = 0
@@ -114,18 +122,21 @@ class SessionScheduler:
             ):
                 continue
             end = datetime.combine(today, jadwal.selesai, tzinfo=WIB)
-            session.add(
-                Sesi(
-                    id=session_id(today, jadwal.kelas_id, jadwal.jam_ke),
-                    jadwal_id=jadwal.id,
-                    kelas_id=jadwal.kelas_id,
-                    tanggal=today,
-                    mulai=start,
-                    selesai=end,
-                    reset_sebelum=jadwal.reset_sebelum,
-                    status_sesi=StatusSesi.TERJADWAL,
-                )
+            row = Sesi(
+                id=session_id(today, jadwal.kelas_id, jadwal.jam_ke),
+                jadwal_id=jadwal.id,
+                kelas_id=jadwal.kelas_id,
+                tanggal=today,
+                mulai=start,
+                selesai=end,
+                reset_sebelum=jadwal.reset_sebelum,
+                status_sesi=StatusSesi.TERJADWAL,
             )
+            try:
+                with session.begin_nested():
+                    session.add(row)
+            except IntegrityError:
+                continue  # baru saja dibuat permintaan lain
             created += 1
         return created
 
@@ -136,17 +147,22 @@ class SessionScheduler:
         self.hooks.on_aig(session, sesi)
         self.hooks.on_pnc(session, sesi)
 
-    def apply_transitions(self, session: Session, now: datetime | None = None) -> TickReport:
+    def apply_transitions(
+        self, session: Session, now: datetime | None = None, *, kelas_id: str | None = None
+    ) -> TickReport:
         """Jalankan baris transisi berbasis waktu SSOT §9.3."""
 
         current = self._now(now)
         report = TickReport()
         rows = session.scalars(
-            select(Sesi).where(
+            select(Sesi)
+            .where(
                 Sesi.status_sesi.in_(
                     [StatusSesi.TERJADWAL, StatusSesi.BERJALAN, StatusSesi.MENUNGGU_VERIFIKASI]
-                )
+                ),
+                Sesi.kelas_id == kelas_id if kelas_id is not None else sa.true(),
             )
+            .with_for_update(skip_locked=True)
         ).all()
         for sesi in rows:
             start = _local(sesi.mulai)

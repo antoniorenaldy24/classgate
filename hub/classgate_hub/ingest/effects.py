@@ -39,7 +39,11 @@ def _crossing_date(event: EventNode) -> date:
 
 
 class EventEffects:
-    """Terapkan efek satu batch event yang baru diterima."""
+    """Terapkan efek satu batch event.
+
+    Setiap efek aman diulang: bila hub mati setelah menyimpan event tetapi sebelum
+    efeknya selesai, node mengirim ulang batch itu dan efeknya dijalankan lagi.
+    """
 
     def __init__(self, session: Session, *, hooks: SchedulerHooks | None = None) -> None:
         self.session = session
@@ -62,7 +66,7 @@ class EventEffects:
         verifications = [event for event in events if event.type == "LOCAL_VERIFY"]
         days = set(detected) | {to_wib(event.ts).date() for event in verifications}
         for day in sorted(days):
-            self._prepare_sessions(day)
+            self._prepare_sessions(node_id, day)
         for day, event in sorted(detected.items()):
             self._guard(event, lambda _, day=day: self._derive(node_id, day))
         health = {
@@ -92,15 +96,24 @@ class EventEffects:
             )
             self.session.commit()
 
-    def _prepare_sessions(self, day: date) -> None:
-        """Buat dan majukan sesi hari itu bila hub sempat mati melewatinya."""
+    def _prepare_sessions(self, node_id: str, day: date) -> None:
+        """Buat dan majukan sesi kelas ini bila hub sempat mati melewati hari itu."""
 
+        node = self.session.get(Node, node_id)
+        if node is None or node.kelas_id is None:
+            return
+        kelas_id = node.kelas_id
         now = now_wib()
         moment = max(datetime.combine(day, time(5, 0), tzinfo=WIB), min(now, _end_of(day)))
-        self.scheduler.create_daily_sessions(self.session, moment)
-        self.session.flush()
-        self.scheduler.apply_transitions(self.session, now)
-        self.session.commit()
+        try:
+            self.scheduler.create_daily_sessions(self.session, moment, kelas_id=kelas_id)
+            self.session.flush()
+            self.scheduler.apply_transitions(self.session, now, kelas_id=kelas_id)
+            self.session.commit()
+        except Exception:
+            # Efek lain tetap dijalankan; penjadwal mengulang transisi tiap menit.
+            self.session.rollback()
+            logger.exception("penyiapan sesi gagal", extra={"node_id": node_id})
 
     def _derive(self, node_id: str, day: date) -> None:
         node = self.session.get(Node, node_id)
@@ -117,6 +130,12 @@ class EventEffects:
                 PncEngine(self.session).recheck_verification(sesi.id)
 
     def _health(self, event: EventNode) -> None:
+        if self.session.scalar(
+            select(KesehatanPerangkat.id).where(
+                KesehatanPerangkat.node_id == event.node_id, KesehatanPerangkat.ts == event.ts
+            )
+        ):
+            return  # kiriman ulang
         previous = self.session.scalar(
             select(KesehatanPerangkat.status_kamera)
             .where(KesehatanPerangkat.node_id == event.node_id)

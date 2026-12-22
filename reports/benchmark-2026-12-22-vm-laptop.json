@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-22T08:32:39+00:00",
+  "tanggal": "2026-12-22",
+  "label": "internal",
+  "machine": "vm-laptop",
+  "mode": "full",
+  "source": {
+    "kind": "rtsp",
+    "sanitized": "rtsp://172.20.10.3:554/stream1"
+  },
+  "environment": {
+    "vcpu_count": 6,
+    "python": "3.12.3",
+    "platform": "Linux-6.8.0-163-generic-aarch64-with-glibc2.39",
+    "opencv": "5.1.0",
+    "numpy": "2.5.5"
+  },
+  "parameters": {
+    "proc_width": 1280,
+    "proc_height": 720,
+    "proc_fps": 12.0,
+    "decode_frames": 120,
+    "model_frames": 30,
+    "model_iterations": 30,
+    "warmup": 3,
+    "batch_crops": 3,
+    "max_crops": 30
+  },
+  "decode": {
+    "720p": {
+      "id": "decode-720p",
+      "category": "decode",
+      "status": "ok",
+      "detail": null,
+      "input": {
+        "kind": "rtsp",
+        "source": "rtsp://172.20.10.3:554/stream1",
+        "target_width": 1280,
+        "target_height": 720
+      },
+      "latency": {
+        "count": 120,
+        "median_ms": 64.528,
+        "p95_ms": 109.722,
+        "mean_ms": 54.189,
+        "min_ms": 1.415,
+        "max_ms": 163.4
+      },
+      "resources": {
+        "wall_ms": 6503.481,
+        "cpu_time_ms": 4966.542,
+        "cpu_pct_one_core": 76.367,
+        "cpu_pct_per_vcpu": 12.728,
+        "vcpu_count": 6,
+        "rss_before_mb": 103.934,
+        "rss_after_mb": 114.836,
+        "rss_delta_mb": 10.902,
+        "peak_rss_mb": 114.836
+      },
+      "metrics": {
+        "frames_measured": 120,
+        "frames_requested": 120,
+        "target_width": 1280,
+        "target_height": 720,
+        "throughput_fps": 18.452
+      },
+      "warnings": []
+    },
+    "1080p": {
+      "id": "decode-1080p",
+      "category": "decode",
+      "status": "ok",
+      "detail": null,
+      "input": {
+        "kind": "rtsp",
+        "source": "rtsp://172.20.10.3:554/stream1",
+        "target_width": 1920,
+        "target_height": 1080
+      },
+      "latency": {
+        "count": 120,
+        "median_ms": 60.194,
+        "p95_ms": 103.986,
+        "mean_ms": 53.754,
+        "min_ms": 0.598,
+        "max_ms": 125.387
+      },
+      "resources": {
+        "wall_ms": 6451.408,
+        "cpu_time_ms": 1284.496,
+        "cpu_pct_one_core": 19.91,
+        "cpu_pct_per_vcpu": 3.318,
+        "vcpu_count": 6,
+        "rss_before_mb": 130.035,
+        "rss_after_mb": 131.727,
+        "rss_delta_mb": 1.691,
+        "peak_rss_mb": 131.727
+      },
+      "metrics": {
+        "frames_measured": 120,
+        "frames_requested": 120,
+        "target_width": 1920,
+        "target_height": 1080,
+        "throughput_fps": 18.601
+      },
+      "warnings": []
+    }
+  },
+  "detectors": {
+    "yunet": {
+      "id": "yunet",
+      "category": "detector",
+      "status": "skipped",
+      "detail": "model_path tidak diberikan",
+      "input": {},
+      "latency": null,
+      "resources": null,
+      "metrics": {},
+      "warnings": []
+    },
+    "scrfd-500m": {
+      "id": "scrfd-500m",
+      "category": "detector",
+      "status": "skipped",
+      "detail": "model_path tidak diberikan",
+      "input": {},
+      "latency": null,
+      "resources": null,
+      "metrics": {},
+      "warnings": []
+    }
+  },
+  "recognizers": {
+    "sface-w600k": {
+      "id": "sface-w600k",
+      "category": "recognizer",
+      "status": "skipped",
+      "detail": "model_path tidak diberikan",
+      "input": {},
+      "latency": null,
+      "resources": null,
+      "metrics": {},
+      "warnings": []
+    },
+    "mobilefacenet-w600k": {
+      "id": "mobilefacenet-w600k",
+      "category": "recognizer",
+      "status": "skipped",
+      "detail": "model_path tidak diberikan",
+      "input": {},
+      "latency": null,
+      "resources": null,
+      "metrics": {},
+      "warnings": []
+    },
+    "iresnet50-w600k": {
+      "id": "iresnet50-w600k",
+      "category": "recognizer",
+      "status": "skipped",
+      "detail": "model_path tidak diberikan",
+      "input": {},
+      "latency": null,
+      "resources": null,
+      "metrics": {},
+      "warnings": []
+    }
+  },
+  "pad": {
+    "id": "minifasnet",
+    "category": "pad",
+    "status": "skipped",
+    "detail": "model_path tidak diberikan",
+    "input": {},
+    "latency": null,
+    "resources": null,
+    "metrics": {},
+    "warnings": []
+  },
+  "rtsp_soak": null,
+  "warnings": [
+    "Decode 720p dan 1080p memakai sumber yang sama; selisih mencakup resize/pemrosesan, bukan perbandingan stream kamera.",
+    "Tidak ada path model yang diberikan; workload detektor, pengenal, dan PAD dilewati."
+  ],
+  "verification": "belum"
+}

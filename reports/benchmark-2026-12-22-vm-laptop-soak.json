@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-22T08:21:46+00:00",
+  "tanggal": "2026-12-22",
+  "label": "internal",
+  "machine": "vm-laptop",
+  "mode": "rtsp-soak",
+  "source": {
+    "kind": "rtsp",
+    "sanitized": "rtsp://172.20.10.3:554/stream1"
+  },
+  "environment": {
+    "vcpu_count": 6,
+    "python": "3.12.3",
+    "platform": "Linux-6.8.0-163-generic-aarch64-with-glibc2.39",
+    "opencv": "5.1.0",
+    "numpy": "2.5.5"
+  },
+  "parameters": {
+    "duration_s": 120.0,
+    "expected_fps": 15.0,
+    "reconnect_initial_s": 0.5,
+    "reconnect_max_s": 5.0
+  },
+  "decode": {},
+  "detectors": {},
+  "recognizers": {},
+  "pad": null,
+  "rtsp_soak": {
+    "duration_s": 120.0,
+    "expected_fps": 15.0,
+    "frames_received": 1793,
+    "expected_frames": 1800.0,
+    "lost_frames": 7.0,
+    "frame_loss_pct": 0.389,
+    "disconnect_count": 0,
+    "max_recovery_s": 0.0,
+    "mean_recovery_s": null,
+    "recovery_times_s": [],
+    "connection_failures": 0,
+    "unrecovered_outages": 0,
+    "thresholds": {
+      "max_disconnects": 1.0,
+      "max_recovery_s": 10.0,
+      "max_frame_loss_pct": 2.0
+    },
+    "passed": true
+  },
+  "warnings": [],
+  "verification": "belum"
+}

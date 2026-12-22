@@ -1,0 +1,14 @@
+{% extends "dasar.html" %}
+{% block judul %}Masuk{% endblock %}
+{% block isi %}
+<h1>Masuk</h1>
+<form class="kartu" method="post" action="/masuk">
+  {% if galat %}<p class="kartu galat" role="alert">{{ galat }}</p>{% endif %}
+  <label for="username">Nama pengguna</label>
+  <input id="username" name="username" type="text" autocomplete="username" required maxlength="64">
+  <label for="password">Kata sandi</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+  <p><button>Masuk</button></p>
+  <p class="catatan">Pakai akun guru yang sama dengan ClassGate.</p>
+</form>
+{% endblock %}

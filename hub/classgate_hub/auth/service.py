@@ -7,10 +7,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from classgate_common.enums import Peran
+from classgate_common.passwords import hash_password, verify_password
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from classgate_hub.auth.passwords import hash_password, verify_password
 from classgate_hub.errors import ApiError
 from classgate_hub.models import Pengguna, PeranPengguna
 

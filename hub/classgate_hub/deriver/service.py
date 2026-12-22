@@ -7,18 +7,18 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from classgate_common.enums import Aal, StatusHadir, StatusIzin, SumberStatus
-from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
-
-from classgate_hub.deriver.models import (
+from classgate_common.status_rules import (
     DerivedStatus,
     DetectedInput,
     LeaveInput,
     OverrideInput,
     SessionInput,
     StudentInput,
+    derive_statuses,
 )
-from classgate_hub.deriver.rules import derive_statuses
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
 from classgate_hub.models import (
     EventNode,
     KehadiranSesi,

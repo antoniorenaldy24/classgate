@@ -1,0 +1,16 @@
+{% extends "dasar.html" %}
+{% block judul %}Sesi hari ini{% endblock %}
+{% block isi %}
+<h1>Sesi hari ini</h1>
+{% for item in sesi %}
+<section class="kartu">
+  <strong>{{ item.mapel }}</strong><br>
+  {{ item.mulai.strftime("%H.%M") }}–{{ item.selesai.strftime("%H.%M") }}
+  <p>{% if item.terverifikasi_pada %}Tersimpan pukul {{ item.terverifikasi_pada.strftime("%H.%M") }}. Dikirim otomatis saat server kembali.{% else %}Belum diverifikasi di sini.{% endif %}</p>
+  <a href="/sesi/{{ item.sesi_id | urlencode }}">{% if item.terverifikasi_pada %}Ubah verifikasi{% else %}Verifikasi sesi{% endif %}</a>
+</section>
+{% else %}
+<p class="kartu">Belum ada sesi Anda yang dimulai hari ini.</p>
+{% endfor %}
+<form method="post" action="/keluar"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="kedua">Keluar</button></form>
+{% endblock %}

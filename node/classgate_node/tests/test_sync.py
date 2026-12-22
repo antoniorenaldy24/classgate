@@ -52,9 +52,10 @@ def config_body(version: int = 1, **changes: Any) -> dict[str, Any]:
         "node_id": NODE,
         "kelas": {"kelas_id": "kls-x1", "nama": "X-1"},
         "roster": [
-            {"siswa_id": "sis-0101", "opt_in": True},
-            {"siswa_id": "sis-0102", "opt_in": False},
+            {"siswa_id": "sis-0101", "nama": "Siswa sis-0101", "opt_in": True},
+            {"siswa_id": "sis-0102", "nama": "Siswa sis-0102", "opt_in": False},
         ],
+        "guru": [],
         "jadwal": [
             {
                 "sesi_id": "ses-1",
@@ -62,6 +63,7 @@ def config_body(version: int = 1, **changes: Any) -> dict[str, Any]:
                 "selesai": "2026-12-28T07:45:00.000+07:00",
                 "mapel": "Matematika",
                 "reset_sebelum": True,
+                "guru_ids": ["guru-01"],
             }
         ],
         "parameter": {
@@ -310,7 +312,7 @@ def test_config_is_applied_and_survives_restart(store: EventStore, identity: Nod
     [
         {"node_id": "node-x2"},
         {"parameter": {"tau_match": 0.5}},
-        {"roster": [{"siswa_id": "sis-0101", "opt_in": True}] * 2},
+        {"roster": [{"siswa_id": "sis-0101", "nama": "Siswa sis-0101", "opt_in": True}] * 2},
         {"placement_profile": {**config_body()["placement_profile"], "arah_masuk": "miring"}},
         {"jadwal": [{**config_body()["jadwal"][0], "selesai": "2026-12-28T06:00:00.000+07:00"}]},
     ],

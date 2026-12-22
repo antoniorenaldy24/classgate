@@ -1,0 +1,45 @@
+{% extends "dasar.html" %}
+{% block judul %}{{ sesi.mapel }}{% endblock %}
+{% macro pilih(nama, nilai, teks, wajib=false) -%}
+<label><input type="radio" name="{{ nama }}" value="{{ nilai }}"{% if isian.get(nama) == nilai %} checked{% endif %}{% if wajib %} required{% endif %}>{{ teks }}</label>
+{%- endmacro %}
+{% macro centang(nama, teks) -%}
+<label><input type="checkbox" name="{{ nama }}" value="ya"{% if isian.get(nama) == "ya" %} checked{% endif %}>{{ teks }}</label>
+{%- endmacro %}
+{% block isi %}
+<h1>{{ sesi.mapel }}, {{ sesi.mulai.strftime("%H.%M") }}–{{ sesi.selesai.strftime("%H.%M") }}</h1>
+<p class="catatan">Izin yang disetujui tidak tampil di sini. Biarkan siswa tersebut apa adanya; server menerapkannya setelah tersambung.</p>
+{% if syarat %}
+<div class="kartu galat" role="alert"><strong>Belum tersimpan</strong><ul>{% for item in syarat %}<li>{{ item }}</li>{% endfor %}</ul></div>
+{% endif %}
+<form method="post" action="/sesi/{{ sesi.sesi_id | urlencode }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="kartu">
+    <p>Hadir menurut sistem: <strong>{{ hadir }}</strong>{% if terlambat %} · Terlambat: <strong>{{ terlambat }}</strong>{% endif %}</p>
+    <label for="hitung">Hitung kepala{% if terlambat %} (tanpa siswa terlambat){% endif %}</label>
+    <input id="hitung" name="hitung_kepala" type="number" inputmode="numeric" min="0" max="999" required value="{{ isian.get('hitung_kepala', '') }}">
+  </div>
+  <div class="kartu">
+    <ul class="siswa">
+    {% for item in sesi.siswa %}
+      <li>
+        <span class="nama">{{ item.nama }}<small>{{ label.get(item.status, item.status.value) }}{% if not item.opt_in %} · tanpa kamera{% endif %}</small></span>
+        <fieldset class="pilihan" aria-label="{{ item.nama }}">
+        {% if item.audit %}
+          {{ pilih("audit:" ~ item.siswa_id, "ya", "Ada", true) }}{{ pilih("audit:" ~ item.siswa_id, "tidak", "Tidak ada") }}
+        {% elif item.status.value == "HADIR" %}
+          {{ centang("absen:" ~ item.siswa_id, "Tidak ada di kelas") }}
+        {% elif not item.opt_in or item.status.value == "T1_KONFIRMASI" %}
+          {{ pilih("hadir:" ~ item.siswa_id, "ya", "Hadir", true) }}{{ pilih("hadir:" ~ item.siswa_id, "tidak", "Tidak hadir") }}
+        {% elif item.status.value in ("BELUM_DIKETAHUI", "ALFA") %}
+          {{ centang("hadir:" ~ item.siswa_id, "Hadir") }}
+        {% endif %}
+        </fieldset>
+      </li>
+    {% endfor %}
+    </ul>
+  </div>
+  {% if sesi.terlalu_awal %}<div class="kartu pilihan">{{ centang("konfirmasi_awal", "Sesi belum berjalan 10 menit. Tetap simpan sekarang.") }}</div>{% endif %}
+  <p><button>Simpan Verifikasi Sesi</button> <a href="/">Batal</a></p>
+</form>
+{% endblock %}

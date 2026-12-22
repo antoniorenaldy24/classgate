@@ -504,10 +504,10 @@ def test_config_matches_contract_and_versioning(env: Env) -> None:
     config = env.config().json()
     schema = json.loads((ROOT / "contracts/config.schema.json").read_text(encoding="utf-8"))
     Draft202012Validator(schema).validate(config)
-    assert config["roster"] == [
-        {"siswa_id": "sis-0101", "opt_in": True},
-        {"siswa_id": "sis-0102", "opt_in": True},
-        {"siswa_id": "sis-0103", "opt_in": False},
+    assert [(item["siswa_id"], item["opt_in"]) for item in config["roster"]] == [
+        ("sis-0101", True),
+        ("sis-0102", True),
+        ("sis-0103", False),
     ]
     assert config["placement_profile"]["versi"] == 0
     version = config["config_version"]

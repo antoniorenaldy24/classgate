@@ -35,7 +35,17 @@ class ClassConfig(ConfigModel):
 
 class RosterEntry(ConfigModel):
     siswa_id: Text
+    nama: Text
     opt_in: bool
+
+
+class TeacherEntry(ConfigModel):
+    """Akun guru untuk verifikasi lokal; hanya pengampu dan wali kelas ini."""
+
+    guru_id: Text
+    nama: Text
+    username: Text
+    password_hash: Annotated[str, Field(min_length=1, repr=False)]
 
 
 class ScheduleEntry(ConfigModel):
@@ -44,6 +54,7 @@ class ScheduleEntry(ConfigModel):
     selesai: Text
     mapel: Text
     reset_sebelum: bool
+    guru_ids: list[Text]
 
     @model_validator(mode="after")
     def _check_order(self) -> Self:
@@ -114,6 +125,7 @@ class NodeConfig(ConfigModel):
     node_id: Annotated[str, Field(pattern=NODE_ID_PATTERN)]
     kelas: ClassConfig
     roster: list[RosterEntry]
+    guru: list[TeacherEntry]
     jadwal: list[ScheduleEntry]
     parameter: ParameterConfig
     placement_profile: PlacementProfileConfig
@@ -128,4 +140,5 @@ __all__ = [
     "PlacementProfileConfig",
     "RosterEntry",
     "ScheduleEntry",
+    "TeacherEntry",
 ]

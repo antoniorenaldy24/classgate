@@ -14,7 +14,7 @@ import hashlib
 from datetime import date, datetime, timedelta
 from typing import Any, Final
 
-from classgate_common.enums import StatusSesi
+from classgate_common.enums import Peran, StatusSesi
 from classgate_common.hashing import canonical_json
 from classgate_common.timeutil import WIB, format_timestamp, now_wib, parse_timestamp
 from sqlalchemy import select
@@ -23,8 +23,11 @@ from sqlalchemy.orm import Session
 from classgate_hub.errors import ApiError
 from classgate_hub.models import (
     ConsentBiometrik,
+    Guru,
     Jadwal,
     Kelas,
+    Pengguna,
+    PeranPengguna,
     PlacementProfile,
     Sesi,
     Siswa,
@@ -35,6 +38,7 @@ from .nodes import PENDING, get_node
 from .parameters import system_parameters
 
 SCHEDULE_DAYS: Final = 7
+FALLBACK_ROLES: Final = frozenset({Peran.GURU, Peran.WALI_KELAS})
 CAMERA_REF: Final = "env:CAMERA_RTSP_URL"
 PROFILE_KEYS: Final = ("versi", "roi", "gate_line", "arah_masuk", "masker", "ref_hash")
 
@@ -49,13 +53,54 @@ def _roster(session: Session, kelas_id: str) -> list[dict[str, Any]]:
         select(Siswa).where(Siswa.kelas_id == kelas_id, Siswa.aktif.is_(True)).order_by(Siswa.id)
     ).all()
     return [
-        {"siswa_id": item.id, "opt_in": bool(item.opt_in and item.id in consenting)}
+        {
+            "siswa_id": item.id,
+            "nama": item.nama,
+            "opt_in": bool(item.opt_in and item.id in consenting),
+        }
         for item in students
     ]
 
 
+def _teachers(session: Session, kelas: Kelas, guru_ids: set[str]) -> list[dict[str, Any]]:
+    """Akun guru untuk verifikasi lokal.
+
+    Akun yang juga memegang peran lain tidak dikirim, supaya node yang dicuri
+    tidak membocorkan hash sandi admin atau pimpinan.
+    """
+
+    rows = session.execute(
+        select(Guru, Pengguna)
+        .join(Pengguna, Guru.pengguna_id == Pengguna.id)
+        .where(Guru.id.in_(guru_ids), Pengguna.aktif.is_(True))
+        .order_by(Guru.id)
+    ).all()
+    result = []
+    for guru, user in rows:
+        roles = set(
+            session.scalars(
+                select(PeranPengguna.peran).where(PeranPengguna.pengguna_id == user.id)
+            ).all()
+        )
+        if roles and roles <= FALLBACK_ROLES:
+            result.append(
+                {
+                    "guru_id": guru.id,
+                    "nama": guru.nama,
+                    "username": user.username,
+                    "password_hash": user.hash_sandi,
+                }
+            )
+    return result
+
+
 def _entry(
-    sesi_id: str, start: datetime, end: datetime, jadwal: Jadwal, reset: bool
+    sesi_id: str,
+    start: datetime,
+    end: datetime,
+    jadwal: Jadwal,
+    reset: bool,
+    kelas: Kelas,
 ) -> dict[str, Any]:
     return {
         "sesi_id": sesi_id,
@@ -63,12 +108,14 @@ def _entry(
         "selesai": format_timestamp(end),
         "mapel": jadwal.mapel,
         "reset_sebelum": bool(reset),
+        "guru_ids": sorted({jadwal.guru_id, kelas.wali_kelas_id} - {None}),
     }
 
 
-def _schedule(session: Session, kelas_id: str, today: date) -> list[dict[str, Any]]:
+def _schedule(session: Session, kelas: Kelas, today: date) -> list[dict[str, Any]]:
     """Jadwal 7 hari: sesi yang sudah dibuat, sisanya dihitung dari ``jadwal``."""
 
+    kelas_id = kelas.id
     end = today + timedelta(days=SCHEDULE_DAYS)
     schedules = session.scalars(
         select(Jadwal).where(Jadwal.kelas_id == kelas_id).order_by(Jadwal.jam_ke, Jadwal.id)
@@ -85,7 +132,9 @@ def _schedule(session: Session, kelas_id: str, today: date) -> list[dict[str, An
         taken.add((sesi.tanggal, jadwal.id))
         starts.add((sesi.tanggal, parse_timestamp(format_timestamp(sesi.mulai)).time()))
         if sesi.status_sesi != StatusSesi.DIBATALKAN:
-            result.append(_entry(sesi.id, sesi.mulai, sesi.selesai, jadwal, sesi.reset_sebelum))
+            result.append(
+                _entry(sesi.id, sesi.mulai, sesi.selesai, jadwal, sesi.reset_sebelum, kelas)
+            )
     for offset in range(SCHEDULE_DAYS):
         day = today + timedelta(days=offset)
         for jadwal in schedules:
@@ -103,6 +152,7 @@ def _schedule(session: Session, kelas_id: str, today: date) -> list[dict[str, An
                     datetime.combine(day, jadwal.selesai, tzinfo=WIB),
                     jadwal,
                     jadwal.reset_sebelum,
+                    kelas,
                 )
             )
     return sorted(result, key=lambda item: (item["mulai"], item["sesi_id"]))
@@ -150,11 +200,13 @@ def build_config(session: Session, node_id: str, *, now: datetime | None = None)
         raise ApiError("NODE_TANPA_KELAS", "Node belum dipasangkan ke kelas.", status_code=409)
     current = now or now_wib()
     parameters = system_parameters(session)
+    schedule = _schedule(session, kelas, current.astimezone(WIB).date())
     content: dict[str, Any] = {
         "node_id": node.id,
         "kelas": {"kelas_id": kelas.id, "nama": kelas.nama_rombel},
         "roster": _roster(session, kelas.id),
-        "jadwal": _schedule(session, kelas.id, current.astimezone(WIB).date()),
+        "guru": _teachers(session, kelas, {item for row in schedule for item in row["guru_ids"]}),
+        "jadwal": schedule,
         "parameter": parameters,
         "placement_profile": _profile(session, node.id, parameters),
         "camera": {"rtsp_url_ref": CAMERA_REF},

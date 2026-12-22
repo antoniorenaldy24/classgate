@@ -2,7 +2,7 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.7.0 |
+| Versi SSOT | 1.8.0 |
 | Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
@@ -500,8 +500,9 @@ Perintah (`commands[]`): `ENROLL_START {siswa_id}`, `TEMPLATE_DELETE {siswa_id, 
   "config_version": 17,
   "node_id": "node-x1",
   "kelas": {"kelas_id": "kls-x1", "nama": "X-1"},
-  "roster": [{"siswa_id": "sis-0104", "opt_in": true}],
-  "jadwal": [{"sesi_id": "ses-20261228-1", "mulai": "...+07:00", "selesai": "...+07:00", "mapel": "Matematika", "reset_sebelum": true}],
+  "roster": [{"siswa_id": "sis-0104", "nama": "...", "opt_in": true}],
+  "guru": [{"guru_id": "guru-01", "nama": "...", "username": "...", "password_hash": "$argon2id$..."}],
+  "jadwal": [{"sesi_id": "ses-20261228-1", "mulai": "...+07:00", "selesai": "...+07:00", "mapel": "Matematika", "reset_sebelum": true, "guru_ids": ["guru-01"]}],
   "parameter": {"tau_match": 0.65, "...": "lihat §13"},
   "placement_profile": {"versi": 3, "roi": [[...]], "gate_line": [[x1,y1],[x2,y2]], "arah_masuk": "atas_ke_bawah", "masker": [[...]], "ref_hash": "..."},
   "camera": {"rtsp_url_ref": "env:CAMERA_RTSP_URL"},
@@ -510,6 +511,8 @@ Perintah (`commands[]`): `ENROLL_START {siswa_id}`, `TEMPLATE_DELETE {siswa_id, 
 ```
 
 URL dan kredensial kamera **tidak pernah** dikirim dari hub; node membacanya dari berkas `.env` lokal (INV-13).
+
+`nama` dan `guru` hanya dipakai layar verifikasi lokal (G-03). `guru` memuat pengampu dan wali kelas ini yang akunnya aktif dan **hanya** berperan guru/wali kelas; akun yang juga memegang peran lain tidak dikirim ke node.
 
 ### 8.8 API hub untuk UI dan portal
 
@@ -597,6 +600,8 @@ Pengingat ke guru pada mulai + 20 menit bila belum verifikasi; eskalasi ke wali 
 6. Verifikasi sebelum mulai + 10 menit memunculkan konfirmasi ulang.
 7. Setelah verifikasi, `DETECTED` untuk siswa `BELUM_DIKETAHUI` menjadi `TERLAMBAT` otomatis.
 8. Setiap perubahan oleh guru ditulis ke `koreksi_kehadiran` dan `log_audit`.
+
+**Verifikasi lokal (`LOCAL_VERIFY`).** Node memakai aturan status dan syarat simpan yang sama dari `shared`. Saat memprosesnya, hub memakai siswa audit pilihan node, tidak menghitung `DETECTED` dengan `seq` sesudah event itu, dan mempertahankan izin yang sudah disetujui walau guru menjawab "tidak hadir".
 
 ### 9.5 AIG (dievaluasi saat sesi FINAL)
 
@@ -1013,6 +1018,7 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.3.0 | 15-12-2026 | Kelompok 11 | Tapo C100 sudah dibeli; §4.5 pemasangan tanpa bor + daftar belanja tim; IT-04 ditutup (mitra Rp0); IT-03, IT-06 direvisi |
 | 1.4.0 | 16-12-2026 | Kelompok 11 | Alur kerja dilonggarkan: langsung di `develop`, tanpa PR/review/ruleset/`contract-change` wajib; review opsional; rilis `develop → main` tanpa PR |
 | 1.4.1 | 23-12-2026 | RPL | §9.7: pilihan tindak lanjut W-03, batas baca catatan privat, dan penayangan kartu DITAHAN (dari C300 §8.2 dan C200 UC-08) |
+| 1.8.0 | 23-12-2026 | ST (diambil alih) | §8.7: `nama`, `guru`, `guru_ids` untuk verifikasi lokal; §9.4: cara hub memproses `LOCAL_VERIFY` |
 | 1.7.0 | 23-12-2026 | ST (diambil alih) | §9.6: hasil kirim tidak diketahui tidak diulang, keputusan terkunci setelah kirim dimulai; §10: kolom klaim outbox |
 | 1.6.0 | 23-12-2026 | ST (diambil alih) | §13: rumus cakupan sesi dan tiga ambang kesehatan kamera yang wajib diukur |
 | 1.5.0 | 23-12-2026 | ST (diambil alih) | §8.6: tanda tangan `ack`, arti `config_version`, `opt_in`, dan `placement_profile.versi = 0`; §10.1: tiket perangkat tanpa siswa, `node.perintah`; §10.2: `event_outbox.disinkron_pada` |

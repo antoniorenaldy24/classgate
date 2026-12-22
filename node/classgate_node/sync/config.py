@@ -25,8 +25,10 @@ from .runtime import (
     KEY_CAMERA,
     KEY_CLASS,
     KEY_COMMANDS,
+    KEY_NAMES,
     KEY_PROFILE,
     KEY_REFERENCE,
+    KEY_TEACHERS,
     NodeRuntimeContext,
     write_value,
 )
@@ -151,6 +153,8 @@ class ConfigSync:
                 KEY_REFERENCE: reference,
                 KEY_CAMERA: config.camera.model_dump(mode="json"),
                 KEY_COMMANDS: results,
+                KEY_NAMES: {item.siswa_id: item.nama for item in config.roster},
+                KEY_TEACHERS: [item.model_dump(mode="json") for item in config.guru],
             }
             for key, value in values.items():
                 write_value(connection, key, value, version)

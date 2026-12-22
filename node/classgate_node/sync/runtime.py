@@ -24,6 +24,8 @@ KEY_PROFILE: Final = "_placement_profile"
 KEY_REFERENCE: Final = "_edge_signature"
 KEY_CAMERA: Final = "_camera"
 KEY_COMMANDS: Final = "_perintah"
+KEY_NAMES: Final = "_nama_siswa"
+KEY_TEACHERS: Final = "_guru"
 
 
 def write_value(connection: sqlite3.Connection, key: str, value: object, version: int) -> None:
@@ -82,6 +84,26 @@ class NodeRuntimeContext:
             if moment <= start <= limit:
                 return self._view(item)
         return None
+
+    def sessions(self) -> list[dict[str, Any]]:
+        """Semua sesi tersimpan, urut waktu mulai."""
+
+        return [dict(item) for _, _, item in self._sessions]
+
+    def class_name(self) -> str:
+        """Nama rombel kelas ini."""
+
+        return str(self._data.get(KEY_CLASS, {}).get("nama", ""))
+
+    def student_names(self) -> dict[str, str]:
+        """Nama siswa untuk layar verifikasi lokal."""
+
+        return dict(self._data.get(KEY_NAMES, {}))
+
+    def teachers(self) -> list[dict[str, str]]:
+        """Akun guru yang boleh masuk ke FallbackAPI."""
+
+        return [dict(item) for item in self._data.get(KEY_TEACHERS, [])]
 
     def param(self, key: str) -> float | int | str:
         """Parameter SSOT §13; KeyError bila belum ada atau belum dikalibrasi."""

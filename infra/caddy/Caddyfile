@@ -1,0 +1,58 @@
+# ST-02/ST-14. Rujukan: SSOT §11.1, §12.1, §12.3.
+{
+	admin off
+	auto_https off
+	# Tidak ada log akses: URL dan IP wali murid tidak perlu disimpan di sini.
+}
+
+(keamanan) {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy same-origin
+		-Server
+	}
+	request_body {
+		max_size 12MB
+	}
+}
+
+# LAN sekolah: seluruh hub.
+:443 {
+	tls /certs/hub.crt /certs/hub.key {
+		protocols tls1.2 tls1.3
+	}
+	import keamanan
+	header Strict-Transport-Security max-age=31536000
+	reverse_proxy hub:8000
+}
+
+# Hanya dari kontainer cloudflared; port ini tidak dibuka ke host.
+:8080 {
+	import keamanan
+
+	@portal {
+		host {$PORTAL_HOST:portal.invalid}
+		path /portal /portal/* /api/v1/portal/* /static/* /api/v1/webhooks/whatsapp
+	}
+	handle @portal {
+		@login {
+			method POST
+			path /api/v1/portal/auth/*
+		}
+		# IP asli diberikan Cloudflare; permintaan hanya bisa datang dari cloudflared.
+		rate_limit @login {
+			zone portal_login {
+				key {header.Cf-Connecting-Ip}
+				events 10
+				window 1m
+			}
+		}
+		reverse_proxy hub:8000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+	handle {
+		respond 404
+	}
+}

@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from classgate_hub.dispatcher import run_dispatcher
 from classgate_hub.ess import EssJob
 from classgate_hub.pnc import PncEngine
+from classgate_hub.retention import purge_expired
 from classgate_hub.scheduler.service import WIB, SessionScheduler
 
 logger = logging.getLogger("classgate_hub.scheduler")
@@ -109,6 +110,24 @@ def start_background_scheduler(app: FastAPI) -> BackgroundScheduler:
         trigger="interval",
         seconds=20,
         id="whatsapp-dispatch",
+        max_instances=1,
+        coalesce=True,
+    )
+
+    def run_retention() -> None:
+        with app.state.session_factory() as session:
+            try:
+                purge_expired(session)
+            except Exception:
+                session.rollback()
+                logger.exception("retensi_gagal")
+
+    scheduler.add_job(
+        run_retention,
+        trigger="cron",
+        hour=2,
+        minute=0,
+        id="retention",
         max_instances=1,
         coalesce=True,
     )

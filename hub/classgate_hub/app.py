@@ -63,7 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=active_settings.app_version,
         description="API hub ClassGate (SSOT §8.8).",
         openapi_url="/api/v1/openapi.json",
-        docs_url="/docs",
+        docs_url=None if active_settings.environment == "production" else "/docs",
         redoc_url=None,
         openapi_tags=[{"name": "healthz", "description": "Kesehatan proses dan basis data."}],
         lifespan=lifespan,

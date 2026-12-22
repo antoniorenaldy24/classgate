@@ -2,7 +2,7 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.9.0 |
+| Versi SSOT | 1.10.0 |
 | Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
@@ -735,10 +735,10 @@ Ditambah `tiket_perangkat` di dalam `tiket_koreksi` dengan kolom `jenis` (`KOREK
 |---|---|---|
 | Kebocoran biometrik | INV-01/02; kunci AES dibuat saat instalasi, berkas `0600` milik akun layanan `classgate` | ST + SC |
 | Manipulasi catatan | Hash-chain + Ed25519; `log_audit` berantai hash; trigger append-only | ST + RPL |
-| Penyadapan LAN | TLS ≥ 1.2 lewat Caddy (CA internal); node menyematkan sidik jari sertifikat | ST |
+| Penyadapan LAN | TLS ≥ 1.2 lewat Caddy; sertifikat dari CA hub sendiri (`infra/caddy/make-cert.sh`, 820 hari), bukan `tls internal` yang berganti tiap 12 jam; node menyematkan sidik jari sertifikat | ST |
 | Pembobolan akun | Argon2id; kunci 15 menit setelah 5 gagal; sesi habis 30 menit diam; cookie `HttpOnly; Secure; SameSite=Lax`; token CSRF | RPL |
 | Akses lintas peran | RBAC per endpoint (§11.3); uji otomatis matriks | RPL |
-| Paparan internet | Tunnel hanya `/portal/*`, `/api/v1/portal/*`, `/static/*`, `/webhooks/whatsapp`; daftar yang sama di Caddy; pembatasan laju login | ST |
+| Paparan internet | Tunnel hanya `/portal/*`, `/api/v1/portal/*`, `/static/*`, `/api/v1/webhooks/whatsapp`; daftar yang sama di Caddy; pembatasan laju login | ST |
 | Webhook palsu | Verifikasi `X-Hub-Signature-256` dengan app secret | ST |
 | Kamera disusupi | Ganti sandi bawaan; jaringan kamera tanpa gateway internet; matikan cloud/P2P/UPnP setelah RTSP aktif | ST |
 | Perintah lampu palsu | Token bersama ESP32 | ST |
@@ -785,7 +785,7 @@ Dorong tiap 10 s, segera setelah `LOCAL_VERIFY`, dan saat koneksi pulih. Gagal �
 
 ### 12.3 Ingress tunnel (`infra/cloudflared/config.yml`)
 
-Hanya hostname portal dengan path `/portal/*`, `/api/v1/portal/*`, `/static/*`, `/webhooks/whatsapp`; aturan terakhir `http_status:404`. Caddy menerapkan daftar yang sama sebagai lapis kedua.
+Hanya hostname portal dengan path `/portal/*`, `/api/v1/portal/*`, `/static/*`, `/api/v1/webhooks/whatsapp`; aturan terakhir `http_status:404`. Caddy menerapkan daftar yang sama sebagai lapis kedua.
 
 ---
 
@@ -1018,6 +1018,7 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.3.0 | 15-12-2026 | Kelompok 11 | Tapo C100 sudah dibeli; §4.5 pemasangan tanpa bor + daftar belanja tim; IT-04 ditutup (mitra Rp0); IT-03, IT-06 direvisi |
 | 1.4.0 | 16-12-2026 | Kelompok 11 | Alur kerja dilonggarkan: langsung di `develop`, tanpa PR/review/ruleset/`contract-change` wajib; review opsional; rilis `develop → main` tanpa PR |
 | 1.4.1 | 23-12-2026 | RPL | §9.7: pilihan tindak lanjut W-03, batas baca catatan privat, dan penayangan kartu DITAHAN (dari C300 §8.2 dan C200 UC-08) |
+| 1.10.0 | 23-12-2026 | ST (diambil alih) | §11.1, §12.3: path webhook lengkap dan sertifikat hub; `/api/v1/portal/izin` untuk wali murid lewat tunnel; hash `log_audit` memuat waktu |
 | 1.9.0 | 23-12-2026 | ST (diambil alih) | §7: node melapor DEGRADED selama model atau profil penempatan belum ada; field `peran` dan `berkas` di manifest model |
 | 1.8.0 | 23-12-2026 | ST (diambil alih) | §8.7: `nama`, `guru`, `guru_ids` untuk verifikasi lokal; §9.4: cara hub memproses `LOCAL_VERIFY` |
 | 1.7.0 | 23-12-2026 | ST (diambil alih) | §9.6: hasil kirim tidak diketahui tidak diulang, keputusan terkunci setelah kirim dimulai; §10: kolom klaim outbox |

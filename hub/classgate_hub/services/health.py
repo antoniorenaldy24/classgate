@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from classgate_common.timeutil import format_timestamp, now_wib
+from sqlalchemy import Engine, text
+from sqlalchemy.exc import SQLAlchemyError
 
 from classgate_hub.settings import Settings
 
@@ -20,17 +22,23 @@ class HealthReport:
 
 
 class HealthService:
-    """Pemeriksaan kesehatan yang dapat diperluas saat DB tersedia."""
+    """Kesehatan proses dan koneksi basis data."""
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, engine: Engine) -> None:
         self._settings = settings
+        self._engine = engine
 
     def check(self) -> HealthReport:
-        """Periksa proses; DB belum tersedia pada kerangka ini."""
+        """Jalankan satu kueri; ``status`` bernilai ``error`` bila DB tidak menjawab."""
 
-        database = "not_configured" if not self._settings.database_url else "not_checked"
+        try:
+            with self._engine.connect() as connection:
+                connection.execute(text("SELECT 1"))
+            database = "ok"
+        except SQLAlchemyError:
+            database = "error"
         return HealthReport(
-            status="ok",
+            status=database,
             version=self._settings.app_version,
             timestamp=format_timestamp(now_wib()),
             checks={"process": "ok", "database": database},

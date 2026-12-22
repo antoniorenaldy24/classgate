@@ -51,7 +51,7 @@ def test_health_openapi_and_root() -> None:
         assert health.status_code == 200
         assert health.json()["status"] == "ok"
         assert health.json()["checks"]["process"] == "ok"
-        assert health.json()["checks"]["database"] == "not_configured"
+        assert health.json()["checks"]["database"] == "ok"
 
         openapi = client.get("/api/v1/openapi.json")
         assert openapi.status_code == 200

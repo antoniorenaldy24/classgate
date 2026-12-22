@@ -60,6 +60,7 @@ def _service(request: Request, db: Session) -> LeaveService:
     )
 
 
+@router.get("/api/v1/portal/izin")
 @router.get("/api/v1/izin")
 def list_leave(
     request: Request,
@@ -71,6 +72,7 @@ def list_leave(
     return _service(request, db).list(user)
 
 
+@router.post("/api/v1/portal/izin")
 @router.post("/api/v1/izin")
 async def create_leave(
     request: Request,
@@ -128,6 +130,7 @@ def decide_leave(
     )
 
 
+@router.get("/api/v1/portal/izin/{izin_id}/berkas")
 @router.get("/api/v1/izin/{izin_id}/berkas")
 def leave_file(
     izin_id: str,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from classgate_common.enums import Aal, StatusHadir, StatusIzin, SumberStatus
@@ -37,6 +38,31 @@ def _time(value: str) -> datetime:
 
 def _midnight(day: date) -> datetime:
     return datetime.combine(day, time(), tzinfo=WIB)
+
+
+_FIELDS = (
+    "status_hadir",
+    "sumber_status",
+    "aal",
+    "event_ref",
+    "waktu_lintas",
+    "skor_match",
+    "skor_pad",
+)
+
+
+def _same(stored: object, new: object) -> bool:
+    """Bandingkan nilai kolom dengan hasil hitung, terlepas dari tipe kolomnya."""
+
+    if isinstance(stored, datetime) and isinstance(new, datetime):
+        # SQLite mengembalikan waktu tanpa zona; nilainya disimpan dalam WIB.
+        left, right = (
+            item if item.tzinfo is not None else item.replace(tzinfo=WIB) for item in (stored, new)
+        )
+        return left == right
+    if isinstance(stored, Decimal) and isinstance(new, (int, float, Decimal)):
+        return abs(float(stored) - float(new)) < 10 ** float(stored.as_tuple().exponent) / 2
+    return stored == new
 
 
 class StatusDeriver:
@@ -153,9 +179,9 @@ class StatusDeriver:
                     # Lebih satu hari di tiap sisi untuk zona waktu dan jam node yang meleset.
                     EventNode.ts >= _midnight(min(days)) - timedelta(days=1),
                     EventNode.ts < _midnight(max(days)) + timedelta(days=2),
+                    EventNode.payload["siswa_id"].as_string().in_(student_ids),
                 )
             ).all()
-            if event.payload["siswa_id"] in student_ids
         ]
         leaves = [
             LeaveInput(
@@ -225,19 +251,25 @@ class StatusDeriver:
         return derived
 
     def _persist(self, statuses: Sequence[DerivedStatus]) -> None:
+        """Tulis hanya baris yang berubah; layar guru memanggil ini di setiap muat."""
+
         now = self._now()
+        ids = {status.sesi_id for status in statuses}
+        rows = {
+            (row.sesi_id, row.siswa_id): row
+            for row in self.session.scalars(
+                select(KehadiranSesi).where(KehadiranSesi.sesi_id.in_(ids))
+            )
+        }
         for status in statuses:
-            row = self.session.get(KehadiranSesi, (status.sesi_id, status.siswa_id))
+            row = rows.get((status.sesi_id, status.siswa_id))
             if row is None:
                 row = KehadiranSesi(sesi_id=status.sesi_id, siswa_id=status.siswa_id)
                 self.session.add(row)
-            row.status_hadir = status.status_hadir
-            row.sumber_status = status.sumber_status
-            row.aal = status.aal
-            row.event_ref = status.event_ref
-            row.waktu_lintas = status.waktu_lintas
-            row.skor_match = status.skor_match
-            row.skor_pad = status.skor_pad
+            elif all(_same(getattr(row, name), getattr(status, name)) for name in _FIELDS):
+                continue
+            for name in _FIELDS:
+                setattr(row, name, getattr(status, name))
             row.diperbarui_pada = now
         self.session.commit()
 

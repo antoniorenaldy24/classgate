@@ -12,7 +12,7 @@
           "healthz"
         ],
         "summary": "Kesehatan proses dan basis data",
-        "description": "Laporkan kesehatan proses; DB ditambahkan pada tahap model data.",
+        "description": "Laporkan kesehatan proses dan basis data; 503 bila DB tidak menjawab.",
         "operationId": "healthz",
         "responses": {
           "200": {
@@ -576,6 +576,75 @@
         }
       }
     },
+    "/api/v1/portal/izin": {
+      "get": {
+        "tags": [
+          "izin"
+        ],
+        "summary": "List Leave",
+        "description": "Daftar izin anak/kelas pengguna.",
+        "operationId": "list_leave_api_v1_portal_izin_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Leave Api V1 Portal Izin Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "izin"
+        ],
+        "summary": "Create Leave",
+        "description": "Ajukan izin; wali murid wajib berkas dan maksimal H+2.",
+        "operationId": "create_leave_api_v1_portal_izin_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_leave_api_v1_portal_izin_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Leave Api V1 Portal Izin Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/izin/{izin_id}/keputusan": {
       "post": {
         "tags": [
@@ -639,6 +708,47 @@
         "summary": "Leave File",
         "description": "Berkas bukti terproteksi (di luar webroot).",
         "operationId": "leave_file_api_v1_izin__izin_id__berkas_get",
+        "parameters": [
+          {
+            "name": "izin_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Izin Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portal/izin/{izin_id}/berkas": {
+      "get": {
+        "tags": [
+          "izin"
+        ],
+        "summary": "Leave File",
+        "description": "Berkas bukti terproteksi (di luar webroot).",
+        "operationId": "leave_file_api_v1_portal_izin__izin_id__berkas_get",
         "parameters": [
           {
             "name": "izin_id",
@@ -1584,6 +1694,78 @@
         ],
         "title": "Body_create_leave_api_v1_izin_post"
       },
+      "Body_create_leave_api_v1_portal_izin_post": {
+        "properties": {
+          "siswa_id": {
+            "type": "string",
+            "title": "Siswa Id"
+          },
+          "kategori_izin": {
+            "$ref": "#/components/schemas/KategoriIzin"
+          },
+          "mulai": {
+            "type": "string",
+            "format": "date",
+            "title": "Mulai"
+          },
+          "selesai": {
+            "type": "string",
+            "format": "date",
+            "title": "Selesai"
+          },
+          "cakupan": {
+            "type": "string",
+            "title": "Cakupan",
+            "default": "SEHARI"
+          },
+          "sesi_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sesi Ids"
+          },
+          "catatan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catatan"
+          },
+          "berkas": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Berkas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "siswa_id",
+          "kategori_izin",
+          "mulai",
+          "selesai"
+        ],
+        "title": "Body_create_leave_api_v1_portal_izin_post"
+      },
       "Body_import_admin_csv_api_v1_admin_impor_post": {
         "properties": {
           "guru": {
@@ -1909,7 +2091,10 @@
         "properties": {
           "status": {
             "type": "string",
-            "const": "ok",
+            "enum": [
+              "ok",
+              "error"
+            ],
             "title": "Status"
           },
           "version": {

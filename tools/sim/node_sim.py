@@ -106,7 +106,15 @@ class HubAdmin:
 class SimNode:
     """Satu node lengkap tanpa kamera."""
 
-    def __init__(self, number: int, root: Path, transport: HubTransport, *, seed: int = 0) -> None:
+    def __init__(
+        self,
+        number: int,
+        root: Path,
+        transport: HubTransport,
+        *,
+        seed: int = 0,
+        monotonic: Callable[[], float] = time.monotonic,
+    ) -> None:
         code = class_code(number)
         self.node_id, self.kelas_id = f"node-{code}", f"kls-{code}"
         self.random = random.Random(f"{seed}:{self.node_id}")
@@ -135,13 +143,13 @@ class SimNode:
             handlers={"TEMPLATE_DELETE": template_delete_handler(templates)},
         )
         self.client = SyncClient(self.store, self.identity, self.transport)
-        self.service = SyncService(self.client, self.config)
+        self.service = SyncService(self.client, self.config, monotonic=monotonic)
 
     @property
     def synced(self) -> bool:
         """True bila konfigurasi diterima dan tidak ada event tertunda."""
 
-        return self.runtime.config_version is not None and not self.store.pending()
+        return self.runtime.config_version is not None and self.store.pending_count() == 0
 
     def roster(self) -> list[str]:
         """Siswa yang boleh dikenali kamera."""

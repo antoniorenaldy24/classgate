@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEV_SESSION_SECRET = "classgate-dev-session-secret-change-me"
 
 
 class Settings(BaseSettings):
@@ -28,7 +30,7 @@ class Settings(BaseSettings):
     notify_mode: Literal["SHADOW", "LIVE"] = "SHADOW"
     timezone: str = "Asia/Jakarta"
     upload_dir: str = "var/uploads"
-    session_secret: SecretStr = SecretStr("classgate-dev-session-secret-change-me")
+    session_secret: SecretStr = SecretStr(DEV_SESSION_SECRET)
     session_cookie_secure: bool = True
     session_max_age_minutes: int = 30
     login_max_attempts: int = 5
@@ -40,7 +42,21 @@ class Settings(BaseSettings):
     whatsapp_app_secret: SecretStr | None = None
     whatsapp_graph_version: str = "v24.0"
     portal_url: str = ""
-    cloudflare_tunnel_token: SecretStr | None = None
+
+    @model_validator(mode="after")
+    def _production_is_safe(self) -> Self:
+        """Tolak nilai bawaan pengembangan di produksi."""
+
+        if self.environment != "production":
+            return self
+        secret = self.session_secret.get_secret_value()
+        if secret == DEV_SESSION_SECRET or len(secret) < 32:
+            raise ValueError("SESSION_SECRET produksi wajib acak, minimal 32 karakter")
+        if not self.database_url.startswith("postgresql"):
+            raise ValueError("DATABASE_URL produksi wajib PostgreSQL")
+        if not self.session_cookie_secure:
+            raise ValueError("SESSION_COOKIE_SECURE produksi wajib true")
+        return self
 
 
 @lru_cache

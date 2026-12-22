@@ -1,0 +1,14 @@
+# ST-14: hanya rute portal (SSOT §12.3). Kredensial tunnel ada di
+# infra/secrets/cloudflared.json, di luar Git. Hostname diperiksa Caddy (PORTAL_HOST).
+credentials-file: /etc/cloudflared/credentials.json
+no-autoupdate: true
+ingress:
+  - path: ^/portal(/.*)?$
+    service: http://caddy:8080
+  - path: ^/api/v1/portal/.*$
+    service: http://caddy:8080
+  - path: ^/static/.*$
+    service: http://caddy:8080
+  - path: ^/api/v1/webhooks/whatsapp$
+    service: http://caddy:8080
+  - service: http_status:404

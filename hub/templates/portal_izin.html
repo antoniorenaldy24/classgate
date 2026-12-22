@@ -74,7 +74,7 @@
     const sesiWrap = document.getElementById("sesi-wrap");
     cakupan.addEventListener("change", () => { sesiWrap.hidden = cakupan.value !== "SESI"; });
     async function load() {
-      const response = await fetch("/api/v1/izin");
+      const response = await fetch("/api/v1/portal/izin");
       if (response.status === 401 || response.status === 403) {
         window.location.href = "/portal/login";
         return;
@@ -91,7 +91,7 @@
           </div>
           <div class="small text-secondary">${item.kategori_izin} · ${item.mulai}–${item.selesai}</div>
           ${item.catatan ? `<div class="small mt-1">${item.catatan}</div>` : ""}
-          ${item.berkas_ada ? `<a class="small" href="/api/v1/izin/${item.id}/berkas" target="_blank">Lihat bukti</a>` : ""}
+          ${item.berkas_ada ? `<a class="small" href="/api/v1/portal/izin/${item.id}/berkas" target="_blank">Lihat bukti</a>` : ""}
         </div>`).join("") : '<div class="text-secondary">Belum ada pengajuan.</div>';
     }
     form.addEventListener("submit", async (event) => {
@@ -104,7 +104,7 @@
         String(sesiText || "").split(",").map((item) => item.trim()).filter(Boolean)
           .forEach((item) => data.append("sesi_ids", item));
       }
-      const response = await fetch("/api/v1/izin", {
+      const response = await fetch("/api/v1/portal/izin", {
         method: "POST",
         headers: {"X-CSRF-Token": csrf},
         body: data,

@@ -20,6 +20,7 @@ from classgate_hub.models import (
     Jadwal,
     KehadiranSesi,
     Kelas,
+    Node,
     PengajuanIzin,
     Sesi,
     Siswa,
@@ -96,6 +97,7 @@ def make_env(tmp_path: Path) -> Env:
                 opt_in=True,
             )
         )
+        session.flush()
         session.add(SiswaWali(siswa_id="sis-0001", wali_id="wali-1", hubungan="IBU"))
         session.commit()
     parent_client = TestClient(app)
@@ -140,6 +142,8 @@ def add_session(env: Env, *, date: datetime | None = None, final: bool = True) -
                 berlaku_sampai=start.date(),
             )
         )
+        session.add(Node(id="node-x1"))
+        session.flush()
         session.add(
             Sesi(
                 id="ses-uji",

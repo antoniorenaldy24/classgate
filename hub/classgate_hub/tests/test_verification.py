@@ -20,6 +20,7 @@ from classgate_hub.models import (
     Kelas,
     KoreksiKehadiran,
     LogAudit,
+    Node,
     Sesi,
     Siswa,
 )
@@ -151,6 +152,9 @@ def add_detected(
     when: datetime,
 ) -> None:
     with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        if session.get(Node, "node-x1") is None:
+            session.add(Node(id="node-x1"))
+            session.flush()
         for index, siswa_id in enumerate(siswa_ids, start=1):
             session.add(
                 EventNode(

@@ -113,6 +113,7 @@ class AigEngine:
             dibuka_pada=self._now,
         )
         self.session.add(kasus)
+        self.session.flush()  # bukti_kasus merujuk baris ini
         for jenis, ref_id, ringkasan in bukti:
             self.session.add(
                 BuktiKasus(

@@ -91,7 +91,9 @@ def make_env(tmp_path: Path) -> Env:
                 setuju_notif_wa=True,
             )
         )
+        session.flush()
         session.add(SiswaWali(siswa_id="sis-0101", wali_id="wali-0101", hubungan="IBU"))
+        session.flush()
         session.add(SiswaWali(siswa_id="sis-0102", wali_id="wali-0102", hubungan="AYAH"))
         session.add(
             Jadwal(
@@ -108,6 +110,7 @@ def make_env(tmp_path: Path) -> Env:
                 berlaku_sampai=now.date(),
             )
         )
+        session.flush()
         session.add(
             Sesi(
                 id="ses-hari-ini",

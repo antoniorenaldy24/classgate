@@ -27,6 +27,7 @@ from classgate_hub.ess import EssJob, StatusKartu
 from classgate_hub.models import (
     Base,
     Guru,
+    Jadwal,
     KehadiranSesi,
     Kelas,
     LogAudit,
@@ -287,6 +288,21 @@ def _isi_minggu(app: FastAPI, siswa_id: str) -> None:
             elif index == 5:
                 status = StatusHadir.TERLAMBAT
             session.add(
+                Jadwal(
+                    id=f"jdw-{index:02d}",
+                    kelas_id="kls-x1",
+                    hari=hari.isoweekday(),
+                    jam_ke=1 + index % 4,
+                    mulai=mulai.time(),
+                    selesai=(mulai + timedelta(minutes=45)).time(),
+                    mapel="Matematika",
+                    guru_id="guru-wali",
+                    berlaku_dari=hari,
+                    berlaku_sampai=hari,
+                )
+            )
+            session.flush()
+            session.add(
                 Sesi(
                     id=f"ses-{index:02d}",
                     jadwal_id=f"jdw-{index:02d}",
@@ -299,6 +315,7 @@ def _isi_minggu(app: FastAPI, siswa_id: str) -> None:
                     cakupan={4: Cakupan.DOWN, 7: None}.get(index, Cakupan.OK),
                 )
             )
+            session.flush()
             session.add(
                 KehadiranSesi(sesi_id=f"ses-{index:02d}", siswa_id=siswa_id, status_hadir=status)
             )
@@ -328,7 +345,9 @@ def test_daftar_sesi_sama_dengan_hitungan_job_ess(app: FastAPI) -> None:
         kartu = next(item for item, *_ in service._sinyal_terbaru() if item.id == kartu_id)
         assert kartu.sesi_bermasalah == jumlah == 6
     page = masuk(app, "wali").http.get(f"/ess/{kartu_id}").text
-    baris = re.findall(r"<span>(\d+ \w+, \d\d\.\d\d)</span>\s*<span>(\w+)</span>", page)
+    baris = re.findall(
+        r"<span>(\d+ \w+, \d\d\.\d\d) · Matematika</span>\s*<span>(\w+)</span>", page
+    )
     assert len(baris) == jumlah
     assert ("22 Mar, 07.00", "Alfa") in baris
     assert ("23 Mar, 08.00", "Terlambat") in baris

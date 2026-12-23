@@ -94,7 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Isi berkas ikut di alamatnya supaya peramban tidak memakai gaya atau skrip versi lama.
     templates.env.globals["aset"] = {
         name: f"/static/{name}?v={crc32((STATIC_DIR / name).read_bytes()):08x}"
-        for name in ("app.css", "app.js")
+        for name in ("app.css", "app.js", "ikon.svg")
     }
     templates.env.globals["ISTILAH"] = ISTILAH
     templates.env.filters["istilah"] = istilah

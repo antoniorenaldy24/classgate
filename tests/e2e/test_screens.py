@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -111,6 +112,12 @@ def test_every_screen_is_accessible_and_uses_plain_terms(school: School) -> None
             ],
         ),
     ]
+    # Gaya, skrip, dan ikon yang dirujuk kerangka halaman harus ada.
+    public = TestClient(school.app)
+    assets = re.findall(r'(?:href|src)="(/static/[^"]+)"', public.get("/login").text)
+    assert len(assets) >= 3
+    assert [path for path in assets if public.get(path).status_code != 200] == []
+
     found: dict[str, list[str]] = {}
     rendered: set[str] = set()
     for http, paths in visits:

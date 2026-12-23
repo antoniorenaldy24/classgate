@@ -7,9 +7,9 @@
     <summary><strong>Kesiapan: {{ steps | length - kurang | length }} dari {{ steps | length }} selesai</strong></summary>
     <ul class="list-unstyled mb-0 mt-2">
       {% for item in steps %}
-        <li class="py-1">
+        <li>
           <span class="badge {{ 'text-bg-success' if item.selesai else 'text-bg-warning' }}">{{ "Selesai" if item.selesai else "Belum" }}</span>
-          <a href="{{ item.tautan }}">{{ item.nama }}</a>
+          <a class="tautan" href="{{ item.tautan }}">{{ item.nama }}</a>
           <span class="small text-secondary">{{ item.keterangan }}</span>
         </li>
       {% endfor %}
@@ -45,11 +45,11 @@
               {% endif %}
               <dt class="col-5">Node</dt><dd class="col-7 mb-1">{{ item.node }}</dd>
             </dl>
-            {% if item.alamat %}<a class="small" href="https://{{ item.alamat }}:8443">Verifikasi cadangan: {{ item.alamat }}:8443</a>{% endif %}
-            <button class="btn btn-outline-secondary mt-2 buat-kode" data-kelas="{{ item.kelas_id }}" data-nama="{{ item.kelas }}" data-ganti="1" style="min-height:48px">Ganti atau sambung ulang node</button>
+            {% if item.alamat %}<a class="tautan small" href="https://{{ item.alamat }}:8443">Verifikasi cadangan: {{ item.alamat }}:8443</a>{% endif %}
+            <button class="btn btn-outline-secondary mt-2 buat-kode" data-kelas="{{ item.kelas_id }}" data-nama="{{ item.kelas }}" data-ganti="1">Ganti atau sambung ulang node</button>
           {% else %}
             <p class="small text-secondary">Belum ada node.</p>
-            <button class="btn btn-primary buat-kode" data-kelas="{{ item.kelas_id }}" data-nama="{{ item.kelas }}" style="min-height:48px">Buat kode pasang</button>
+            <button class="btn btn-primary buat-kode" data-kelas="{{ item.kelas_id }}" data-nama="{{ item.kelas }}">Buat kode pasang</button>
           {% endif %}
         </div>
       </div>

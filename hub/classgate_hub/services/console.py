@@ -16,6 +16,7 @@ from classgate_common.timeutil import WIB, now_wib
 from sqlalchemy import Select, distinct, func, select
 from sqlalchemy.orm import Session
 
+from classgate_hub.labels import istilah
 from classgate_hub.models import (
     ConsentBiometrik,
     Guru,
@@ -36,13 +37,6 @@ from classgate_hub.services.holidays import holidays
 OFFLINE_AFTER: Final = timedelta(minutes=3)
 """Node menarik konfigurasi tiap 60 s; tiga kali terlewat berarti terputus."""
 
-CAMERA_LABELS: Final = {
-    "OK": "Baik",
-    "DEGRADED": "Terganggu",
-    "DOWN": "Mati",
-    "OCCLUDED": "Tertutup",
-    "MOVED": "Bergeser",
-}
 COMMAND_LABELS: Final = {
     "ENROLL_START": "Pendaftaran wajah",
     "TEMPLATE_DELETE": "Hapus data wajah",
@@ -160,9 +154,7 @@ def device_rows(session: Session, now: datetime | None = None) -> list[dict[str,
                 "node": node.id,
                 "terhubung": seen is not None and moment - seen <= OFFLINE_AFTER,
                 "terlihat": seen,
-                "kamera": CAMERA_LABELS.get(health.status_kamera, health.status_kamera)
-                if health
-                else "Belum ada data",
+                "kamera": istilah(health.status_kamera) if health else "Belum ada data",
                 "kamera_baik": health is not None and health.status_kamera == "OK",
                 "health": health,
                 "alamat": node.alamat,

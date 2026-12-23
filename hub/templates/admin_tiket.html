@@ -9,7 +9,7 @@
           <div><strong>{{ item.node_id or "Hub" }}</strong> <span class="badge text-bg-light border">{{ "Keutuhan data" if item.jenis == "INTEGRITAS" else "Perangkat" }}</span>
             <div class="small">{{ item.isi }}</div><div class="small text-secondary">{{ item.pada.strftime("%d-%m-%Y %H.%M") }}</div></div>
           {% if item.status == "TERBUKA" %}
-            <button class="btn btn-outline-primary selesai" data-url="/api/v1/admin/tiket/{{ item.id }}/selesai" style="min-height:48px">Selesai</button>
+            <button class="btn btn-outline-primary selesai" data-url="/api/v1/admin/tiket/{{ item.id }}/selesai">Selesai</button>
           {% else %}<span class="badge text-bg-success align-self-start">Selesai</span>{% endif %}
         </div>
       </div>
@@ -24,7 +24,7 @@
           <div><strong>{{ item.node_id }}</strong>: {{ item.batch | length }} event
             <div class="small">{{ item.alasan }}</div><div class="small text-secondary">{{ item.diterima_pada.strftime("%d-%m-%Y %H.%M") }}</div></div>
           {% if item.ditangani_pada is none %}
-            <button class="btn btn-outline-primary selesai" data-url="/api/v1/admin/karantina/{{ item.id }}/selesai" style="min-height:48px">Selesai</button>
+            <button class="btn btn-outline-primary selesai" data-url="/api/v1/admin/karantina/{{ item.id }}/selesai">Selesai</button>
           {% else %}<span class="badge text-bg-success align-self-start">Selesai</span>{% endif %}
         </div>
       </div>

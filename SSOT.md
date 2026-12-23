@@ -2,7 +2,7 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.11.0 |
+| Versi SSOT | 1.12.0 |
 | Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
@@ -696,6 +696,9 @@ Semua waktu disimpan sebagai `timestamptz`, ditampilkan dalam `Asia/Jakarta` (WI
 | LANJUTAN | Hadir (lanjutan) | Hadir |
 | Kasus AIG | Kasus integritas | (tidak ditampilkan) |
 | Kartu Dukungan | Kartu Dukungan | (tidak ditampilkan) |
+| Opt-out | Tanpa kamera | (tidak ditampilkan) |
+
+Kode sistem tidak tampil mentah di layar mana pun; label untuk staf ada di `hub/classgate_hub/labels.py`. Kontras teks minimal 4,5:1 dan sasaran sentuh minimal 48 px (NF-06). Kelas gayanya ada di `hub/static/app.css`: `tautan` untuk tautan yang berdiri sendiri dan `centang` untuk kotak centang. `classgate_common.screen_check` memeriksa nama kontrol, istilah, dan kata terlarang setiap layar di CI.
 
 ---
 
@@ -710,7 +713,7 @@ Semua waktu disimpan sebagai `timestamptz`, ditampilkan dalam `Asia/Jakarta` (WI
 | Kelas & jadwal | `kelas` (id, nama_rombel, tahun_ajaran, wali_kelas_id), `jadwal` (id, kelas_id, hari, mulai, selesai, mapel, guru_id, reset_sebelum), `sesi` (id, jadwal_id, tanggal, mulai, selesai, status_sesi, cakupan, terverifikasi_pada, final_pada), `node` (id, kelas_id, pubkey_ed25519, versi_software, terakhir_terlihat), `placement_profile` (id, node_id, versi, isi_json, status, dikunci_oleh), `parameter_sistem` (kunci, nilai, diubah_oleh, diubah_pada) |
 | Kehadiran | `event_node` (event_id PK, node_id, seq, type, ts, payload jsonb, prev_hash, hash, sig, diterima_pada; UNIQUE(node_id, seq)), `karantina_event` (id, node_id, batch jsonb, alasan, diterima_pada), `kehadiran_sesi` (sesi_id, siswa_id, status_hadir, sumber_status, aal, waktu_lintas, event_ref, diperbarui_pada; PK(sesi_id, siswa_id)), `koreksi_kehadiran` (id, sesi_id, siswa_id, dari, ke, alasan, oleh, pada) |
 | Perangkat | `kesehatan_perangkat` (id, node_id, ts, status_kamera, cpu, fps, skew_ms) |
-| Izin | `pengajuan_izin` (id, siswa_id, wali_id?, kategori_izin, mulai, selesai, sesi_ids[], berkas_path, berkas_sha256, status_izin, alasan_keputusan, diputuskan_oleh) |
+| Izin | `pengajuan_izin` (id, siswa_id, wali_id?, kategori_izin, mulai, selesai, sesi_ids[] (kosong = semua sesi dalam rentang tanggal, termasuk yang dibuat kemudian), berkas_path, berkas_sha256, status_izin, alasan_keputusan, diputuskan_oleh) |
 | AIG | `kasus_aig` (id, sesi_id, siswa_id, kode_aturan_aig, tingkat_bukti, status_kasus, catatan, diselesaikan_oleh), `bukti_kasus` (kasus_id, jenis, ref_id, ringkasan) |
 | PNC & ESS & lain | `notifikasi_outbox` (id, siswa_id, wali_id, tanggal, sesi_id, keputusan_pnc, alasan_pnc, kunci_idempoten UNIQUE, isi_pesan, status_kirim, wa_message_id, jumlah_retry, kirim_mulai_pada, coba_lagi_pada), `sinyal_ess` (id, siswa_id, minggu_iso, n_efektif, y, skor_ewma, level_ess, status_kartu), `tindak_lanjut_ess` (id, sinyal_id, jenis, catatan, oleh), `tiket_koreksi` (id, siswa_id, sesi_id, isi, status, oleh), `log_audit` (id, pada, aktor, aksi, objek, detail jsonb, prev_hash, hash) |
 
@@ -1027,6 +1030,7 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.3.0 | 15-12-2026 | Kelompok 11 | Tapo C100 sudah dibeli; §4.5 pemasangan tanpa bor + daftar belanja tim; IT-04 ditutup (mitra Rp0); IT-03, IT-06 direvisi |
 | 1.4.0 | 16-12-2026 | Kelompok 11 | Alur kerja dilonggarkan: langsung di `develop`, tanpa PR/review/ruleset/`contract-change` wajib; review opsional; rilis `develop → main` tanpa PR |
 | 1.4.1 | 23-12-2026 | RPL | §9.7: pilihan tindak lanjut W-03, batas baca catatan privat, dan penayangan kartu DITAHAN (dari C300 §8.2 dan C200 UC-08) |
+| 1.12.0 | 23-12-2026 | RPL | §9.10: istilah tambahan, ukuran sasaran, dan kontras layar; §10.1: arti `sesi_ids` kosong pada izin |
 | 1.11.0 | 23-12-2026 | RPL + ST (diambil alih) | §8.8: pemasangan node dengan kode, akun dari CSV, konsol Admin TI, persetujuan, dan aturan laporan; §10.3: penghapusan ESS dan lampiran |
 | 1.10.0 | 23-12-2026 | ST (diambil alih) | §11.1, §12.3: path webhook lengkap dan sertifikat hub; `/api/v1/portal/izin` untuk wali murid lewat tunnel; hash `log_audit` memuat waktu |
 | 1.9.0 | 23-12-2026 | ST (diambil alih) | §7: node melapor DEGRADED selama model atau profil penempatan belum ada; field `peran` dan `berkas` di manifest model |

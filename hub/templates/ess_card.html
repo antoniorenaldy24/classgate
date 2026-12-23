@@ -8,10 +8,9 @@
     .skor-grafik .nilai { font-weight: 600; fill: #191919; stroke: #fff; stroke-width: 3px; paint-order: stroke; }
     .skor-grafik .sasaran { fill: transparent; outline: none; }
     .skor-grafik g:focus-within .titik, .skor-grafik g:hover .titik { stroke: #191919; }
-    .pilihan { min-height: 48px; }
   </style>
   <div class="mb-3">
-    <a class="small text-decoration-none" href="/ess">← Daftar Kartu Dukungan</a>
+    <a class="tautan small" href="/ess">← Daftar Kartu Dukungan</a>
     <h1 class="h5 mb-0">{{ item.siswa_nama }}</h1>
     <p class="text-secondary small mb-0">W-03 Kartu Dukungan · {{ item.kelas }}</p>
   </div>
@@ -53,7 +52,7 @@
           <p id="baca-titik" class="small mb-2" aria-hidden="true">Sentuh titik untuk melihat angkanya.</p>
         </div>
         <details>
-          <summary class="small">Tabel angka</summary>
+          <summary>Tabel angka</summary>
           <div class="table-responsive">
             <table class="table table-sm small mb-0">
               <thead><tr><th scope="col">Minggu</th><th scope="col">Skor</th><th scope="col">Level</th><th scope="col">Alfa/terlambat</th><th scope="col">Sesi dihitung</th></tr></thead>
@@ -88,7 +87,7 @@
           <h2 class="h6 mb-1"><label for="draf">Draf pesan untuk wali murid</label></h2>
           <p class="small text-secondary mb-2">Sistem tidak mengirim pesan ini. Sesuaikan, lalu sampaikan sendiri.</p>
           <textarea class="form-control small" id="draf" rows="9">{{ draf }}</textarea>
-          <button class="btn btn-outline-secondary mt-2 pilihan" type="button" id="salin">Salin draf</button>
+          <button class="btn btn-outline-secondary mt-2" type="button" id="salin">Salin draf</button>
         </section>
       {% endif %}
       <section class="card p-3">
@@ -97,8 +96,8 @@
           <fieldset class="d-grid gap-2">
             <legend class="form-label fs-6 mb-0">Pilihan</legend>
             {% for nilai, label in pilihan %}
-              <label class="pilihan border rounded d-flex align-items-center gap-2 px-3">
-                <input class="form-check-input mt-0" type="radio" name="jenis" value="{{ nilai }}" required>
+              <label class="centang border rounded d-flex px-3">
+                <input class="form-check-input" type="radio" name="jenis" value="{{ nilai }}" required>
                 {{ label }}
               </label>
             {% endfor %}
@@ -108,7 +107,7 @@
             <div class="small text-secondary mb-1" id="catatan-info">Hanya terbaca oleh wali kelas dan Guru BK. Maksimal {{ catatan_maks }} karakter.</div>
             <textarea class="form-control" id="catatan" name="catatan" rows="3" maxlength="{{ catatan_maks }}" aria-describedby="catatan-info"></textarea>
           </div>
-          <button class="btn btn-primary pilihan" type="submit">Simpan catatan dukungan</button>
+          <button class="btn btn-primary" type="submit">Simpan catatan dukungan</button>
           <p id="error" class="text-danger small mb-0" role="alert" hidden></p>
         </form>
       </section>

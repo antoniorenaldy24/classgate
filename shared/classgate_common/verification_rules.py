@@ -38,12 +38,12 @@ def headcount_blockers(
     elif hitung_kepala > hadir_sistem:
         blockers.append(
             "Hitung kepala lebih besar dari jumlah hadir sistem; "
-            "konfirmasi siswa T1/belum tercatat terlebih dahulu."
+            "konfirmasi siswa yang belum tercatat terlebih dahulu."
         )
     if t1_tersisa > 0:
-        blockers.append(f"Masih ada {t1_tersisa} siswa T1 yang belum dikonfirmasi.")
+        blockers.append(f"Masih ada {t1_tersisa} siswa yang perlu dikonfirmasi.")
     if opt_out_tersisa > 0:
-        blockers.append(f"Masih ada {opt_out_tersisa} siswa opt-out yang belum dikonfirmasi.")
+        blockers.append(f"Masih ada {opt_out_tersisa} siswa tanpa kamera yang belum dikonfirmasi.")
     return tuple(blockers)
 
 

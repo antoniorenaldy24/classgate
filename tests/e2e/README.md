@@ -2,13 +2,14 @@
 
 Tujuan: menguji alur dari kamera pintu sampai layar guru, portal wali murid, dan laporan.
 
-Pemilik: RPL. ID tugas: J-04, RPL-19. Rujukan: SSOT §9, §14, §16.8.
+Pemilik: RPL. ID tugas: J-04, RPL-18, RPL-19. Rujukan: SSOT §9, §14, §16.8.
 
 | Berkas | Isi |
 |---|---|
 | `test_skeleton.py` | Gambar tiruan melewati pipeline visi, node, dan hub sampai angka di layar G-02 (J-04) |
 | `test_golden.py` | Semua skenario di `contracts/fixtures/scenarios/`: status, kasus AIG, keputusan PNC, ESS |
 | `test_school_day.py` | Satu hari sekolah: impor, izin, jaringan putus, verifikasi, pesan wali murid, laporan |
+| `test_screens.py` | Semua layar hub pada satu hari sekolah: nama kontrol, urutan judul, istilah, dan kata terlarang (RPL-18) |
 | `school_day.py` | Alat bantu: sekolah, jam virtual, pengguna, dan jaringan |
 
 Hub, node, dan jadwal kerjanya memakai kode asli. Yang ditiru: jam, jaringan (panggilan

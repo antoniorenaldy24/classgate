@@ -7,6 +7,7 @@ import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
+from zlib import crc32
 
 from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
@@ -30,6 +31,7 @@ from classgate_hub.api.web import router as web_router
 from classgate_hub.api.webhooks import router as webhooks_router
 from classgate_hub.db import create_engine_for, create_session_factory
 from classgate_hub.errors import register_exception_handlers
+from classgate_hub.labels import ISTILAH, istilah
 from classgate_hub.logging_config import configure_logging
 from classgate_hub.pnc import PncEngine
 from classgate_hub.scheduler.background import start_background_scheduler
@@ -89,6 +91,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     templates.env.globals["bootstrap_css"] = (
         "/static/vendor/bootstrap.min.css" if vendored.exists() else BOOTSTRAP_CDN
     )
+    # Isi berkas ikut di alamatnya supaya peramban tidak memakai gaya atau skrip versi lama.
+    templates.env.globals["aset"] = {
+        name: f"/static/{name}?v={crc32((STATIC_DIR / name).read_bytes()):08x}"
+        for name in ("app.css", "app.js")
+    }
+    templates.env.globals["ISTILAH"] = ISTILAH
+    templates.env.filters["istilah"] = istilah
     app.state.templates = templates
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

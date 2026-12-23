@@ -11,7 +11,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from classgate_common.enums import StatusHadir, StatusSesi
 from classgate_common.passwords import hash_password
+from classgate_common.screen_check import problems
 from classgate_common.signing import generate_private_key
 from classgate_common.timeutil import WIB, format_timestamp
 from classgate_node.fallback import (
@@ -147,7 +149,7 @@ def test_blockers_follow_ssot(rig: Rig) -> None:
     cases = [
         (form(rig, 2), "lebih kecil"),
         (form(rig, 4), "lebih besar"),
-        (form(rig, 3, konfirmasi={}), "opt-out"),
+        (form(rig, 3, konfirmasi={}), "tanpa kamera"),
         (form(rig, 3, audit={}), "pemeriksaan acak"),
         (form(rig, 3, tidak_hadir=frozenset({"sis-9999"})), "bukan anggota"),
     ]
@@ -237,6 +239,19 @@ def test_full_flow_through_forms(rig: Rig) -> None:
     assert "Tersimpan pukul 07.20" in client.get("/").text
     assert client.post("/keluar", data={"csrf": csrf}).status_code == 303
     assert client.get("/").status_code == 303
+
+
+def test_screens_are_accessible(rig: Rig) -> None:
+    """RPL-18: layar cadangan memakai aturan yang sama dengan layar hub."""
+
+    codes = {code.value for code in (*StatusHadir, *StatusSesi)}
+    client = rig.client()
+    pages = [rig.client(None).get("/masuk"), client.get("/"), client.get("/sesi/ses-1")]
+    pages.append(client.get("/sesi/tidak-ada"))
+    csrf = re.search(r'name="csrf" value="([^"]+)"', pages[2].text)[1]
+    pages.append(client.post("/sesi/ses-1", data={"csrf": csrf, "hitung_kepala": "9"}))
+    assert [page.status_code for page in pages] == [200, 200, 200, 404, 409]
+    assert [problems(page.text, codes=codes) for page in pages] == [[]] * 5
 
 
 def test_other_teacher_cannot_open_session(rig: Rig) -> None:

@@ -1,63 +1,72 @@
 {% extends "base.html" %}
 {% block title %}G-02 Verifikasi Sesi — {{ app_name }}{% endblock %}
 {% block content %}
+  <style>html { scroll-padding-bottom: 9rem; }  /* tombol simpan menempel di bawah */</style>
   <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
     <div>
-      <a class="small text-decoration-none" href="/guru">← Beranda guru</a>
+      <a class="tautan small" href="/guru">← Beranda guru</a>
       <h1 class="h5 mb-0" id="title">G-02 Verifikasi Sesi</h1>
     </div>
     <div class="text-end small" id="badges"></div>
   </div>
-  <div id="error" class="alert alert-danger py-2 small" hidden></div>
+  <div id="error" class="alert alert-danger py-2 small" role="alert" hidden></div>
   <div class="row g-2 mb-2" id="summary"></div>
   <div class="row g-2">
     <div class="col-12 col-lg-5">
       <div class="card p-3 mb-2">
-        <div class="small text-secondary">Hitung kepala<span id="headcount-note" hidden> (tanpa siswa terlambat)</span></div>
+        <h2 class="small text-secondary mb-0" id="label-hitung">Hitung kepala<span id="headcount-note" hidden> (tanpa siswa terlambat)</span></h2>
         <div class="d-flex align-items-center gap-2 my-2">
-          <button class="btn btn-outline-secondary btn-lg" id="minus" type="button" aria-label="Kurangi">−</button>
-          <div class="display-6 fw-bold" id="headcount">0</div>
-          <button class="btn btn-outline-secondary btn-lg" id="plus" type="button" aria-label="Tambah">+</button>
+          <button class="btn btn-outline-secondary btn-lg" id="minus" type="button" aria-label="Kurangi hitung kepala">−</button>
+          <output class="display-6 fw-bold" id="headcount" aria-labelledby="label-hitung">0</output>
+          <button class="btn btn-outline-secondary btn-lg" id="plus" type="button" aria-label="Tambah hitung kepala">+</button>
         </div>
         <button class="btn btn-outline-primary w-100" id="sesuai" type="button">Sesuai</button>
       </div>
       <div class="card p-3 mb-2">
-        <div class="small text-secondary mb-1">Audit acak (dipilih sistem)</div>
+        <h2 class="small text-secondary mb-1">Audit acak (dipilih sistem)</h2>
         <div id="audit-list" class="d-grid gap-2"></div>
       </div>
-      <label class="form-check small" id="reconfirm-wrap" hidden>
+      <label class="centang small" id="reconfirm-wrap" hidden>
         <input class="form-check-input" type="checkbox" id="reconfirm">
         Saya mengonfirmasi verifikasi sebelum mulai + 10 menit.
       </label>
     </div>
     <div class="col-12 col-lg-7">
       <div class="card p-3">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <div class="small text-secondary">Daftar siswa</div>
-          <a class="small" href="/api/v1/sesi/{{ sesi_id }}/kehadiran" target="_blank">JSON</a>
-        </div>
+        <h2 class="small text-secondary mb-2">Daftar siswa</h2>
         <div id="student-list" class="d-grid gap-2"></div>
       </div>
     </div>
   </div>
   <div class="sticky-bottom bg-white border-top p-3 mt-3">
-    <div id="blockers" class="text-danger small mb-2"></div>
-    <button class="btn btn-primary w-100 fw-semibold" id="save" type="button" style="min-height:48px">
+    <div id="blockers" class="text-danger small mb-2" role="status"></div>
+    <button class="btn btn-primary w-100 fw-semibold" id="save" type="button">
       Simpan Verifikasi Sesi
     </button>
   </div>
+  <dialog id="koreksi" class="border rounded-3 p-3" aria-labelledby="koreksi-judul">
+    <form id="koreksi-form" method="dialog" class="d-grid gap-2">
+      <h2 class="h6 mb-0" id="koreksi-judul"></h2>
+      <label for="koreksi-status">Status</label>
+      <select class="form-select" id="koreksi-status">
+        {% for kode in ["HADIR", "TERLAMBAT", "SAKIT", "IZIN", "DISPENSASI", "ALFA", "BELUM_DIKETAHUI"] %}
+          <option value="{{ kode }}">{{ kode | istilah }}</option>
+        {% endfor %}
+      </select>
+      <label for="koreksi-alasan">Alasan (wajib)</label>
+      <input class="form-control" id="koreksi-alasan" maxlength="255" required>
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary flex-fill" type="submit">Simpan koreksi</button>
+        <button class="btn btn-outline-secondary" type="button" id="koreksi-batal">Batal</button>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}
+{% block script %}
   <script>
     const sesiId = {{ sesi_id|tojson }};
     const csrf = {{ csrf_token|tojson }};
-    const statusLabel = {
-      HADIR: "Hadir", TERLAMBAT: "Terlambat", SAKIT: "Sakit", IZIN: "Izin",
-      DISPENSASI: "Dispensasi", ALFA: "Alfa", T1_KONFIRMASI: "Perlu konfirmasi",
-      BELUM_DIKETAHUI: "Belum tercatat",
-    };
-    const sessionLabel = {
-      TERJADWAL: "Terjadwal", BERJALAN: "Berjalan", MENUNGGU_VERIFIKASI: "Menunggu verifikasi",
-      FINAL: "Final", DIBATALKAN: "Dibatalkan",
-    };
+    const istilah = {{ ISTILAH|tojson }};
     let data = null;
     let audit = [];
     let hitung = 0;
@@ -66,9 +75,6 @@
     let absent = new Set();
     let reconfirm = false;
     const $ = (id) => document.getElementById(id);
-    const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-    }[char]));
     const clock = (value) => new Date(value).toLocaleTimeString("id-ID", {hour: "2-digit", minute: "2-digit"});
 
     function openConfirmation(student) {
@@ -93,7 +99,7 @@
       if (hitung !== hadirAfter()) result.push(`Selisih hitung kepala ${hitung - hadirAfter()}.`);
       const open = data.siswa.filter(openConfirmation);
       const unanswered = open.filter((student) => !(student.siswa_id in confirmations));
-      if (unanswered.length) result.push(`${unanswered.length} siswa T1/opt-out belum dikonfirmasi.`);
+      if (unanswered.length) result.push(`${unanswered.length} siswa belum dikonfirmasi.`);
       const missingAudit = audit.filter((item) => !(item.siswa_id in auditAnswers));
       if (missingAudit.length) result.push("Jawab audit acak untuk siswa yang dipilih sistem.");
       if (data.syarat.perlu_konfirmasi_ulang && !reconfirm) {
@@ -102,27 +108,37 @@
       return result;
     }
 
+    // Daftar digambar ulang setiap ketukan; fokus papan ketik harus tetap di tombolnya.
     function render() {
+      const {audit: auditId, ada, present, absent: absentId, correct, confirm: confirmId} = document.activeElement?.dataset ?? {};
+      const focused = auditId ? `[data-audit="${auditId}"][data-ada="${ada}"]`
+        : present ? `[data-present="${present}"]` : absentId ? `[data-absent="${absentId}"]`
+        : correct ? `[data-correct="${correct}"]` : confirmId ? `[data-confirm="${confirmId}"]` : null;
+      draw();
+      if (focused) document.querySelector(focused)?.focus({preventScroll: true});
+    }
+
+    function draw() {
       const sesi = data.sesi;
       $("title").textContent = `G-02 Verifikasi Sesi · ${sesi.kelas} · ${sesi.mapel}`;
       $("badges").innerHTML = `
         <div>${esc(sesi.tanggal)} ${clock(sesi.mulai)}–${clock(sesi.selesai)}</div>
         <div class="mt-1">
           <span class="badge ${sesi.lencana.jaringan === "ONLINE" ? "text-bg-success" : "text-bg-secondary"}">
-            ${esc(sesi.lencana.jaringan)}
+            ${esc(istilah[sesi.lencana.jaringan])}
           </span>
           <span class="badge ${sesi.lencana.kamera === "OK" ? "text-bg-success" : "text-bg-warning"}">
-            Kamera ${esc(sesi.lencana.kamera)}
+            Kamera ${esc(istilah[sesi.lencana.kamera]).toLowerCase()}
           </span>
-          <span class="badge text-bg-primary">${esc(sessionLabel[sesi.status_sesi])}</span>
+          <span class="badge text-bg-primary">${esc(istilah[sesi.status_sesi])}</span>
         </div>`;
       $("summary").innerHTML = Object.entries({
         "Hadir": data.ringkasan.hadir,
         "Terlambat": data.ringkasan.terlambat,
         "Izin": data.ringkasan.izin,
-        "T1": data.ringkasan.t1,
-        "Opt-out": data.ringkasan.opt_out,
-        "Belum": data.ringkasan.belum_tercatat,
+        "Perlu konfirmasi": data.ringkasan.t1,
+        "Tanpa kamera": data.ringkasan.opt_out,
+        "Belum tercatat": data.ringkasan.belum_tercatat,
       }).map(([label, value]) => `
         <div class="col-4 col-md-2">
           <div class="card text-center p-2 h-100">
@@ -135,45 +151,46 @@
       $("audit-list").innerHTML = audit.length ? audit.map((item) => `
         <div class="d-flex align-items-center justify-content-between gap-2 border rounded p-2">
           <div class="small"><strong>${esc(item.nama)}</strong><br>${esc(item.siswa_id)}</div>
-          <div class="btn-group btn-group-sm" role="group">
+          <div class="btn-group" role="group" aria-label="Audit ${esc(item.nama)}">
             <button class="btn ${auditAnswers[item.siswa_id] === true ? "btn-success" : "btn-outline-success"}"
-              data-audit="${item.siswa_id}" data-ada="1">Ada</button>
+              data-audit="${item.siswa_id}" data-ada="1" aria-pressed="${auditAnswers[item.siswa_id] === true}">Ada</button>
             <button class="btn ${auditAnswers[item.siswa_id] === false ? "btn-danger" : "btn-outline-danger"}"
-              data-audit="${item.siswa_id}" data-ada="0">Tidak ada</button>
+              data-audit="${item.siswa_id}" data-ada="0" aria-pressed="${auditAnswers[item.siswa_id] === false}">Tidak ada</button>
           </div>
         </div>`).join("") : '<div class="small text-secondary">Tidak ada siswa berstatus kamera/lanjutan.</div>';
       $("student-list").innerHTML = data.siswa.map((student) => {
         const confirmation = openConfirmation(student);
         const isAbsent = absent.has(student.siswa_id);
-        const source = student.sumber_status ? ` · ${student.sumber_status}` : "";
+        const lanjutan = student.sumber_status === "LANJUTAN";
+        const source = student.sumber_status && !lanjutan ? ` · ${istilah[student.sumber_status]}` : "";
         return `
           <div class="border rounded p-2 ${isAbsent ? "bg-light" : ""}">
             <div class="d-flex justify-content-between gap-2">
               <div class="small">
                 <strong>${esc(student.nama)}</strong><br>
-                <span class="text-secondary">${esc(student.siswa_id)}${esc(source)}${student.opt_in ? "" : " · opt-out"}</span>
+                <span class="text-secondary">${esc(student.siswa_id)}${esc(source)}${student.opt_in ? "" : " · tanpa kamera"}</span>
               </div>
               <div class="text-end">
                 <span class="badge ${student.status_hadir === "ALFA" ? "text-bg-danger" : "text-bg-secondary"}">
-                  ${esc(statusLabel[student.status_hadir])}
+                  ${esc(istilah[student.status_hadir])}${lanjutan ? " (lanjutan)" : ""}
                 </span>
                 ${student.aal ? `<div class="small text-secondary">${student.aal}</div>` : ""}
               </div>
             </div>
             <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
               ${confirmation ? `
-                <select class="form-select form-select-sm" style="max-width:180px" data-confirm="${student.siswa_id}">
+                <select class="form-select" style="max-width:240px" aria-label="Kehadiran ${esc(student.nama)}" data-confirm="${student.siswa_id}">
                   <option value="">Pilih Hadir / Tidak hadir</option>
                   <option value="1" ${confirmations[student.siswa_id] === true ? "selected" : ""}>Hadir</option>
                   <option value="0" ${confirmations[student.siswa_id] === false ? "selected" : ""}>Tidak hadir</option>
                 </select>` : ""}
               ${canMarkPresent(student) ? `
-                <button class="btn btn-sm ${confirmations[student.siswa_id] ? "btn-success" : "btn-outline-success"}"
-                  data-present="${student.siswa_id}">${confirmations[student.siswa_id] ? "Batalkan tanda hadir" : "Tandai hadir"}</button>` : ""}
+                <button class="btn ${confirmations[student.siswa_id] ? "btn-success" : "btn-outline-success"}"
+                  data-present="${student.siswa_id}">${confirmations[student.siswa_id] ? "Batalkan tanda hadir" : "Tandai hadir"}<span class="visually-hidden"> ${esc(student.nama)}</span></button>` : ""}
               ${student.status_hadir === "HADIR" && !confirmation ? `
-                <button class="btn btn-sm ${isAbsent ? "btn-warning" : "btn-outline-warning"}"
-                  data-absent="${student.siswa_id}">${isAbsent ? "Batalkan tanda tidak hadir" : "Tandai tidak hadir"}</button>` : ""}
-              <button class="btn btn-sm btn-outline-secondary" data-correct="${student.siswa_id}">Koreksi</button>
+                <button class="btn ${isAbsent ? "btn-warning" : "btn-outline-warning"}"
+                  data-absent="${student.siswa_id}">${isAbsent ? "Batalkan tanda tidak hadir" : "Tandai tidak hadir"}<span class="visually-hidden"> ${esc(student.nama)}</span></button>` : ""}
+              <button class="btn btn-outline-secondary" data-correct="${student.siswa_id}">Koreksi<span class="visually-hidden"> ${esc(student.nama)}</span></button>
             </div>
           </div>`;
       }).join("");
@@ -240,24 +257,11 @@
       }
       const correctButton = event.target.closest("[data-correct]");
       if (correctButton) {
-        const siswaId = correctButton.dataset.correct;
-        const status = window.prompt("Status: HADIR, TERLAMBAT, SAKIT, IZIN, DISPENSASI, ALFA, BELUM_DIKETAHUI", "HADIR");
-        if (!status) return;
-        const alasan = window.prompt("Alasan koreksi wajib diisi");
-        if (!alasan) return;
-        fetch(`/api/v1/sesi/${sesiId}/koreksi`, {
-          method: "POST",
-          headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf},
-          body: JSON.stringify({siswa_id: siswaId, status_hadir: status, alasan}),
-        }).then(async (response) => {
-          if (!response.ok) {
-            const error = await response.json();
-            $("error").textContent = error.error ? error.error.message : "Koreksi gagal.";
-            $("error").hidden = false;
-          } else {
-            await load(siswaId);
-          }
-        });
+        const student = data.siswa.find((item) => item.siswa_id === correctButton.dataset.correct);
+        $("koreksi-form").reset();
+        $("koreksi-judul").textContent = `Koreksi ${student.nama}`;
+        $("koreksi").dataset.siswa = student.siswa_id;
+        $("koreksi").showModal();
         return;
       }
     });
@@ -268,6 +272,25 @@
         else delete confirmations[select.dataset.confirm];
         render();
       }
+    });
+    $("koreksi-batal").addEventListener("click", () => $("koreksi").close());
+    $("koreksi-form").addEventListener("submit", async () => {
+      const siswaId = $("koreksi").dataset.siswa;
+      const response = await fetch(`/api/v1/sesi/${sesiId}/koreksi`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf},
+        body: JSON.stringify({
+          siswa_id: siswaId, status_hadir: $("koreksi-status").value, alasan: $("koreksi-alasan").value,
+        }),
+      });
+      if (response.ok) {
+        $("error").hidden = true;
+        await load(siswaId);
+        return;
+      }
+      const error = await response.json();
+      $("error").textContent = error.error ? error.error.message : "Koreksi gagal.";
+      $("error").hidden = false;
     });
     $("save").addEventListener("click", async () => {
       $("error").hidden = true;

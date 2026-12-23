@@ -15,11 +15,11 @@
             <label class="form-label" for="password">Kata sandi</label>
             <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
           </div>
-          <button class="btn btn-primary w-100" type="submit" style="min-height:48px">Masuk</button>
-          <p id="login-error" class="text-danger small mt-3 mb-0" hidden></p>
+          <button class="btn btn-primary w-100" type="submit">Masuk</button>
+          <p id="login-error" class="text-danger small mt-3 mb-0" role="alert" hidden></p>
         </form>
         {% if portal %}
-          <p class="small text-center mt-3 mb-0"><a href="/portal/aktivasi">Aktivasi dengan kode consent</a></p>
+          <p class="small text-center mt-3 mb-0"><a class="tautan" href="/portal/aktivasi">Aktivasi dengan kode consent</a></p>
         {% endif %}
       </div>
     </div>

@@ -16,16 +16,16 @@
         <fieldset class="mt-2">
           <legend class="visually-hidden">Peran {{ item.nama }}</legend>
           {% for role, label in labels.items() %}
-            <label class="me-3 py-2"><input class="form-check-input" type="checkbox" name="peran" value="{{ role }}" {% if role in item.peran %}checked{% endif %}> {{ label }}</label>
+            <label class="centang me-3"><input class="form-check-input" type="checkbox" name="peran" value="{{ role }}" {% if role in item.peran %}checked{% endif %}> {{ label }}</label>
           {% endfor %}
-          <label class="me-3 py-2"><input class="form-check-input" type="checkbox" name="aktif" {% if item.aktif %}checked{% endif %}> Aktif</label>
+          <label class="centang me-3"><input class="form-check-input" type="checkbox" name="aktif" {% if item.aktif %}checked{% endif %}> Aktif</label>
         </fieldset>
         <div class="d-flex flex-wrap gap-2 align-items-center">
-          <button class="btn btn-outline-primary simpan" type="submit" style="min-height:48px">Simpan</button>
+          <button class="btn btn-outline-primary simpan" type="submit">Simpan</button>
           {% if item.id != own_id %}
-            <button class="btn btn-outline-secondary atur-ulang" type="button" style="min-height:48px">Buat sandi awal baru</button>
+            <button class="btn btn-outline-secondary atur-ulang" type="button">Buat sandi awal baru</button>
           {% else %}
-            <a class="btn btn-outline-secondary" href="/akun/sandi" style="min-height:48px;line-height:2.1">Ganti sandi</a>
+            <a class="btn btn-outline-secondary" href="/akun/sandi">Ganti sandi</a>
           {% endif %}
           <strong class="kode" aria-live="polite"></strong>
         </div>

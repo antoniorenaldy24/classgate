@@ -9,25 +9,26 @@
       href="{{ bootstrap_css }}"
       rel="stylesheet"
     >
-    <link rel="stylesheet" href="/static/app.css">
+    <link rel="stylesheet" href="{{ aset['app.css'] }}">
   </head>
   <body>
+    <a class="lewati" href="#isi">Langsung ke isi</a>
     <nav class="navbar navbar-expand bg-dark navbar-dark" aria-label="Utama">
       <div class="container">
         <a class="navbar-brand" href="{{ '/beranda' if csrf_token else '/' }}">{{ app_name }}</a>
         {% if csrf_token %}
-          <button id="keluar" class="btn btn-outline-light btn-sm" type="button" style="min-height:48px">Keluar</button>
+          <button id="keluar" class="btn btn-outline-light" type="button">Keluar</button>
         {% else %}
           <span class="navbar-text text-light small">v{{ version }}</span>
         {% endif %}
       </div>
     </nav>
     {% block menu %}{% endblock %}
-    <main class="container py-4">
+    <main id="isi" class="container py-4" tabindex="-1" style="outline:0">
       {% block content %}{% endblock %}
     </main>
     {% block after %}{% endblock %}
-    <script src="/static/app.js"></script>
+    <script src="{{ aset['app.js'] }}"></script>
     {% block script %}{% endblock %}
   </body>
 </html>

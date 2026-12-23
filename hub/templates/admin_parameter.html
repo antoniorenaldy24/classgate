@@ -3,7 +3,7 @@
 {% block isi %}
   <h1 class="h4 mb-1">A-05 Ambang</h1>
   <p class="text-secondary">Ubah hanya berdasarkan hasil ukur yang tertulis di kolom Dasar. Setiap perubahan tercatat, dan node memakainya dalam 1 menit.</p>
-  <div class="table-responsive bg-white border rounded-3">
+  <div class="table-responsive bg-white border rounded-3" tabindex="0" role="region" aria-label="Daftar ambang">
     <table class="table align-middle mb-0">
       <thead><tr><th scope="col">Ambang</th><th scope="col">Dasar</th><th scope="col">Bawaan</th><th scope="col">Nilai</th></tr></thead>
       <tbody>
@@ -14,8 +14,8 @@
             <td>{{ defaults[key] if defaults[key] is not none else "mati" }}</td>
             <td>
               <form class="d-flex gap-2 ambang" data-kunci="{{ key }}" data-label="{{ rule.label }}">
-                <input class="form-control" style="min-width:7rem;min-height:48px" id="{{ key }}" type="number" step="{{ 1 if rule.whole else 'any' }}" min="{{ rule.low }}" max="{{ rule.high }}" value="{{ values[key] if values[key] is not none else '' }}" {% if rule.optional %}placeholder="mati"{% else %}required{% endif %}>
-                <button class="btn btn-outline-primary" type="submit" style="min-height:48px">Simpan</button>
+                <input class="form-control" style="min-width:7rem" id="{{ key }}" type="number" step="{{ 1 if rule.whole else 'any' }}" min="{{ rule.low }}" max="{{ rule.high }}" value="{{ values[key] if values[key] is not none else '' }}" {% if rule.optional %}placeholder="mati"{% else %}required{% endif %}>
+                <button class="btn btn-outline-primary" type="submit">Simpan<span class="visually-hidden"> {{ rule.label }}</span></button>
               </form>
             </td>
           </tr>

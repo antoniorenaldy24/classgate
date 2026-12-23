@@ -3,31 +3,31 @@
 {% block content %}
   <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
     <div>
-      <a class="small text-decoration-none" href="/guru">← Beranda guru</a>
+      <a class="tautan small" href="/guru">← Beranda guru</a>
       <h1 class="h5 mb-0">W-01 Keputusan Izin</h1>
     </div>
   </div>
-  <div id="notice" class="alert alert-warning small py-2" hidden></div>
+  <div id="notice" class="alert alert-warning small py-2" role="alert" hidden></div>
   <div class="d-grid gap-2">
     {% for item in items %}
       <div class="card p-3">
         <div class="d-flex justify-content-between gap-2">
           <div>
             <strong>{{ item.siswa_nama }}</strong>
-            <div class="small text-secondary">{{ item.kategori_izin }} · {{ item.mulai }}–{{ item.selesai }}</div>
+            <div class="small text-secondary">{{ item.kategori_izin | istilah }} · {{ item.mulai }}–{{ item.selesai }}</div>
             {% if item.catatan %}<div class="small mt-1">{{ item.catatan }}</div>{% endif %}
           </div>
           <span class="badge {{ 'text-bg-success' if item.status_izin == 'DISETUJUI' else 'text-bg-danger' if item.status_izin == 'DITOLAK' else 'text-bg-warning' }}">
-            {{ item.status_izin }}
+            {{ item.status_izin | istilah }}
           </span>
         </div>
         <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
           {% if item.berkas_ada %}
-            <a class="btn btn-sm btn-outline-secondary" href="/api/v1/izin/{{ item.id }}/berkas" target="_blank">Lihat bukti</a>
+            <a class="btn btn-outline-secondary" href="/api/v1/izin/{{ item.id }}/berkas" target="_blank">Lihat bukti<span class="visually-hidden"> {{ item.siswa_nama }}</span></a>
           {% endif %}
           {% if item.status_izin == "MENUNGGU" %}
-            <button class="btn btn-sm btn-success" data-decide="{{ item.id }}" data-status="DISETUJUI">Setujui</button>
-            <button class="btn btn-sm btn-danger" data-decide="{{ item.id }}" data-status="DITOLAK">Tolak</button>
+            <button class="btn btn-success" data-decide="{{ item.id }}" data-status="DISETUJUI">Setujui<span class="visually-hidden"> izin {{ item.siswa_nama }}</span></button>
+            <button class="btn btn-danger" data-decide="{{ item.id }}" data-status="DITOLAK">Tolak<span class="visually-hidden"> izin {{ item.siswa_nama }}</span></button>
           {% endif %}
         </div>
       </div>
@@ -60,7 +60,7 @@
       }
       const result = await response.json();
       if (result.konflik_bukti) {
-        notice.textContent = "Peringatan: ada bukti kamera (DETECTED) pada sesi yang dicakup.";
+        notice.textContent = "Peringatan: kamera mencatat siswa ini pada sesi yang dicakup izin.";
         notice.hidden = false;
       }
       window.location.reload();

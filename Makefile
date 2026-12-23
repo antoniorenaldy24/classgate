@@ -50,7 +50,7 @@ e2e: ## Semua uji end-to-end; syarat rilis milestone (J-05, RPL-19)
 	$(UV_RUN) pytest tests/e2e
 
 lab-up: ## Nyalakan lab uji internal (J-06)
-	@echo "belum diimplementasikan (J-06)"; exit 1
+	$(UV_RUN) python -m tools.lab
 
 models: ## Unduh model yang tercatat di models/manifest.yaml (SC-17)
 	$(UV_RUN) python -m tools.models

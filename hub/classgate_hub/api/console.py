@@ -1,7 +1,7 @@
-"""Konsol Admin TI: A-01, A-03, A-05, A-06, A-07, akun staf, dan persetujuan.
+"""Konsol Admin TI: A-01, A-03, A-05, A-06, A-07, akurasi harian, akun staf, dan persetujuan.
 
-Pemilik: RPL — RPL-14, RPL-16.
-Rujukan: SSOT §8.8, §11.3.
+Pemilik: RPL — RPL-14, RPL-16; SC — SC-18.
+Rujukan: SSOT §8.8, §9.9, §11.3.
 """
 
 from __future__ import annotations
@@ -303,6 +303,13 @@ def notifications_page(request: Request, db: DbSession, _: AdminRead) -> HTMLRes
         live=request.app.state.settings.notify_mode == "LIVE",
         summary=console.notification_summary(db),
     )
+
+
+@router.get("/admin/akurasi", response_class=HTMLResponse, include_in_schema=False)
+def accuracy_page(request: Request, db: DbSession, _: AdminRead) -> HTMLResponse:
+    """SC-18: ringkasan akurasi harian dari event kamera, tanpa citra."""
+
+    return _screen(request, "admin_akurasi.html", "akurasi", summary=console.accuracy_summary(db))
 
 
 @router.get("/admin/akun", response_class=HTMLResponse, include_in_schema=False)

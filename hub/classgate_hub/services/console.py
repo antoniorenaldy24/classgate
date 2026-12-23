@@ -1,24 +1,25 @@
-"""Data layar Admin TI: kesiapan, perangkat, persetujuan, dan notifikasi.
+"""Data layar Admin TI: kesiapan, perangkat, persetujuan, notifikasi, dan akurasi harian.
 
-Pemilik: RPL — RPL-14, RPL-16.
-Rujukan: SSOT §9.10; C300 §8.2.
+Pemilik: RPL — RPL-14, RPL-16; SC — SC-18.
+Rujukan: SSOT §9.9, §9.10; C300 §8.2.
 """
 
 from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Final
 
 from classgate_common.enums import KeputusanPnc, StatusConsent
-from classgate_common.timeutil import WIB, now_wib
-from sqlalchemy import Select, distinct, func, select
+from classgate_common.timeutil import WIB, now_wib, parse_timestamp
+from sqlalchemy import Select, distinct, func, or_, select
 from sqlalchemy.orm import Session
 
 from classgate_hub.labels import istilah
 from classgate_hub.models import (
     ConsentBiometrik,
+    EventNode,
     Guru,
     Jadwal,
     Kelas,
@@ -268,5 +269,125 @@ NOTIFICATION_LABELS: Final = {
     "GAGAL": "Gagal",
 }
 
+ACCURACY_EVENT_TYPES: Final = ("DETECTED", "T1_QUALITY", "PAD_REJECT", "UNMATCHED_COUNT")
+ACCURACY_DAYS: Final = 30
+"""Jendela bawaan pemantauan harian, dihitung mundur dari tanggal event terbaru."""
 
-__all__ = ["Step", "consent_rows", "device_rows", "notification_summary", "readiness"]
+
+def _empty_counts() -> dict[str, int]:
+    return {"detected": 0, "t1_quality": 0, "unmatched": 0, "pad_reject": 0}
+
+
+def _event_day(row: Any) -> date:
+    """Tanggal WIB efektif event: waktu terima hub untuk clock_suspect, lalu waktu lintas."""
+
+    if row.clock_suspect and row.diterima_pada is not None:
+        received = _wib(row.diterima_pada)
+        assert received is not None
+        return received.date()
+    payload = row.payload if isinstance(row.payload, dict) else {}
+    crossing = payload.get("waktu_lintas")
+    if not row.clock_suspect and isinstance(crossing, str) and crossing.strip():
+        try:
+            return parse_timestamp(crossing).astimezone(WIB).date()
+        except ValueError:
+            pass
+    moment = _wib(row.ts)
+    assert moment is not None
+    return moment.date()
+
+
+def _unmatched_count(value: object) -> int:
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return value
+    return 0
+
+
+def _accuracy_totals(day: date | None, counts: dict[str, int]) -> dict[str, Any]:
+    detected = counts["detected"]
+    t1_quality = counts["t1_quality"]
+    unmatched = counts["unmatched"]
+    pad_reject = counts["pad_reject"]
+    total = detected + t1_quality + unmatched + pad_reject
+    tercapai = detected + unmatched + pad_reject
+    row: dict[str, Any] = {"tanggal": day} if day is not None else {}
+    row.update(
+        {
+            "total_track": total,
+            "tercapai": tercapai,
+            "capture_rate": tercapai / total if total else None,
+            "t1_quality": t1_quality,
+            "proporsi_t1": t1_quality / total if total else None,
+            "detected": detected,
+            "unmatched": unmatched,
+            "pad_reject": pad_reject,
+        }
+    )
+    return row
+
+
+def accuracy_summary(session: Session, *, days: int = ACCURACY_DAYS) -> dict[str, Any]:
+    """Ringkasan harian capture rate, T1, tak dikenal, dan penolakan PAD dari event.
+
+    Hanya membaca metadata event yang diperlukan; tidak ada citra atau identitas siswa
+    yang dikembalikan. Tanggal mengikuti waktu efektif event (SSOT §9.9): event
+    ``clock_suspect`` memakai waktu terima hub, event lain memakai ``waktu_lintas``
+    bila ada, lalu ``ts``. Rasio dihitung dari total lintasan, bukan rata-rata harian.
+    """
+
+    latest = session.scalar(
+        select(func.max(EventNode.ts)).where(EventNode.type.in_(ACCURACY_EVENT_TYPES))
+    )
+    if latest is None:
+        return {"harian": [], "total": _accuracy_totals(None, _empty_counts()), "ada_data": False}
+    latest_wib = _wib(latest)
+    assert latest_wib is not None
+    window = max(int(days), 1)
+    cutoff = latest_wib - timedelta(days=window + 1)
+    by_day: dict[date, dict[str, int]] = {}
+    rows = session.execute(
+        select(
+            EventNode.type,
+            EventNode.ts,
+            EventNode.clock_suspect,
+            EventNode.diterima_pada,
+            EventNode.payload,
+        ).where(
+            EventNode.type.in_(ACCURACY_EVENT_TYPES),
+            or_(EventNode.ts >= cutoff, EventNode.diterima_pada >= cutoff),
+        )
+    )
+    for row in rows:
+        day = _event_day(row)
+        counts = by_day.setdefault(day, _empty_counts())
+        if row.type == "DETECTED":
+            counts["detected"] += 1
+        elif row.type == "T1_QUALITY":
+            counts["t1_quality"] += 1
+        elif row.type == "PAD_REJECT":
+            counts["pad_reject"] += 1
+        elif row.type == "UNMATCHED_COUNT":
+            payload = row.payload if isinstance(row.payload, dict) else {}
+            counts["unmatched"] += _unmatched_count(payload.get("jumlah"))
+    chosen = sorted(by_day, reverse=True)[:window]
+    harian = [_accuracy_totals(day, by_day[day]) for day in chosen]
+    total_counts = _empty_counts()
+    for day in chosen:
+        for key, value in by_day[day].items():
+            total_counts[key] += value
+    return {
+        "harian": harian,
+        "total": _accuracy_totals(None, total_counts),
+        "ada_data": bool(harian),
+    }
+
+
+__all__ = [
+    "ACCURACY_EVENT_TYPES",
+    "Step",
+    "accuracy_summary",
+    "consent_rows",
+    "device_rows",
+    "notification_summary",
+    "readiness",
+]

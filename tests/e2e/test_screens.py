@@ -107,6 +107,7 @@ def test_every_screen_is_accessible_and_uses_plain_terms(school: School) -> None
                     "persetujuan",
                     "tiket",
                     "notifikasi",
+                    "akurasi",
                     "parameter",
                 )
             ],

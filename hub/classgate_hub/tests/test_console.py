@@ -6,14 +6,14 @@ import io
 import json
 import zipfile
 from collections.abc import Iterator
-from datetime import date, time
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any
 
 import pytest
 from classgate_common.enums import Peran, StatusConsent
 from classgate_common.signing import generate_private_key, public_key_base64
-from classgate_common.timeutil import now_wib
+from classgate_common.timeutil import WIB, now_wib
 from classgate_hub.app import create_app
 from classgate_hub.auth.service import create_user
 from classgate_hub.ingest.config import build_config
@@ -22,6 +22,7 @@ from classgate_hub.ingest.rules import RULES
 from classgate_hub.models import (
     Base,
     ConsentBiometrik,
+    EventNode,
     Guru,
     Jadwal,
     KarantinaEvent,
@@ -33,6 +34,7 @@ from classgate_hub.models import (
     WaliMurid,
 )
 from classgate_hub.scheduler.service import SessionScheduler
+from classgate_hub.services import console
 from classgate_hub.settings import Settings
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -333,7 +335,179 @@ def test_tickets_and_quarantine(app: FastAPI, admin: Akun, filled: Any) -> None:
     assert "Bayangan" in admin.http.get("/admin/notifikasi").text
 
 
-SCREENS = ("perangkat", "impor", "akun", "persetujuan", "tiket", "notifikasi", "parameter")
+def _accuracy_event(
+    node_id: str,
+    seq: int,
+    type_: str,
+    ts: datetime,
+    *,
+    payload: dict[str, Any] | None = None,
+    clock_suspect: bool = False,
+    diterima_pada: datetime | None = None,
+) -> EventNode:
+    return EventNode(
+        event_id=f"01JACCURACY{seq:08d}",
+        node_id=node_id,
+        seq=seq,
+        type=type_,
+        ts=ts,
+        payload=payload or {},
+        clock_suspect=clock_suspect,
+        prev_hash="0" * 64,
+        hash="0" * 64,
+        sig=b"",
+        diterima_pada=diterima_pada or ts,
+    )
+
+
+def test_accuracy_summary_groups_events_by_effective_day(app: FastAPI, admin: Akun) -> None:
+    def at(day: int, hour: int, minute: int) -> datetime:
+        return datetime(2027, 1, day, hour, minute, tzinfo=WIB)
+
+    with app.state.session_factory() as session:
+        session.add(Node(id="node-acc"))
+        session.flush()
+        session.add_all(
+            [
+                _accuracy_event(
+                    "node-acc",
+                    1,
+                    "DETECTED",
+                    at(11, 7, 0),
+                    payload={
+                        "waktu_lintas": "2027-01-11T07:00:00.000+07:00",
+                        "siswa_id": "sis-9999",
+                    },
+                ),
+                _accuracy_event(
+                    "node-acc",
+                    2,
+                    "DETECTED",
+                    at(12, 0, 1),
+                    payload={
+                        "waktu_lintas": "2027-01-11T23:59:00.000+07:00",
+                        "siswa_id": "sis-8888",
+                    },
+                ),
+                _accuracy_event(
+                    "node-acc",
+                    3,
+                    "T1_QUALITY",
+                    at(11, 7, 5),
+                    payload={"waktu_lintas": "2027-01-11T07:05:00.000+07:00"},
+                ),
+                _accuracy_event("node-acc", 4, "T1_QUALITY", at(11, 7, 6)),
+                _accuracy_event(
+                    "node-acc",
+                    5,
+                    "PAD_REJECT",
+                    at(11, 7, 7),
+                    payload={"kandidat_siswa_id": "sis-7777"},
+                ),
+                _accuracy_event(
+                    "node-acc", 6, "UNMATCHED_COUNT", at(11, 7, 10), payload={"jumlah": 3}
+                ),
+                _accuracy_event(
+                    "node-acc",
+                    7,
+                    "DETECTED",
+                    at(11, 23, 59),
+                    payload={
+                        "waktu_lintas": "2027-01-11T20:00:00.000+07:00",
+                        "siswa_id": "sis-6666",
+                    },
+                    clock_suspect=True,
+                    diterima_pada=at(12, 0, 1),
+                ),
+                _accuracy_event("node-acc", 8, "HEARTBEAT", at(11, 7, 11), payload={"cpu_pct": 1}),
+                _accuracy_event(
+                    "node-acc", 9, "UNMATCHED_COUNT", at(11, 7, 12), payload={"jumlah": -2}
+                ),
+                _accuracy_event("node-acc", 10, "UNMATCHED_COUNT", at(11, 7, 13)),
+            ]
+        )
+        session.commit()
+        summary = console.accuracy_summary(session)
+        assert summary["ada_data"] is True
+        assert [item["tanggal"] for item in summary["harian"]] == [
+            date(2027, 1, 12),
+            date(2027, 1, 11),
+        ]
+        latest, first = summary["harian"]
+        assert latest["total_track"] == 1
+        assert latest["tercapai"] == 1
+        assert latest["capture_rate"] == pytest.approx(1.0)
+        assert latest["t1_quality"] == 0
+        assert latest["proporsi_t1"] == pytest.approx(0.0)
+        assert (latest["detected"], latest["unmatched"], latest["pad_reject"]) == (1, 0, 0)
+        assert first["total_track"] == 8
+        assert first["tercapai"] == 6
+        assert first["capture_rate"] == pytest.approx(0.75)
+        assert first["t1_quality"] == 2
+        assert first["proporsi_t1"] == pytest.approx(0.25)
+        assert (first["detected"], first["unmatched"], first["pad_reject"]) == (2, 3, 1)
+        total = summary["total"]
+        assert total["total_track"] == 9
+        assert total["tercapai"] == 7
+        assert total["capture_rate"] == pytest.approx(7 / 9)
+        assert total["t1_quality"] == 2
+        assert total["proporsi_t1"] == pytest.approx(2 / 9)
+        assert (total["detected"], total["unmatched"], total["pad_reject"]) == (3, 3, 1)
+        assert "sis-9999" not in str(summary)
+        assert [
+            item["tanggal"] for item in console.accuracy_summary(session, days=1)["harian"]
+        ] == [date(2027, 1, 12)]
+
+    page = admin.http.get("/admin/akurasi")
+    assert page.status_code == 200
+    assert "Pemantauan akurasi harian" in page.text
+    assert "12-01-2027" in page.text and "11-01-2027" in page.text
+    assert "75,0%" in page.text and "100,0%" in page.text and "77,8%" in page.text
+    assert "Tak dikenal" in page.text and "Ditolak PAD" in page.text
+    for hidden in (
+        "PAD_REJECT",
+        "UNMATCHED_COUNT",
+        "T1_QUALITY",
+        "sis-9999",
+        "sis-8888",
+        "sis-7777",
+    ):
+        assert hidden not in page.text
+
+
+def test_accuracy_summary_empty_and_screen_empty(app: FastAPI, admin: Akun) -> None:
+    with app.state.session_factory() as session:
+        summary = console.accuracy_summary(session)
+    assert summary == {
+        "harian": [],
+        "total": {
+            "total_track": 0,
+            "tercapai": 0,
+            "capture_rate": None,
+            "t1_quality": 0,
+            "proporsi_t1": None,
+            "detected": 0,
+            "unmatched": 0,
+            "pad_reject": 0,
+        },
+        "ada_data": False,
+    }
+    page = admin.http.get("/admin/akurasi")
+    assert page.status_code == 200
+    assert "Belum ada event kamera untuk ringkasan akurasi." in page.text
+    assert "<table" not in page.text
+
+
+SCREENS = (
+    "perangkat",
+    "impor",
+    "akun",
+    "persetujuan",
+    "tiket",
+    "notifikasi",
+    "akurasi",
+    "parameter",
+)
 
 
 @pytest.mark.parametrize("name", SCREENS)

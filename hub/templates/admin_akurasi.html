@@ -1,0 +1,48 @@
+{% extends "admin_base.html" %}
+{% block title %}Pemantauan akurasi harian — {{ app_name }}{% endblock %}
+{% block isi %}
+  {% macro persen(value) %}{{ "-" if value is none else "%.1f"|format(value * 100)|replace(".", ",") ~ "%" }}{% endmacro %}
+  <h1 class="h4 mb-1">Pemantauan akurasi harian</h1>
+  <p class="text-secondary">Ringkasan harian dari event kamera, tanpa citra wajah. Capture rate adalah lintasan tercapai dibagi seluruh lintasan. T1 adalah lintasan dengan kualitas wajah kurang. Tak dikenal adalah hitungan wajah yang tidak cocok dengan daftar siswa. Ditolak PAD adalah lintasan yang ditolak pemeriksaan keaslian.</p>
+  {% if summary.harian %}
+    <div class="table-responsive bg-white border rounded-3 mb-3" tabindex="0" role="region" aria-label="Ringkasan akurasi harian">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Tanggal</th>
+            <th scope="col" class="text-end">Total lintasan</th>
+            <th scope="col" class="text-end">Capture rate</th>
+            <th scope="col" class="text-end">T1</th>
+            <th scope="col" class="text-end">Tak dikenal</th>
+            <th scope="col" class="text-end">Ditolak PAD</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in summary.harian %}
+            <tr>
+              <th scope="row" class="fw-normal">{{ item.tanggal.strftime("%d-%m-%Y") }}</th>
+              <td class="text-end">{{ item.total_track }}</td>
+              <td class="text-end">{{ persen(item.capture_rate) }}</td>
+              <td class="text-end">{{ item.t1_quality }} <span class="small text-secondary">({{ persen(item.proporsi_t1) }})</span></td>
+              <td class="text-end">{{ item.unmatched }}</td>
+              <td class="text-end">{{ item.pad_reject }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr class="fw-bold">
+            <th scope="row">Jumlah</th>
+            <td class="text-end">{{ summary.total.total_track }}</td>
+            <td class="text-end">{{ persen(summary.total.capture_rate) }}</td>
+            <td class="text-end">{{ summary.total.t1_quality }} <span class="small text-secondary">({{ persen(summary.total.proporsi_t1) }})</span></td>
+            <td class="text-end">{{ summary.total.unmatched }}</td>
+            <td class="text-end">{{ summary.total.pad_reject }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="small text-secondary">Ditampilkan paling banyak 30 hari terakhir yang memiliki event. Event dengan jam dicurigai dikelompokkan menurut waktu terima hub dalam WIB; event lain menurut waktu lintas, lalu waktu event. Rasio total dihitung dari jumlah seluruh lintasan, bukan rata-rata harian.</p>
+  {% else %}
+    <p class="text-secondary">Belum ada event kamera untuk ringkasan akurasi.</p>
+  {% endif %}
+{% endblock %}

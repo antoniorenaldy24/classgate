@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from tools.lab import (
+    AVFOUNDATION_FRAMERATE,
+    AVFOUNDATION_VIDEO_SIZE,
     SOURCE_C100,
     SOURCE_WEBCAM,
     LabConfigError,
@@ -155,6 +159,20 @@ def test_webcam_ffmpeg_encodes_h264_without_audio() -> None:
     assert command[command.index("-c:v") + 1] == "libx264"
     assert "-an" in command
     assert command[-1] == "rtsp://127.0.0.1:8554/live"
+    assert "-framerate" not in command
+
+
+def test_darwin_webcam_sets_supported_framerate_and_size_before_input() -> None:
+    config = lab_config_from_env({"LAB_SOURCE": "webcam"}, system="darwin")
+    command = build_ffmpeg_command(config)
+    assert command[command.index("-f") + 1] == "avfoundation"
+    assert command[command.index("-framerate") + 1] == AVFOUNDATION_FRAMERATE
+    assert command[command.index("-video_size") + 1] == AVFOUNDATION_VIDEO_SIZE
+    assert command.index("-framerate") < command.index("-i")
+    assert command.index("-video_size") < command.index("-i")
+    assert command[command.index("-i") + 1] == "0"
+    assert command[command.index("-c:v") + 1] == "libx264"
+    assert "-an" in command
 
 
 def test_mediamtx_config_and_summary_never_contain_credentials() -> None:
@@ -176,14 +194,33 @@ def test_mediamtx_config_and_summary_never_contain_credentials() -> None:
         assert "palsu" not in text
         assert "token=xyz" not in text
     assert "rtspAddress: :9554" in mtx
-    assert "protocols: [tcp]" in mtx
+    assert "rtspTransports: [tcp]" in mtx
+    assert "protocols:" not in mtx
     assert "srt: no" in mtx
+    assert "moq: no" in mtx
+    assert "ui: no" in mtx
     assert "playback: no" in mtx
-    assert "rtspTransports" not in mtx
     assert "  pintu: {}" in mtx
     assert "url_node: rtsp://192.0.2.10:9554/pintu" in summary
     assert "kamera: rtsp://<disamarkan>" in summary
     assert "kamera.contoh" not in summary
+
+
+def test_mediamtx_binary_accepts_generated_config(tmp_path: Path) -> None:
+    binary = shutil.which("mediamtx")
+    if binary is None:
+        pytest.skip("binary mediamtx tidak terpasang")
+    config = lab_config_from_env({"LAB_SOURCE": "webcam"}, system="darwin")
+    path = tmp_path / "mediamtx.yml"
+    path.write_text(build_mediamtx_config(config), encoding="utf-8")
+    result = subprocess.run(
+        [binary, "--validate-conf", str(path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_sanitize_and_redact_url() -> None:

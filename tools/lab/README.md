@@ -10,9 +10,9 @@ Rujukan: SSOT §4.3, §15.1, §17; TASKS.md J-06.
 ## Prasyarat
 
 - `ffmpeg` dan `ffprobe` di `PATH`.
-- MediaMTX 1.9.x di `PATH` dengan nama `mediamtx`, atau tunjuk path-nya lewat
-  `LAB_MEDIAMTX_BIN`. Unduh/pasang manual dari rilis resmi MediaMTX; alat ini
-  tidak mengunduh berkas apa pun.
+- MediaMTX v1.23.x di `PATH` dengan nama `mediamtx`, atau tunjuk path-nya
+  lewat `LAB_MEDIAMTX_BIN`. Unduh/pasang manual dari rilis resmi MediaMTX;
+  alat ini tidak mengunduh berkas apa pun.
 - Python workspace lewat `uv run --all-packages`.
 
 Contoh di macOS:
@@ -70,8 +70,9 @@ uv run --all-packages python -m tools.lab --check
 Saat berjalan, MediaMTX mendengarkan di semua antarmuka pada
 `LAB_RTSP_PORT` (transport TCP) dan ffmpeg mengambil sumber lalu menerbitkan
 video saja ke MediaMTX. Untuk C100, ffmpeg menarik RTSP kamera lewat TCP dengan
-`-map 0:v:0 -an -c:v copy`; audio kamera tidak diteruskan. Untuk webcam, ffmpeg
-mengodekan ulang ke H.264.
+`-map 0:v:0 -an -c:v copy`; audio kamera tidak diteruskan. Untuk webcam macOS
+(`avfoundation`), ffmpeg memakai `-framerate 30 -video_size 1280x720` sebelum
+`-i` agar cocok dengan mode webcam Mac, lalu mengodekan ulang ke H.264.
 
 Arahkan node di VM ke URL relay yang dicetak (`url_node`), misalnya di
 `/etc/classgate/node.env` VM (jangan di repo):
@@ -90,8 +91,8 @@ sumber terputus; MediaMTX dan ffmpeg dihentikan saat CLI berhenti.
 
 - Konfigurasi MediaMTX ditulis ke `var/lab/mediamtx.yml` (diabaikan Git) dan
   tidak memuat URL/kredensial kamera. MediaMTX dijalankan dengan path config
-  eksplisit, hanya RTSP/TCP aktif, dan API/metrik/playback/SRT/RTMP/HLS/WebRTC
-  dimatikan.
+  eksplisit, hanya RTSP/TCP aktif, dan API/metrik/playback/UI/SRT/RTMP/HLS/
+  WebRTC/MoQ dimatikan.
 - Relay tidak memakai autentikasi dan mendengarkan di semua antarmuka pada
   `LAB_RTSP_PORT`. Jalankan hanya di jaringan lab tepercaya (laptop/VM); jangan
   buka port tersebut ke internet atau jaringan sekolah.

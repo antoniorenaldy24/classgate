@@ -31,6 +31,8 @@ VALID_SOURCES = (SOURCE_WEBCAM, SOURCE_C100)
 DEFAULT_RTSP_PORT = 8554
 DEFAULT_RTSP_PATH = "live"
 DEFAULT_RTSP_HOST = "127.0.0.1"
+AVFOUNDATION_FRAMERATE = "30"
+AVFOUNDATION_VIDEO_SIZE = "1280x720"
 
 _RTSP_URL_RE = re.compile(r"rtsps?://[^\s\"'<>]+")
 _PATH_RE = re.compile(r"[A-Za-z0-9_-]+")
@@ -290,13 +292,15 @@ def build_mediamtx_config(config: LabConfig) -> str:
                 "metrics: no",
                 "pprof: no",
                 "playback: no",
+                "ui: no",
                 "rtmp: no",
                 "hls: no",
                 "webrtc: no",
                 "srt: no",
+                "moq: no",
                 "rtsp: yes",
                 f"rtspAddress: :{config.rtsp_port}",
-                "protocols: [tcp]",
+                "rtspTransports: [tcp]",
                 "paths:",
                 f"  {config.rtsp_path}: {{}}",
             ]
@@ -310,7 +314,15 @@ def build_ffmpeg_command(config: LabConfig, *, ffmpeg: str = "ffmpeg") -> list[s
 
     command = [ffmpeg, "-hide_banner", "-loglevel", "warning", "-nostdin"]
     if config.source == SOURCE_WEBCAM:
-        command += ["-f", config.webcam_format, "-i", config.webcam_device]
+        command += ["-f", config.webcam_format]
+        if config.webcam_format == "avfoundation":
+            command += [
+                "-framerate",
+                AVFOUNDATION_FRAMERATE,
+                "-video_size",
+                AVFOUNDATION_VIDEO_SIZE,
+            ]
+        command += ["-i", config.webcam_device]
     elif config.source == SOURCE_C100:
         command += ["-rtsp_transport", "tcp", "-i", config.camera_url]
     else:  # pragma: no cover - LabConfig hanya dibuat lewat validasi

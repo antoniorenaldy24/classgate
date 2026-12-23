@@ -18,8 +18,9 @@ SSOT §6 mengunci inferensi ke ONNX Runtime CPU ≥ 1.19 untuk pengenal dan PAD
 berformat ONNX. Kandidat PAD adalah MiniFASNet "atau setara"; pilihan final
 baru dikunci pada G-3/SC-17 setelah evaluasi APCER ≤ 5% dan BPCER ≤ 5% pada
 ≥ 40 serangan ditambah data asli dari SC-02. Repo bersifat publik, sehingga
-bobot model tidak boleh di-commit sebelum lisensi dan sumbernya jelas; saat
-ini `models/manifest.yaml` masih kosong.
+bobot model tidak boleh di-commit sebelum lisensi dan sumbernya jelas; kandidat
+yang terverifikasi dan batasan lisensinya dicatat di `models/manifest.yaml`
+dan `docs/adr/0002-pemilihan-model.md` (status ADR-0002 masih `proposed`).
 
 ## Keputusan
 
@@ -56,11 +57,16 @@ ini `models/manifest.yaml` masih kosong.
   pemeriksaan 2026-12-16.
 - Lisensi Apache-2.0 atas kode repositori tersebut **belum tentu** mencakup
   berkas bobot terlatih (`.pth`) atau berkas ONNX hasil ekspor/konversi pihak
-  ketiga. Status lisensi bobot dan berkas ONNX yang akan dipakai belum final.
+  ketiga. Pemeriksaan 2026-12-22 menemukan konversi ONNX
+  `QingHeYang/Silent-Face-Anti-Spoofing-onnx` (commit
+  `584d4421d7ac42c59e640796f46e886b0095367a`) yang mencantumkan Apache-2.0,
+  tetapi pertanyaan lisensi bobot upstream di issue #150 tetap terbuka tanpa
+  jawaban pemelihara. Status lisensi bobot **belum final**.
 - Karena repo ClassGate publik, bobot dan berkas ONNX tidak di-commit. SC-17
-  wajib mencatat nama, versi, sha256, lisensi, dan sumber unduh di
-  `models/manifest.yaml`, serta memperbarui ADR ini bila bukti lisensi sudah
-  diverifikasi. Bila lisensi tidak mengizinkan atau hasil G-3 gagal, model
+  mencatat nama, versi, sha256, lisensi, dan sumber unduh kandidat di
+  `models/manifest.yaml` (lihat `docs/adr/0002-pemilihan-model.md`).
+  `make models` mengunduhnya ke `models/` yang diabaikan Git setelah
+  verifikasi sha256. Bila lisensi tidak mengizinkan atau hasil G-3 gagal, model
   "setara" yang kompatibel dapat dipakai tanpa mengubah protokol.
 
 ## Alternatif yang dipertimbangkan

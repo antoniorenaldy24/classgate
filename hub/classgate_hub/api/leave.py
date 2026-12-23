@@ -158,6 +158,7 @@ def portal_leave_page(
             "version": request.app.state.settings.app_version,
             "csrf_token": ensure_csrf_token(request),
             "children": service.children(user),
+            "sessions": service.session_choices(user),
         },
     )
 

@@ -33,6 +33,7 @@ from classgate_hub.models import (
     TindakLanjutEss,
 )
 from classgate_hub.services.audit import record_audit
+from classgate_hub.services.leave_coverage import covers
 
 WIB = ZoneInfo("Asia/Jakarta")
 JUMLAH_MINGGU_GRAFIK = 8
@@ -311,12 +312,7 @@ class KartuDukunganService:
         ).all()
 
         def berizin(sesi: Sesi) -> bool:
-            return any(
-                sesi.id in item.sesi_ids
-                if item.sesi_ids
-                else item.mulai <= sesi.tanggal <= item.selesai
-                for item in izin
-            )
+            return any(covers(item, sesi) for item in izin)
 
         senin = [_senin(item) for item in minggu]
         rows = self.session.execute(

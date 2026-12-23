@@ -29,6 +29,7 @@ from classgate_hub.models import (
     Sesi,
     Siswa,
 )
+from classgate_hub.services.leave_coverage import covers
 
 WIB = ZoneInfo("Asia/Jakarta")
 
@@ -189,7 +190,7 @@ class StatusDeriver:
                 siswa_id=leave.siswa_id,
                 kategori_izin=leave.kategori_izin,
                 status_izin=leave.status_izin,
-                sesi_ids=tuple(leave.sesi_ids or ()),
+                sesi_ids=tuple(item.id for item in sessions if covers(leave, item)),
                 diputuskan_pada=leave.diputuskan_pada,
             )
             for leave in self.session.scalars(

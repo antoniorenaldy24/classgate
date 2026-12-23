@@ -33,6 +33,7 @@ from classgate_hub.models import (
     SiswaWali,
     WaliMurid,
 )
+from classgate_hub.services.leave_coverage import covered_sessions, covers
 
 WIB = ZoneInfo("Asia/Jakarta")
 WINDOW_START: Final = time(6, 30)
@@ -105,7 +106,7 @@ class PncEngine:
                     PengajuanIzin.status_izin == StatusIzin.MENUNGGU,
                 )
             ).all():
-                if sesi.id in (leave.sesi_ids or []):
+                if covers(leave, sesi):
                     return KeputusanPnc.HOLD, AlasanPnc.PENDING_LEAVE
         if (
             self.session.scalar(
@@ -286,10 +287,9 @@ class PncEngine:
         """Izin disetujui membatalkan pesan; izin ditolak dievaluasi ulang."""
 
         results: list[NotifikasiOutbox] = []
-        for sesi_id in leave.sesi_ids or []:
-            sesi = self.session.get(Sesi, sesi_id)
-            row = self.session.get(KehadiranSesi, (sesi_id, leave.siswa_id))
-            if sesi is None or row is None:
+        for sesi in covered_sessions(self.session, leave):
+            row = self.session.get(KehadiranSesi, (sesi.id, leave.siswa_id))
+            if row is None:
                 continue
             for wali in self._families(row.siswa_id):
                 existing = self.session.scalar(

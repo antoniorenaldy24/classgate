@@ -38,6 +38,7 @@ from classgate_hub.models import (
     Siswa,
 )
 from classgate_hub.services.audit import record_audit
+from classgate_hub.services.leave_coverage import covers
 
 WIB = ZoneInfo("Asia/Jakarta")
 DOUBLE_WINDOW = timedelta(minutes=5)
@@ -155,7 +156,7 @@ class AigEngine:
                     siswa_id=row.siswa_id,
                     kode=KodeAturanAig.SPOT_MISMATCH,
                     tingkat=TingkatBukti.HARD,
-                    catatan="Audit guru menyatakan tidak ada, tetapi ada DETECTED.",
+                    catatan="Audit guru menyatakan tidak ada, tetapi kamera mencatat siswa.",
                     bukti=[
                         (
                             "AUDIT",
@@ -163,7 +164,7 @@ class AigEngine:
                             "Audit acak guru: tidak ada",
                         ),
                         *[
-                            ("EVENT", event.event_id, "DETECTED sesi yang sama")
+                            ("EVENT", event.event_id, "Tercatat kamera di sesi ini")
                             for event in events[:3]
                         ],
                     ],
@@ -186,7 +187,7 @@ class AigEngine:
                         (
                             "SESI_SEBELUMNYA",
                             previous.id if previous is not None else "-",
-                            "HADIR/TERLAMBAT pada sesi sebelumnya",
+                            "Hadir atau terlambat di sesi sebelumnya",
                         )
                     ],
                 )
@@ -200,9 +201,9 @@ class AigEngine:
                         siswa_id=row.siswa_id,
                         kode=KodeAturanAig.DOUBLE_PRESENCE,
                         tingkat=TingkatBukti.HARD,
-                        catatan="Siswa terdeteksi di lebih dari satu node dalam 5 menit.",
+                        catatan="Tercatat kamera di dua kelas dalam 5 menit.",
                         bukti=[
-                            ("EVENT", event.event_id, "DETECTED node berbeda")
+                            ("EVENT", event.event_id, "Tercatat kamera di kelas lain")
                             for event in events[:4]
                         ],
                     )
@@ -262,7 +263,7 @@ class AigEngine:
                 PengajuanIzin.status_izin == StatusIzin.DISETUJUI,
             )
         ).all():
-            if sesi.id in (leave.sesi_ids or []):
+            if covers(leave, sesi):
                 return False
         return True
 
@@ -299,8 +300,8 @@ class AigEngine:
                 siswa_id=siswa_id,
                 kode=KodeAturanAig.PAD_ALERT,
                 tingkat=TingkatBukti.WEAK,
-                catatan="Dua atau lebih PAD_REJECT untuk kandidat yang sama dalam sehari.",
-                bukti=[("EVENT", event.event_id, "PAD_REJECT kandidat sama") for event in items],
+                catatan="Kamera menolak gambar wajah mirip siswa ini dua kali atau lebih.",
+                bukti=[("EVENT", event.event_id, "Gambar wajah ditolak kamera") for event in items],
             )
             if case is not None:
                 created.append(case)

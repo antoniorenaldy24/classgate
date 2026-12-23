@@ -34,7 +34,7 @@ DEFAULT_RTSP_HOST = "127.0.0.1"
 AVFOUNDATION_FRAMERATE = "30"
 AVFOUNDATION_VIDEO_SIZE = "1280x720"
 
-_RTSP_URL_RE = re.compile(r"rtsps?://[^\s\"'<>]+")
+_URL_RE = re.compile(r"(?:rtsps?|tcp|udp)://[^\s\"'<>]+")
 _PATH_RE = re.compile(r"[A-Za-z0-9_-]+")
 
 
@@ -130,13 +130,13 @@ def sanitize_rtsp_url(url: str) -> str:
 
 
 def redact_text(text: str, secrets: Sequence[str] = ()) -> str:
-    """Samarkan URL/kredensial RTSP dalam teks log atau pesan galat."""
+    """Samarkan URL/kredensial RTSP dan URL TCP dalam log atau pesan galat."""
 
     redacted = text
     for secret in secrets:
         if secret:
             redacted = redacted.replace(secret, sanitize_rtsp_url(secret))
-    return _RTSP_URL_RE.sub(lambda match: sanitize_rtsp_url(match.group(0)), redacted)
+    return _URL_RE.sub(lambda match: sanitize_rtsp_url(match.group(0)), redacted)
 
 
 def _parse_port(raw: str | None) -> int:

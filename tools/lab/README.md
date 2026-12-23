@@ -97,8 +97,8 @@ sumber terputus; MediaMTX dan ffmpeg dihentikan saat CLI berhenti.
   `LAB_RTSP_PORT`. Jalankan hanya di jaringan lab tepercaya (laptop/VM); jangan
   buka port tersebut ke internet atau jaringan sekolah.
 - URL kamera hanya diteruskan ke argv ffmpeg; log ffmpeg/MediaMTX disanitasi
-  menjadi penanda `rtsp://<disamarkan>` sehingga host/IP dan kredensial tidak
-  tercetak.
+  menjadi penanda `rtsp://<disamarkan>`/`tcp://<disamarkan>` sehingga host/IP
+  dan kredensial tidak tercetak.
 - `--check` hanya memvalidasi konfigurasi dan keberadaan binary; tidak membuka
   kamera dan tidak mencetak kredensial.
 - `make lab-up` tidak melakukan koneksi ke hub dan tidak mengubah data siswa.

@@ -234,6 +234,30 @@ def test_sanitize_and_redact_url() -> None:
     assert text.count("rtsp://<disamarkan>") == 2
 
 
+def test_redact_text_hides_host_from_ffmpeg_tcp_error() -> None:
+    text = redact_text(
+        "\n".join(
+            [
+                "[tcp @ 0x1] Connection to tcp://kamera.contoh:554?timeout=0 failed: "
+                "Operation timed out",
+                "[tcp @ 0x2] Connection to tcp://[2001:db8::1]:554?timeout=0 failed",
+                f"Error opening input file {SECRET_CAMERA_URL}.",
+            ]
+        ),
+        secrets=(SECRET_CAMERA_URL,),
+    )
+    for forbidden in (
+        "kamera.contoh",
+        "2001:db8",
+        "rahasia",
+        "palsu",
+        "token=xyz",
+    ):
+        assert forbidden not in text
+    assert "tcp://<disamarkan>" in text
+    assert "rtsp://<disamarkan>" in text
+
+
 def test_resolve_binary_uses_override_or_reports_missing() -> None:
     assert (
         resolve_binary(

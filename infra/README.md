@@ -1,16 +1,13 @@
 # Infrastruktur
 
-Tujuan: menampung konfigurasi dan prosedur infrastruktur hub, node, dan jaringan.
+Pemilik: ST. Rujukan: SSOT §7, §12, §16.1.
 
-Pemilik: ST. ID tugas terkait: ST-01, ST-02, ST-14, ST-15, ST-18.
-Rujukan: SSOT §7, §12, §16.1.
+- `docker-compose.yml`, `setup-hub.sh`, `pasang-hub.sh`, `periksa-hub.sh`, `hub/` — hub (ST-02); lihat [runbook hub](../docs/runbooks/hub.md).
+- `caddy/` — TLS, daftar rute portal, pembatas laju, pembuat sertifikat (ST-14, ST-16).
+- `cloudflared/` — rute named tunnel (ST-14).
+- `backup/` — cadangan dan pemulihan (ST-15); lihat [runbook cadangan](../docs/runbooks/cadangan.md).
+- `systemd/` — layanan node dan timer cadangan (ST-18, ST-15).
+- `vm/` — VM hub dan node di PC TU (ST-01); mulai dari [hari instalasi](../docs/runbooks/instalasi.md).
+- `firewall.sh` — ufw untuk hub dan node (ST-16).
 
-Kerangka ini belum membuat `docker-compose.yml`, Caddyfile, config cloudflared, atau unit systemd. Subfolder:
-
-- `caddy/` — reverse proxy dan TLS internal (ST-14).
-- `cloudflared/` — named tunnel (ST-14).
-- `systemd/` — layanan node (ST-18).
-- `vm/` — pembuatan VM node (ST-01).
-- `backup/` — cadangan dan pemulihan (ST-15).
-
-Jangan menaruh kredensial tunnel, kunci, atau konfigurasi berisi rahasia di Git.
+`.env` dan `secrets/` dibuat oleh skrip dan tidak boleh masuk Git.

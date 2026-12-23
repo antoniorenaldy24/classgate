@@ -16,6 +16,7 @@ from classgate_common.enums import (
     StatusKasus,
     StatusSesi,
 )
+from classgate_common.timeutil import now_wib
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -38,6 +39,7 @@ from classgate_hub.models import (
     Siswa,
     TindakLanjutEss,
 )
+from classgate_hub.services.leave_coverage import covers
 
 WIB = ZoneInfo("Asia/Jakarta")
 TAINTED = frozenset({Cakupan.DEGRADED, Cakupan.DOWN})
@@ -107,7 +109,7 @@ class EssJob:
 
     def __init__(self, session: Session, *, now: datetime | None = None) -> None:
         self.session = session
-        self._now = _lokal(now) if now is not None else datetime.now(WIB)
+        self._now = _lokal(now) if now is not None else now_wib()
 
     def _sesi_minggu(
         self,
@@ -264,14 +266,7 @@ class EssJob:
 
             id_izin: set[str] = set()
             for leave in izin_by_student.get(student.id, []):
-                if leave.sesi_ids:
-                    id_izin.update(str(sesi_id) for sesi_id in leave.sesi_ids)
-                else:
-                    id_izin.update(
-                        sesi.id
-                        for sesi in sesi_siswa
-                        if leave.mulai <= sesi.tanggal <= leave.selesai
-                    )
+                id_izin.update(sesi.id for sesi in sesi_siswa if covers(leave, sesi))
             status_siswa = status_by_student.get(student.id, {})
             id_izin.update(
                 sesi_id

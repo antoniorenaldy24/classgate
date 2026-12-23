@@ -52,11 +52,11 @@ serah terima masih dicatat sebagai isu terbuka IT-05 (utamakan Apache/MIT).
 
    | Peran | `nama` manifest | `model_version` terkunci | Kelas/konstanta runtime |
    |---|---|---|---|
-   | detektor | `yunet` | `yunet` | `YuNetFaceDetector.model_version` |
-   | detektor | `scrfd-500m` | `scrfd-500m` | `ScrfdFaceDetector.model_version` |
-   | pengenal | `sface-w600k` | `sface-w600k-v1` | `SFaceRecognizer.model_version` |
-   | pengenal | `mobilefacenet-w600k` | `mobilefacenet-w600k-v1` | `MobileFaceNetRecognizer.model_version` |
-   | pengenal | `iresnet50-w600k` | `iresnet50-w600k-v1` | `IResNet50Recognizer.model_version` |
+   | detector | `yunet` | `yunet` | `YuNetFaceDetector.model_version` |
+   | detector | `scrfd-500m` | `scrfd-500m` | `ScrfdFaceDetector.model_version` |
+   | recognizer | `sface-w600k` | `sface-w600k-v1` | `SFaceRecognizer.model_version` |
+   | recognizer | `mobilefacenet-w600k` | `mobilefacenet-w600k-v1` | `MobileFaceNetRecognizer.model_version` |
+   | recognizer | `iresnet50-w600k` | `iresnet50-w600k-v1` | `IResNet50Recognizer.model_version` |
    | pad | `minifasnet-v2` | `minifasnet-v2` | `MiniFASNetPad.model_version` |
 
 3. **Fase pengujian/L2.** Karena SFace berlisensi Apache-2.0 dan YuNet MIT,

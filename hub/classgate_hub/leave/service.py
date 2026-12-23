@@ -9,7 +9,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from classgate_common.enums import Peran, StatusIzin
+from classgate_common.enums import Peran, StatusIzin, StatusSesi
+from classgate_common.timeutil import now_wib
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -20,6 +21,7 @@ from classgate_hub.leave.models import LeaveFile, LeaveRequest
 from classgate_hub.models import (
     EventNode,
     Guru,
+    Jadwal,
     Kelas,
     PengajuanIzin,
     Sesi,
@@ -28,6 +30,7 @@ from classgate_hub.models import (
     WaliMurid,
 )
 from classgate_hub.services.audit import record_audit
+from classgate_hub.services.leave_coverage import covered_sessions
 
 WIB = ZoneInfo("Asia/Jakarta")
 MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -65,7 +68,7 @@ class LeaveService:
     ) -> None:
         self.session = session
         self.upload_dir = Path(upload_dir)
-        self._now = now or (lambda: datetime.now(WIB))
+        self._now = now or now_wib
         self._pnc_recheck = pnc_recheck
 
     def _current(self) -> datetime:
@@ -117,6 +120,31 @@ class LeaveService:
             for siswa in self.session.scalars(
                 select(Siswa).where(Siswa.id.in_(ids)).order_by(Siswa.nama)
             ).all()
+        ]
+
+    def session_choices(self, user: CurrentUser) -> list[dict[str, str]]:
+        """Sesi yang masih dapat dipilih wali murid untuk izin per sesi."""
+
+        rows = self.session.execute(
+            select(Siswa.id, Sesi, Jadwal.mapel)
+            .join(Sesi, Sesi.kelas_id == Siswa.kelas_id)
+            .join(Jadwal, Sesi.jadwal_id == Jadwal.id)
+            .where(
+                Siswa.id.in_(self._children_ids(user)),
+                Sesi.tanggal >= self._current().date() - timedelta(days=7),
+                Sesi.status_sesi != StatusSesi.DIBATALKAN,
+            )
+            .order_by(Sesi.mulai)
+        )
+        return [
+            {
+                "siswa_id": siswa_id,
+                "sesi_id": sesi.id,
+                "tanggal": sesi.tanggal.isoformat(),
+                "label": f"{sesi.tanggal:%d-%m-%Y}, {_aware(sesi.mulai):%H.%M}–"
+                f"{_aware(sesi.selesai):%H.%M} · {mapel}",
+            }
+            for siswa_id, sesi, mapel in rows
         ]
 
     def _store_file(self, file: LeaveFile) -> tuple[str, str]:
@@ -173,16 +201,7 @@ class LeaveService:
                         status_code=400,
                     )
             return [sesi.id for sesi in sessions]
-        return [
-            sesi.id
-            for sesi in self.session.scalars(
-                select(Sesi).where(
-                    Sesi.kelas_id == siswa.kelas_id,
-                    Sesi.tanggal >= request.mulai,
-                    Sesi.tanggal <= request.selesai,
-                )
-            ).all()
-        ]
+        return []  # sehari penuh: rentang tanggalnya, termasuk sesi yang belum dibuat
 
     def create(self, user: CurrentUser, request: LeaveRequest) -> dict[str, object]:
         """Buat pengajuan izin; wali murid dibatasi H+2 hari sekolah."""
@@ -266,7 +285,7 @@ class LeaveService:
             "kategori_izin": leave.kategori_izin.value,
             "mulai": leave.mulai.isoformat(),
             "selesai": leave.selesai.isoformat(),
-            "sesi_ids": list(leave.sesi_ids or []),
+            "sesi_ids": [sesi.id for sesi in covered_sessions(self.session, leave)],
             "status_izin": leave.status_izin.value,
             "alasan_keputusan": leave.alasan_keputusan,
             "catatan": leave.catatan,
@@ -293,9 +312,7 @@ class LeaveService:
         ]
 
     def _camera_conflict(self, leave: PengajuanIzin) -> bool:
-        sessions = list(
-            self.session.scalars(select(Sesi).where(Sesi.id.in_(leave.sesi_ids or []))).all()
-        )
+        sessions = covered_sessions(self.session, leave)
         if not sessions:
             return False
         for event in self.session.scalars(
@@ -366,8 +383,8 @@ class LeaveService:
             },
         )
         self.session.commit()
-        if leave.sesi_ids:
-            StatusDeriver(self.session).derive_for_sessions(leave.sesi_ids)
+        sessions = covered_sessions(self.session, leave)
+        StatusDeriver(self.session).derive_for_sessions(sesi.id for sesi in sessions)
         if self._pnc_recheck is not None:
             self._pnc_recheck(self.session, leave)
         result = self._view(leave)

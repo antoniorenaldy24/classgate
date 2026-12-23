@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from typing import Annotated
-from zoneinfo import ZoneInfo
 
 from classgate_common.enums import KategoriIzin, Peran, StatusIzin
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
@@ -55,11 +54,11 @@ def _service(request: Request, db: Session) -> LeaveService:
     return LeaveService(
         db,
         upload_dir=settings.upload_dir,
-        now=lambda: datetime.now(ZoneInfo(settings.timezone)),
         pnc_recheck=lambda session, leave: PncEngine(session).recheck_leave(leave),
     )
 
 
+@router.get("/api/v1/portal/izin")
 @router.get("/api/v1/izin")
 def list_leave(
     request: Request,
@@ -71,6 +70,7 @@ def list_leave(
     return _service(request, db).list(user)
 
 
+@router.post("/api/v1/portal/izin")
 @router.post("/api/v1/izin")
 async def create_leave(
     request: Request,
@@ -128,6 +128,7 @@ def decide_leave(
     )
 
 
+@router.get("/api/v1/portal/izin/{izin_id}/berkas")
 @router.get("/api/v1/izin/{izin_id}/berkas")
 def leave_file(
     izin_id: str,
@@ -157,6 +158,7 @@ def portal_leave_page(
             "version": request.app.state.settings.app_version,
             "csrf_token": ensure_csrf_token(request),
             "children": service.children(user),
+            "sessions": service.session_choices(user),
         },
     )
 

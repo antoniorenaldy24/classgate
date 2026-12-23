@@ -1,0 +1,11 @@
+# Aturan bawaan gitleaks tetap aktif. Pengecualian hanya untuk potongan kode
+# persis di bawah ini, yang salah dikenali sebagai nilai kunci.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Nama tipe Python dan argumen kode, bukan rahasia"
+regexes = [
+  '''^Ed25519(Private|Public)Key$''',
+  '''^actor=user\.id$''',
+]

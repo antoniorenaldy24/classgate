@@ -1,3 +1,165 @@
+/* Kontras teks minimal 4,5:1 dan sasaran sentuh minimal 48 px (NF-06, TC-32). */
+:root {
+  --bs-secondary-rgb: 84, 92, 100;
+  --bs-danger-rgb: 176, 42, 55;
+  --bs-link-color-rgb: 10, 88, 202;
+  --bs-link-hover-color-rgb: 8, 66, 152;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #0a58ca;
+  --bs-btn-border-color: #0a58ca;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: #545c64;
+  --bs-btn-border-color: #545c64;
+}
+
+.btn-outline-success {
+  --bs-btn-color: #146c43;
+  --bs-btn-border-color: #146c43;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: #b02a37;
+  --bs-btn-border-color: #b02a37;
+}
+
+.btn-outline-warning {
+  --bs-btn-color: #7a4d00;
+  --bs-btn-border-color: #7a4d00;
+}
+
+.btn,
+.navbar-brand,
+.tautan,
+.centang,
+.lewati {
+  align-items: center;
+  display: inline-flex;
+  min-height: 48px;
+}
+
+.btn {
+  justify-content: center;
+  min-width: 48px;
+}
+
+.centang {
+  gap: 0.5rem;
+  min-width: 48px;
+}
+
+.centang .form-check-input {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.form-control,
+.form-select {
+  min-height: 48px;
+}
+
+.form-control,
+.form-select,
+.form-check-input {
+  border-color: #6b7888;
+}
+
+.form-control[type="file"] {
+  line-height: 2.1;
+}
+
+/* Teks khusus pembaca layar di dalam tabel tidak boleh melebarkan halaman. */
+.table-responsive {
+  position: relative;
+}
+
+summary {
+  min-height: 48px;
+  padding: 0.75rem 0;
+}
+
+:focus-visible {
+  outline: 3px solid #0a58ca;
+  outline-offset: 2px;
+}
+
+.navbar-dark :focus-visible {
+  outline-color: #fff;
+}
+
+.lewati {
+  background: #fff;
+  left: 0;
+  padding: 0.75rem 1rem;
+  position: absolute;
+  top: -10rem;
+  z-index: 1100;
+}
+
+.lewati:focus {
+  top: 0;
+}
+
 body {
   background: #f5f7fb;
+}
+
+.menu-admin {
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.menu-admin a[aria-current="page"] {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.kode {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
+}
+
+.cetak {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  body.mencetak nav,
+  body.mencetak main {
+    display: none !important;
+  }
+
+  body.mencetak .cetak {
+    display: block;
+  }
+
+  .surat {
+    break-after: page;
+    font-size: 11pt;
+  }
+
+  .slip {
+    break-inside: avoid;
+  }
+}
+
+.grafik text {
+  fill: #495057;
+  font-size: 11px;
+}
+
+.grafik .garis {
+  stroke: #dee2e6;
+}
+
+.grafik .batang {
+  fill: #0d6efd;
 }

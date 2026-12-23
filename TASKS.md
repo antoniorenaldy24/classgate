@@ -92,7 +92,7 @@ ST-09 kamera + SC-13 PQT ─► SC-12 kalibrasi ─► M4 pilot
 
 ### J-05 Rilis milestone ke `main`
 - **Pemilik**: RPL · **Validator**: Semua · **Ukuran**: S per milestone · **Milestone**: M0–M5 · **Prioritas**: Must
-- **Hasil**: merge `develop → main` per milestone dengan daftar tugas, hasil uji, tag `v0.<M>.0`.
+- **Hasil**: merge `develop → main` per milestone dengan daftar tugas, hasil uji, tag `v0.<M>.0`. Syarat: `make e2e` lulus (RPL-19).
 
 ### J-06 Lab uji internal: kamera asli lebih awal + pintu tiruan (SSOT §15.1)
 - **Pemilik**: ST (kamera, jaringan, MediaMTX) + SC (geometri, gate line) · **Validator**: SC / ST silang · **Ukuran**: M · **Milestone**: M0 (beli) – M1 (siap) · **Prioritas**: Must
@@ -246,7 +246,7 @@ ST-09 kamera + SC-13 PQT ─► SC-12 kalibrasi ─► M4 pilot
 
 ### ST-01 VM node di PC TU
 - **Validator**: SC · **Ukuran**: M · **Milestone**: M1 · **Prioritas**: Must · **Bergantung**: IT-02, IT-02c
-- **Hasil**: `infra/vm/README.md` + skrip `infra/vm/provision-node.sh`: VM Ubuntu Server 24.04 (6 vCPU, 8 GB, 100 GB di SSD SATA), vNIC1 bridged ke `Ethernet` lewat Virtual Network Editor (vNIC2 ke `Lan Local` hanya bila cadangan B2 dipakai), DHCP reservasi untuk VM, `open-vm-tools`, chrony (sinkron waktu host dimatikan), `ufw`, pengguna layanan `classgate`, VMware Autostart Service + Auto Start VM.
+- **Hasil**: `infra/vm/README.md` + skrip `infra/vm/provision.sh`: VM Ubuntu Server 24.04 (6 vCPU, 8 GB, 100 GB di SSD SATA), vNIC1 bridged ke `Ethernet` lewat Virtual Network Editor (vNIC2 ke `Lan Local` hanya bila cadangan B2 dipakai), DHCP reservasi untuk VM, `open-vm-tools`, chrony (sinkron waktu host dimatikan), `ufw`, pengguna layanan `classgate`, VMware Autostart Service + Auto Start VM.
 - **Kriteria terima**:
   - [ ] PC TU di-restart → VM dan layanan node hidup tanpa login siapa pun.
   - [ ] `chronyc tracking` selisih < 100 ms.

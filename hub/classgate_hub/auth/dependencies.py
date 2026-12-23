@@ -12,6 +12,7 @@ from classgate_common.enums import Peran
 from fastapi import Request
 
 from classgate_hub.auth.rbac import load_rbac
+from classgate_hub.auth.service import active_roles
 from classgate_hub.errors import ApiError
 from classgate_hub.settings import Settings
 
@@ -56,6 +57,17 @@ def _settings(request: Request) -> Settings:
 
 
 def get_current_user(request: Request) -> CurrentUser:
+    """Pengguna sesi ini; akun dengan sandi awal harus menggantinya dulu."""
+
+    user = get_session_user(request)
+    if request.session.get("wajib_ganti_sandi"):
+        raise ApiError(
+            "GANTI_SANDI_WAJIB", "Ganti kata sandi awal terlebih dahulu.", status_code=403
+        )
+    return user
+
+
+def get_session_user(request: Request) -> CurrentUser:
     """Baca pengguna dari cookie sesi dan periksa batas diam 30 menit."""
 
     settings = _settings(request)
@@ -73,11 +85,17 @@ def get_current_user(request: Request) -> CurrentUser:
     session.modified = True
     try:
         user_id = uuid.UUID(str(raw_id))
-        roles = tuple(Peran(role) for role in session.get("roles", []))
     except (ValueError, TypeError):
         session.clear()
         session.modified = True
         raise ApiError("UNAUTHENTICATED", "Sesi tidak valid.", status_code=401) from None
+    # Akun dinonaktifkan, sandi diatur ulang, atau peran diubah berlaku seketika.
+    with request.app.state.session_factory() as db:
+        roles = active_roles(db, user_id, str(session.get("sandi", "")))
+    if roles is None:
+        session.clear()
+        session.modified = True
+        raise ApiError("SESSION_EXPIRED", "Sesi telah berakhir.", status_code=401)
     return CurrentUser(
         id=user_id,
         username=str(session.get("username", "")),

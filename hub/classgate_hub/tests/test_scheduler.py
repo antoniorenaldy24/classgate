@@ -207,6 +207,8 @@ def test_apscheduler_lifespan(tmp_path: Path) -> None:
         assert app.state.scheduler.running
         assert {job.id for job in app.state.scheduler.get_jobs()} == {
             "session-tick",
+            "whatsapp-dispatch",
+            "retention",
             "session-create",
             "pnc-outside-hours",
             "ess-weekly",
@@ -236,6 +238,22 @@ def test_cancel_api(tmp_path: Path) -> None:
         )
         session.add(Guru(id="guru-01", nama="Guru Fiktif"))
         session.add(Kelas(id="kls-x1", nama_rombel="X-1", tahun_ajaran="2026/2027"))
+        session.flush()
+        session.add(
+            Jadwal(
+                id="jdw-api",
+                kelas_id="kls-x1",
+                hari=1,
+                jam_ke=1,
+                mulai=time(7, 0),
+                selesai=time(8, 30),
+                mapel="Matematika",
+                guru_id="guru-01",
+                berlaku_dari=DAY.date(),
+                berlaku_sampai=DAY.date(),
+            )
+        )
+        session.flush()
         session.add(
             Sesi(
                 id="ses-api",

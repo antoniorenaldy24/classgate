@@ -9,6 +9,8 @@ infra/cloudflared/*.json
 **/keys/
 *.ed25519
 *.aes
+firmware/**/secrets.h
+.pio/
 .env.*
 !.env.example
 
@@ -59,3 +61,9 @@ tools/**/out/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Data lokal hub, node, dan simulasi
+var/
+
+# Diunduh saat image hub dibangun (infra/hub/Dockerfile).
+hub/static/vendor/

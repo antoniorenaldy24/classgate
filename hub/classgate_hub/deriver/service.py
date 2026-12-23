@@ -3,22 +3,24 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from classgate_common.enums import Aal, StatusHadir, StatusIzin, SumberStatus
-from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
-
-from classgate_hub.deriver.models import (
+from classgate_common.status_rules import (
     DerivedStatus,
     DetectedInput,
     LeaveInput,
     OverrideInput,
     SessionInput,
     StudentInput,
+    derive_statuses,
 )
-from classgate_hub.deriver.rules import derive_statuses
+from classgate_common.timeutil import now_wib
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
 from classgate_hub.models import (
     EventNode,
     KehadiranSesi,
@@ -27,12 +29,42 @@ from classgate_hub.models import (
     Sesi,
     Siswa,
 )
+from classgate_hub.services.leave_coverage import covers
 
 WIB = ZoneInfo("Asia/Jakarta")
 
 
 def _time(value: str) -> datetime:
     return datetime.fromisoformat(value)
+
+
+def _midnight(day: date) -> datetime:
+    return datetime.combine(day, time(), tzinfo=WIB)
+
+
+_FIELDS = (
+    "status_hadir",
+    "sumber_status",
+    "aal",
+    "event_ref",
+    "waktu_lintas",
+    "skor_match",
+    "skor_pad",
+)
+
+
+def _same(stored: object, new: object) -> bool:
+    """Bandingkan nilai kolom dengan hasil hitung, terlepas dari tipe kolomnya."""
+
+    if isinstance(stored, datetime) and isinstance(new, datetime):
+        # SQLite mengembalikan waktu tanpa zona; nilainya disimpan dalam WIB.
+        left, right = (
+            item if item.tzinfo is not None else item.replace(tzinfo=WIB) for item in (stored, new)
+        )
+        return left == right
+    if isinstance(stored, Decimal) and isinstance(new, (int, float, Decimal)):
+        return abs(float(stored) - float(new)) < 10 ** float(stored.as_tuple().exponent) / 2
+    return stored == new
 
 
 class StatusDeriver:
@@ -45,7 +77,7 @@ class StatusDeriver:
         now: Callable[[], datetime] | None = None,
     ) -> None:
         self.session = session
-        self._now = now or (lambda: datetime.now(WIB))
+        self._now = now or now_wib
 
     def derive_for_session(self, sesi_id: str) -> list[DerivedStatus]:
         """Hitung ulang satu sesi; sesi lain di kelas/hari sama ikut diperbarui."""
@@ -126,6 +158,8 @@ class StatusDeriver:
             StudentInput(siswa_id=student.id, kelas_id=student.kelas_id, opt_in=student.opt_in)
             for student in students
         ]
+        student_ids = {student.id for student in students}
+        days = {session.tanggal for session in sessions}
         events = [
             DetectedInput(
                 event_id=event.event_id,
@@ -142,7 +176,13 @@ class StatusDeriver:
                 skor_pad=event.payload.get("skor_pad"),
             )
             for event in self.session.scalars(
-                select(EventNode).where(EventNode.type == "DETECTED")
+                select(EventNode).where(
+                    EventNode.type == "DETECTED",
+                    # Lebih satu hari di tiap sisi untuk zona waktu dan jam node yang meleset.
+                    EventNode.ts >= _midnight(min(days)) - timedelta(days=1),
+                    EventNode.ts < _midnight(max(days)) + timedelta(days=2),
+                    EventNode.payload["siswa_id"].as_string().in_(student_ids),
+                )
             ).all()
         ]
         leaves = [
@@ -150,11 +190,14 @@ class StatusDeriver:
                 siswa_id=leave.siswa_id,
                 kategori_izin=leave.kategori_izin,
                 status_izin=leave.status_izin,
-                sesi_ids=tuple(leave.sesi_ids or ()),
+                sesi_ids=tuple(item.id for item in sessions if covers(leave, item)),
                 diputuskan_pada=leave.diputuskan_pada,
             )
             for leave in self.session.scalars(
-                select(PengajuanIzin).where(PengajuanIzin.status_izin == StatusIzin.DISETUJUI)
+                select(PengajuanIzin).where(
+                    PengajuanIzin.status_izin == StatusIzin.DISETUJUI,
+                    PengajuanIzin.siswa_id.in_(student_ids),
+                )
             ).all()
         ]
         session_ids = {session.id for session in sessions}
@@ -210,19 +253,25 @@ class StatusDeriver:
         return derived
 
     def _persist(self, statuses: Sequence[DerivedStatus]) -> None:
+        """Tulis hanya baris yang berubah; layar guru memanggil ini di setiap muat."""
+
         now = self._now()
+        ids = {status.sesi_id for status in statuses}
+        rows = {
+            (row.sesi_id, row.siswa_id): row
+            for row in self.session.scalars(
+                select(KehadiranSesi).where(KehadiranSesi.sesi_id.in_(ids))
+            )
+        }
         for status in statuses:
-            row = self.session.get(KehadiranSesi, (status.sesi_id, status.siswa_id))
+            row = rows.get((status.sesi_id, status.siswa_id))
             if row is None:
                 row = KehadiranSesi(sesi_id=status.sesi_id, siswa_id=status.siswa_id)
                 self.session.add(row)
-            row.status_hadir = status.status_hadir
-            row.sumber_status = status.sumber_status
-            row.aal = status.aal
-            row.event_ref = status.event_ref
-            row.waktu_lintas = status.waktu_lintas
-            row.skor_match = status.skor_match
-            row.skor_pad = status.skor_pad
+            elif all(_same(getattr(row, name), getattr(status, name)) for name in _FIELDS):
+                continue
+            for name in _FIELDS:
+                setattr(row, name, getattr(status, name))
             row.diperbarui_pada = now
         self.session.commit()
 

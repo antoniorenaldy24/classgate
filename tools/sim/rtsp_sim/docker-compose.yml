@@ -1,0 +1,25 @@
+# ST-12: putar satu berkas video sebagai kamera RTSP.
+#   VIDEO=/path/video.mp4 docker compose up
+#   CAMERA_RTSP_URL=rtsp://127.0.0.1:8554/kelas
+# INV-01: jangan menaruh video di repo. Rekaman wajah orang nyata memerlukan
+# persetujuan tertulis (SSOT §16).
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:1.9.3
+    environment:
+      MTX_PATHS_KELAS_SOURCE: publisher
+    ports:
+      - "127.0.0.1:8554:8554"
+  kamera:
+    image: bluenviron/mediamtx:1.9.3-ffmpeg
+    entrypoint: [ffmpeg]
+    depends_on: [mediamtx]
+    restart: on-failure
+    volumes:
+      - ${VIDEO:?isi VIDEO dengan path berkas video}:/video.mp4:ro
+    # Meniru Tapo C100: H.264 1080p 15 fps tanpa suara.
+    command: >
+      -re -stream_loop -1 -i /video.mp4 -an
+      -vf scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:-1:-1,fps=15
+      -c:v libx264 -preset veryfast -tune zerolatency -b:v 2M -g 30
+      -f rtsp -rtsp_transport tcp rtsp://mediamtx:8554/kelas

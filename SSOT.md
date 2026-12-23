@@ -2,8 +2,8 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.4.0 |
-| Tanggal | 16 Desember 2026 |
+| Versi SSOT | 1.12.0 |
+| Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
 | Lingkup | Implementasi C400 dan pengujian C500 untuk **1 kelas percontohan** di SMA Muhammadiyah 7 Surabaya |
@@ -487,7 +487,9 @@ class RuntimeContext(Protocol):           # implementasi ST (dari ConfigSync)
 | `GET /api/v1/nodes/{id}/config?since=<config_version>` | 200 berisi roster, jadwal 7 hari, parameter, profil penempatan, perintah tertunda; 304 bila tidak berubah. Ditarik tiap 60 s dan saat node mulai. |
 | `POST /api/v1/nodes/{id}/commands/{cmd_id}/ack` | Node melaporkan perintah selesai/gagal. |
 
-Autentikasi node: TLS ke Caddy dengan **sidik jari sertifikat hub disematkan** di node, dan setiap event bertanda tangan kunci node yang kunci publiknya didaftarkan Admin TI saat registrasi node. Permintaan `GET config` ditandatangani (`X-Node-Sig` atas `node_id|ts|path`, toleransi 120 s).
+Autentikasi node: TLS ke Caddy dengan **sidik jari sertifikat hub disematkan** di node, dan setiap event bertanda tangan kunci node yang kunci publiknya didaftarkan Admin TI saat registrasi node. Permintaan `GET config` ditandatangani (`X-Node-Sig` atas `node_id|ts|path` tanpa query, `X-Node-Ts`, toleransi 120 s); `ack` perintah memakai tanda tangan yang sama.
+
+`config_version` naik hanya bila isi konfigurasi berubah. `opt_in` di roster bernilai `true` hanya bila siswa opt-in **dan** consent-nya `AKTIF`. `placement_profile` berisi profil `LULUS` terbaru; bila belum ada, `DRAF` terbaru untuk PQT; `versi = 0` berarti belum ada profil dan node tidak boleh mencatat kehadiran. Perintah hub disimpan di kolom `node.perintah`.
 
 Perintah (`commands[]`): `ENROLL_START {siswa_id}`, `TEMPLATE_DELETE {siswa_id, alasan}`, `PQT_START {skenario}`, `PQT_STOP`, `RELOAD_PROFILE`.
 
@@ -498,8 +500,9 @@ Perintah (`commands[]`): `ENROLL_START {siswa_id}`, `TEMPLATE_DELETE {siswa_id, 
   "config_version": 17,
   "node_id": "node-x1",
   "kelas": {"kelas_id": "kls-x1", "nama": "X-1"},
-  "roster": [{"siswa_id": "sis-0104", "opt_in": true}],
-  "jadwal": [{"sesi_id": "ses-20261228-1", "mulai": "...+07:00", "selesai": "...+07:00", "mapel": "Matematika", "reset_sebelum": true}],
+  "roster": [{"siswa_id": "sis-0104", "nama": "...", "opt_in": true}],
+  "guru": [{"guru_id": "guru-01", "nama": "...", "username": "...", "password_hash": "$argon2id$..."}],
+  "jadwal": [{"sesi_id": "ses-20261228-1", "mulai": "...+07:00", "selesai": "...+07:00", "mapel": "Matematika", "reset_sebelum": true, "guru_ids": ["guru-01"]}],
   "parameter": {"tau_match": 0.65, "...": "lihat §13"},
   "placement_profile": {"versi": 3, "roi": [[...]], "gate_line": [[x1,y1],[x2,y2]], "arah_masuk": "atas_ke_bawah", "masker": [[...]], "ref_hash": "..."},
   "camera": {"rtsp_url_ref": "env:CAMERA_RTSP_URL"},
@@ -509,13 +512,15 @@ Perintah (`commands[]`): `ENROLL_START {siswa_id}`, `TEMPLATE_DELETE {siswa_id, 
 
 URL dan kredensial kamera **tidak pernah** dikirim dari hub; node membacanya dari berkas `.env` lokal (INV-13).
 
+`nama` dan `guru` hanya dipakai layar verifikasi lokal (G-03). `guru` memuat pengampu dan wali kelas ini yang akunnya aktif dan **hanya** berperan guru/wali kelas; akun yang juga memegang peran lain tidak dikirim ke node.
+
 ### 8.8 API hub untuk UI dan portal
 
 Semua endpoint di bawah `/api/v1`, JSON, galat berbentuk `{"error": {"code": "SNAKE_CASE", "message": "teks Indonesia", "detail": {...}}}`. Halaman HTML (Jinja2) memakai endpoint yang sama lewat lapisan servis, bukan lewat HTTP.
 
 | Metode & jalur | Peran | Fungsi |
 |---|---|---|
-| `POST /auth/login`, `POST /auth/logout` | Semua staf | Masuk/keluar; kunci 15 menit setelah 5 gagal |
+| `POST /auth/login`, `POST /auth/logout`, `POST /auth/sandi` | Semua staf | Masuk/keluar; kunci 15 menit setelah 5 gagal; ganti sandi sendiri |
 | `POST /portal/auth/login`, `POST /portal/auth/aktivasi` | Wali murid, Siswa | Masuk portal; aktivasi dengan kode dari formulir consent |
 | `GET /sesi/aktif` | Guru, Wali Kelas | Sesi berjalan milik pengguna |
 | `GET /sesi/{id}/kehadiran` | Guru, Wali Kelas | Daftar status + ringkasan angka |
@@ -529,12 +534,21 @@ Semua endpoint di bawah `/api/v1`, JSON, galat berbentuk `{"error": {"code": "SN
 | `GET /laporan?kelas=&dari=&sampai=&format=pdf\|xlsx` | Guru, Wali Kelas, Kesiswaan, Kepsek | Ekspor |
 | `GET /portal/kehadiran`, `POST /portal/koreksi`, `GET /portal/kotak-masuk` | Wali murid, Siswa | Data anak sendiri saja |
 | `GET /admin/nodes`, `POST /admin/nodes`, `POST /admin/nodes/{id}/perintah` | Admin TI | Registrasi node, perintah |
+| `POST /admin/nodes/kode`, `POST /nodes/pasang` | Admin TI; node dengan kode | Kode pasang sekali pakai dan pemasangan node (lihat bawah) |
+| `POST /admin/consent`, `POST /admin/consent/{siswa_id}/cabut`, `POST /admin/kode-aktivasi` | Admin TI | Catat/cabut persetujuan; kode portal per wali |
+| `PUT /admin/akun/{id}`, `POST /admin/akun/{id}/sandi` | Admin TI | Peran, status aktif, sandi awal baru |
 | `PUT /admin/parameter/{kunci}` | Admin TI | Ubah ambang (diaudit) |
 | `POST /admin/impor` | Admin TI | CSV data induk/jadwal |
-| `GET /admin/karantina`, `GET /admin/tiket` | Admin TI | Karantina event, tiket perangkat |
+| `GET /admin/karantina`, `GET /admin/tiket`, `POST …/{id}/selesai` | Admin TI | Karantina event, tiket perangkat |
 | `POST /admin/pqt/{node_id}/kunci` | Admin TI | Kunci profil penempatan |
 | `GET, POST /webhooks/whatsapp` | Meta | Tantangan verifikasi dan status kirim |
 | `GET /healthz` | – | Kesehatan proses + DB |
+
+**Pemasangan node.** Admin TI membuat kode pasang untuk satu kelas; hub hanya menyimpan hash-nya dan kode berlaku satu kali dalam waktu terbatas. Node dan hub saling membuktikan bahwa keduanya mengetahui kode itu, beserta sidik jari sertifikat hub dan kunci publik node (`shared/classgate_common/pairing.py`), sehingga perantara di jaringan tidak dapat menyisipkan sertifikat atau kunci lain. Node yang sama dapat disambung ulang tanpa kehilangan rantai event; node baru menggantikan yang lama, dan node lama ditolak dengan `NODE_DIGANTI`.
+
+**Akun staf.** Dibuat dari `guru.csv` dan `pengguna.csv` dengan sandi awal acak yang tampil sekali dan wajib diganti saat masuk pertama. Akun dinonaktifkan, sandi diatur ulang, atau peran diubah berlaku pada permintaan berikutnya.
+
+**Laporan.** Hanya sesi `FINAL` yang dihitung. Persentase hadir = (Hadir + Terlambat) ÷ catatan yang statusnya diketahui. Rentang paling panjang satu semester. Kolom memakai C200 sampai contoh jurnal mitra (IT-08) ada.
 
 OpenAPI dihasilkan otomatis di `/api/v1/openapi.json`; salinannya di-commit ke `contracts/hub.openapi.json` oleh CI.
 
@@ -596,6 +610,8 @@ Pengingat ke guru pada mulai + 20 menit bila belum verifikasi; eskalasi ke wali 
 7. Setelah verifikasi, `DETECTED` untuk siswa `BELUM_DIKETAHUI` menjadi `TERLAMBAT` otomatis.
 8. Setiap perubahan oleh guru ditulis ke `koreksi_kehadiran` dan `log_audit`.
 
+**Verifikasi lokal (`LOCAL_VERIFY`).** Node memakai aturan status dan syarat simpan yang sama dari `shared`. Saat memprosesnya, hub memakai siswa audit pilihan node, tidak menghitung `DETECTED` dengan `seq` sesudah event itu, dan mempertahankan izin yang sudah disetujui walau guru menjawab "tidak hadir".
+
 ### 9.5 AIG (dievaluasi saat sesi FINAL)
 
 Bila cakupan sesi `DEGRADED/DOWN` (tainted), aturan yang bergantung pada "tidak terdeteksi" **tidak dijalankan**; sistem membuka tiket perangkat untuk Admin TI.
@@ -635,6 +651,8 @@ Urutan pemeriksaan, yang pertama terpenuhi menentukan:
 - Sesi tainted yang setiap ALFA-nya ditandai eksplisit guru boleh `RELEASE` dengan AAL1.
 - Kunci idempoten `siswa_id|wali_id|tanggal` menjamin ≤ 1 pesan per hari (INV-07).
 - Gagal kirim → ulang 1, 5, 15 menit; setelah 3 kali `GAGAL`, pesan tetap ada di kotak masuk portal.
+- Hasil kirim yang tidak diketahui (waktu baca habis, 502/504, hub mati saat mengirim) langsung `GAGAL` dan **tidak** diulang, agar tidak ada pesan ganda (INV-07).
+- Setelah pengiriman dimulai, keputusan PNC baris itu tidak berubah lagi. `RELEASE` yang belum terkirim saat jam kirim habis menjadi `HOLD`/`OUTSIDE_HOURS`.
 - Templat Meta: `classgate_alfa_v1` (kategori utility, bahasa Indonesia), isi: nama siswa, tanggal, jam/mapel, "belum tercatat hadir dan telah diverifikasi guru", tautan portal. Tanpa kata menghakimi.
 
 ### 9.7 ESS (job mingguan, setelah hari sekolah terakhir minggu ISO)
@@ -646,6 +664,8 @@ Urutan pemeriksaan, yang pertama terpenuhi menentukan:
 - Level: L0 < 0,10 ≤ L1 < 0,20 ≤ L2 < 0,35 ≤ L3.
 - Kartu dibuka bila ≥ L1; status DITAHAN bila ada kasus AIG TERBUKA minggu itu; ditutup otomatis saat kembali L0.
 - Visibilitas: Wali Kelas L1–L2 kelasnya; Guru BK L2–L3; Kesiswaan agregat anonim.
+- Tindak lanjut (W-03): `SAPAAN`, `KOMUNIKASI_WALI`, `KONSELING_BK`, `TIDAK_PERLU`, dengan catatan privat opsional (≤ 255 karakter) yang hanya terbaca Wali Kelas dan Guru BK. `log_audit` hanya mencatat jenisnya, tanpa siswa, level, atau isi catatan.
+- Kartu DITAHAN tidak ditayangkan; layar hanya menampilkan jumlahnya. Pada L2, Wali Kelas mendapat draf pesan santun untuk disampaikan sendiri; sistem tidak mengirimnya.
 - Uji emas: 0,105 → 0,2085 (N_efektif = 20, Y = 0,45).
 - Dihapus di akhir semester.
 
@@ -676,6 +696,9 @@ Semua waktu disimpan sebagai `timestamptz`, ditampilkan dalam `Asia/Jakarta` (WI
 | LANJUTAN | Hadir (lanjutan) | Hadir |
 | Kasus AIG | Kasus integritas | (tidak ditampilkan) |
 | Kartu Dukungan | Kartu Dukungan | (tidak ditampilkan) |
+| Opt-out | Tanpa kamera | (tidak ditampilkan) |
+
+Kode sistem tidak tampil mentah di layar mana pun; label untuk staf ada di `hub/classgate_hub/labels.py`. Kontras teks minimal 4,5:1 dan sasaran sentuh minimal 48 px (NF-06). Kelas gayanya ada di `hub/static/app.css`: `tautan` untuk tautan yang berdiri sendiri dan `centang` untuk kotak centang. `classgate_common.screen_check` memeriksa nama kontrol, istilah, dan kata terlarang setiap layar di CI.
 
 ---
 
@@ -690,15 +713,15 @@ Semua waktu disimpan sebagai `timestamptz`, ditampilkan dalam `Asia/Jakarta` (WI
 | Kelas & jadwal | `kelas` (id, nama_rombel, tahun_ajaran, wali_kelas_id), `jadwal` (id, kelas_id, hari, mulai, selesai, mapel, guru_id, reset_sebelum), `sesi` (id, jadwal_id, tanggal, mulai, selesai, status_sesi, cakupan, terverifikasi_pada, final_pada), `node` (id, kelas_id, pubkey_ed25519, versi_software, terakhir_terlihat), `placement_profile` (id, node_id, versi, isi_json, status, dikunci_oleh), `parameter_sistem` (kunci, nilai, diubah_oleh, diubah_pada) |
 | Kehadiran | `event_node` (event_id PK, node_id, seq, type, ts, payload jsonb, prev_hash, hash, sig, diterima_pada; UNIQUE(node_id, seq)), `karantina_event` (id, node_id, batch jsonb, alasan, diterima_pada), `kehadiran_sesi` (sesi_id, siswa_id, status_hadir, sumber_status, aal, waktu_lintas, event_ref, diperbarui_pada; PK(sesi_id, siswa_id)), `koreksi_kehadiran` (id, sesi_id, siswa_id, dari, ke, alasan, oleh, pada) |
 | Perangkat | `kesehatan_perangkat` (id, node_id, ts, status_kamera, cpu, fps, skew_ms) |
-| Izin | `pengajuan_izin` (id, siswa_id, wali_id?, kategori_izin, mulai, selesai, sesi_ids[], berkas_path, berkas_sha256, status_izin, alasan_keputusan, diputuskan_oleh) |
+| Izin | `pengajuan_izin` (id, siswa_id, wali_id?, kategori_izin, mulai, selesai, sesi_ids[] (kosong = semua sesi dalam rentang tanggal, termasuk yang dibuat kemudian), berkas_path, berkas_sha256, status_izin, alasan_keputusan, diputuskan_oleh) |
 | AIG | `kasus_aig` (id, sesi_id, siswa_id, kode_aturan_aig, tingkat_bukti, status_kasus, catatan, diselesaikan_oleh), `bukti_kasus` (kasus_id, jenis, ref_id, ringkasan) |
-| PNC & ESS & lain | `notifikasi_outbox` (id, siswa_id, wali_id, tanggal, sesi_id, keputusan_pnc, alasan_pnc, kunci_idempoten UNIQUE, isi_pesan, status_kirim, wa_message_id, jumlah_retry), `sinyal_ess` (id, siswa_id, minggu_iso, n_efektif, y, skor_ewma, level_ess, status_kartu), `tindak_lanjut_ess` (id, sinyal_id, jenis, catatan, oleh), `tiket_koreksi` (id, siswa_id, sesi_id, isi, status, oleh), `log_audit` (id, pada, aktor, aksi, objek, detail jsonb, prev_hash, hash) |
+| PNC & ESS & lain | `notifikasi_outbox` (id, siswa_id, wali_id, tanggal, sesi_id, keputusan_pnc, alasan_pnc, kunci_idempoten UNIQUE, isi_pesan, status_kirim, wa_message_id, jumlah_retry, kirim_mulai_pada, coba_lagi_pada), `sinyal_ess` (id, siswa_id, minggu_iso, n_efektif, y, skor_ewma, level_ess, status_kartu), `tindak_lanjut_ess` (id, sinyal_id, jenis, catatan, oleh), `tiket_koreksi` (id, siswa_id, sesi_id, isi, status, oleh), `log_audit` (id, pada, aktor, aksi, objek, detail jsonb, prev_hash, hash) |
 
-Ditambah `tiket_perangkat` di dalam `tiket_koreksi` dengan kolom `jenis` (`KOREKSI`, `PERANGKAT`, `INTEGRITAS`) agar jumlah tabel tetap 27.
+Ditambah `tiket_perangkat` di dalam `tiket_koreksi` dengan kolom `jenis` (`KOREKSI`, `PERANGKAT`, `INTEGRITAS`) agar jumlah tabel tetap 27. Tiket `PERANGKAT` dan `INTEGRITAS` memakai `node_id`; `siswa_id`, `sesi_id`, dan `oleh` boleh kosong untuk keduanya.
 
 ### 10.2 Node (SQLite, 7 tabel)
 
-`node_meta` (node_id, pubkey, versi), `roster` (siswa_id, kelas_id, opt_in), `template` (siswa_id, model_version, idx, nonce, ciphertext), `jadwal_cache` (sesi_id, mulai, selesai, reset_sebelum, isi_json), `parameter` (kunci, nilai, config_version), `event_outbox` (seq PK, event_id UNIQUE, envelope_json, synced 0/1, dibuat_pada), `checkpoint` (seq, hash, pada).
+`node_meta` (node_id, pubkey, versi), `roster` (siswa_id, kelas_id, opt_in), `template` (siswa_id, model_version, idx, nonce, ciphertext), `jadwal_cache` (sesi_id, mulai, selesai, reset_sebelum, isi_json), `parameter` (kunci, nilai, config_version), `event_outbox` (seq PK, event_id UNIQUE, envelope_json, synced 0/1, dibuat_pada, disinkron_pada), `checkpoint` (seq, hash, pada).
 
 ### 10.3 Retensi
 
@@ -707,11 +730,11 @@ Ditambah `tiket_perangkat` di dalam `tiket_koreksi` dengan kolom `jenis` (`KOREK
 | Citra wajah | 0 | Tidak pernah ditulis |
 | Template node | Sampai lulus/pindah/consent dicabut | Perintah `TEMPLATE_DELETE` |
 | Event di node | 30 hari setelah tersinkron | Job harian node |
-| event_node, kehadiran_sesi, koreksi, kasus, log_audit | 3 tahun | Job tahunan hub |
+| event_node, kehadiran_sesi, koreksi, kasus, log_audit | 3 tahun | Job tahunan hub (belum dibuat; paling cepat perlu akhir 2029) |
 | Isi pesan notifikasi | 90 hari (metadata 3 tahun) | Job harian |
 | Kesehatan perangkat | 90 hari | Job harian |
-| Lampiran izin | 1 tahun ajaran (IT-07) | Job tahunan |
-| sinyal_ess, tindak_lanjut_ess | Akhir semester | Job akhir semester |
+| Lampiran izin | 1 tahun ajaran (IT-07) | Job harian: berkas tahun ajaran lalu dihapus, hash tetap |
+| sinyal_ess, tindak_lanjut_ess | Akhir semester | Job harian: semester yang sudah lewat dihapus |
 | Cadangan pg_dump | 14 harian + 8 mingguan | Rotasi |
 
 ---
@@ -724,10 +747,10 @@ Ditambah `tiket_perangkat` di dalam `tiket_koreksi` dengan kolom `jenis` (`KOREK
 |---|---|---|
 | Kebocoran biometrik | INV-01/02; kunci AES dibuat saat instalasi, berkas `0600` milik akun layanan `classgate` | ST + SC |
 | Manipulasi catatan | Hash-chain + Ed25519; `log_audit` berantai hash; trigger append-only | ST + RPL |
-| Penyadapan LAN | TLS ≥ 1.2 lewat Caddy (CA internal); node menyematkan sidik jari sertifikat | ST |
+| Penyadapan LAN | TLS ≥ 1.2 lewat Caddy; sertifikat dari CA hub sendiri (`infra/caddy/make-cert.sh`, 820 hari), bukan `tls internal` yang berganti tiap 12 jam; node menyematkan sidik jari sertifikat | ST |
 | Pembobolan akun | Argon2id; kunci 15 menit setelah 5 gagal; sesi habis 30 menit diam; cookie `HttpOnly; Secure; SameSite=Lax`; token CSRF | RPL |
 | Akses lintas peran | RBAC per endpoint (§11.3); uji otomatis matriks | RPL |
-| Paparan internet | Tunnel hanya `/portal/*`, `/api/v1/portal/*`, `/static/*`, `/webhooks/whatsapp`; daftar yang sama di Caddy; pembatasan laju login | ST |
+| Paparan internet | Tunnel hanya `/portal/*`, `/api/v1/portal/*`, `/static/*`, `/api/v1/webhooks/whatsapp`; daftar yang sama di Caddy; pembatasan laju login | ST |
 | Webhook palsu | Verifikasi `X-Hub-Signature-256` dengan app secret | ST |
 | Kamera disusupi | Ganti sandi bawaan; jaringan kamera tanpa gateway internet; matikan cloud/P2P/UPnP setelah RTSP aktif | ST |
 | Perintah lampu palsu | Token bersama ESP32 | ST |
@@ -774,7 +797,7 @@ Dorong tiap 10 s, segera setelah `LOCAL_VERIFY`, dan saat koneksi pulih. Gagal �
 
 ### 12.3 Ingress tunnel (`infra/cloudflared/config.yml`)
 
-Hanya hostname portal dengan path `/portal/*`, `/api/v1/portal/*`, `/static/*`, `/webhooks/whatsapp`; aturan terakhir `http_status:404`. Caddy menerapkan daftar yang sama sebagai lapis kedua.
+Hanya hostname portal dengan path `/portal/*`, `/api/v1/portal/*`, `/static/*`, `/api/v1/webhooks/whatsapp`; aturan terakhir `http_status:404`. Caddy menerapkan daftar yang sama sebagai lapis kedua.
 
 ---
 
@@ -804,6 +827,10 @@ Hanya hostname portal dengan path `/portal/*`, `/api/v1/portal/*`, `/static/*`, 
 | `ess_alpha` / `ess_n_min` | 0,30 / 10 | tetap |
 | `ess_l1` / `ess_l2` / `ess_l3` | 0,10 / 0,20 / 0,35 | tetap |
 | `coverage_ok_pct` / `coverage_degraded_pct` | 90 / 50 | C500 |
+| `occluded_max_mean` / `occluded_max_std` | kosong: pemeriksaan OCCLUDED mati sampai diukur | PQT (lensa ditutup) |
+| `moved_min_similarity` | kosong: pemeriksaan MOVED mati sampai diukur | PQT (kamera digeser) |
+
+**Cakupan sesi** (C300 §5.5). Jendela masuk = [mulai − 15 menit, mulai + 10 menit]. `OK`: kamera OK ≥ `coverage_ok_pct` jendela dan tidak ada gangguan > 5 menit berturut-turut selama sesi. `DOWN`: kamera OK < `coverage_degraded_pct` jendela, atau `MOVED`. Selain itu `DEGRADED`. Rentang tanpa `HEARTBEAT` > 150 s dihitung tidak OK. Kelas tanpa node tidak memiliki nilai cakupan. Cakupan dihitung ulang saat data node yang terlambat tiba.
 
 Perubahan parameter oleh Admin TI wajib tercatat di `log_audit`.
 
@@ -1002,3 +1029,12 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.2.0 | 14-12-2026 | Kelompok 11 | Repo dijadikan **publik** (persetujuan mitra + dosen): §16.1 diganti (pemilik bebas, secret scanning, Actions fork, LICENSE, daftar yang tidak boleh di-commit) |
 | 1.3.0 | 15-12-2026 | Kelompok 11 | Tapo C100 sudah dibeli; §4.5 pemasangan tanpa bor + daftar belanja tim; IT-04 ditutup (mitra Rp0); IT-03, IT-06 direvisi |
 | 1.4.0 | 16-12-2026 | Kelompok 11 | Alur kerja dilonggarkan: langsung di `develop`, tanpa PR/review/ruleset/`contract-change` wajib; review opsional; rilis `develop → main` tanpa PR |
+| 1.4.1 | 23-12-2026 | RPL | §9.7: pilihan tindak lanjut W-03, batas baca catatan privat, dan penayangan kartu DITAHAN (dari C300 §8.2 dan C200 UC-08) |
+| 1.12.0 | 23-12-2026 | RPL | §9.10: istilah tambahan, ukuran sasaran, dan kontras layar; §10.1: arti `sesi_ids` kosong pada izin |
+| 1.11.0 | 23-12-2026 | RPL + ST (diambil alih) | §8.8: pemasangan node dengan kode, akun dari CSV, konsol Admin TI, persetujuan, dan aturan laporan; §10.3: penghapusan ESS dan lampiran |
+| 1.10.0 | 23-12-2026 | ST (diambil alih) | §11.1, §12.3: path webhook lengkap dan sertifikat hub; `/api/v1/portal/izin` untuk wali murid lewat tunnel; hash `log_audit` memuat waktu |
+| 1.9.0 | 23-12-2026 | ST (diambil alih) | §7: node melapor DEGRADED selama model atau profil penempatan belum ada; field `peran` dan `berkas` di manifest model |
+| 1.8.0 | 23-12-2026 | ST (diambil alih) | §8.7: `nama`, `guru`, `guru_ids` untuk verifikasi lokal; §9.4: cara hub memproses `LOCAL_VERIFY` |
+| 1.7.0 | 23-12-2026 | ST (diambil alih) | §9.6: hasil kirim tidak diketahui tidak diulang, keputusan terkunci setelah kirim dimulai; §10: kolom klaim outbox |
+| 1.6.0 | 23-12-2026 | ST (diambil alih) | §13: rumus cakupan sesi dan tiga ambang kesehatan kamera yang wajib diukur |
+| 1.5.0 | 23-12-2026 | ST (diambil alih) | §8.6: tanda tangan `ack`, arti `config_version`, `opt_in`, dan `placement_profile.versi = 0`; §10.1: tiket perangkat tanpa siswa, `node.perintah`; §10.2: `event_outbox.disinkron_pada` |

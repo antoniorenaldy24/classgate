@@ -6,6 +6,7 @@ import hashlib
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from classgate_common.codes import normalize_code
 from classgate_common.enums import (
     Peran,
     StatusConsent,
@@ -13,6 +14,7 @@ from classgate_common.enums import (
     StatusKirim,
     StatusSesi,
 )
+from classgate_common.timeutil import now_wib
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -45,7 +47,7 @@ STATUS_LABEL = {
 
 
 def hash_code(code: str) -> str:
-    return hashlib.sha256(code.strip().encode("utf-8")).hexdigest()
+    return hashlib.sha256(normalize_code(code).encode("utf-8")).hexdigest()
 
 
 class PortalService:
@@ -56,7 +58,7 @@ class PortalService:
         self._now = (
             now.astimezone(WIB)
             if now and now.tzinfo
-            else (now.replace(tzinfo=WIB) if now else datetime.now(WIB))
+            else (now.replace(tzinfo=WIB) if now else now_wib())
         )
 
     def activate(self, *, code: str, username: str, password: str) -> WaliMurid:

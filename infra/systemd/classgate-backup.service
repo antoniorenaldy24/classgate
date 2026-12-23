@@ -1,0 +1,8 @@
+[Unit]
+Description=Cadangan harian hub ClassGate
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/classgate/infra/backup/backup.sh

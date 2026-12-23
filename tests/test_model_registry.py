@@ -53,7 +53,7 @@ def make_entry(**overrides: object) -> dict[str, object]:
     entry: dict[str, object] = {
         "nama": "contoh",
         "versi": "v1",
-        "peran": "pengenal",
+        "peran": "recognizer",
         "model_version": "contoh-v1",
         "berkas": "contoh.onnx",
         "sha256": sha256(PAYLOAD),
@@ -126,11 +126,11 @@ def test_repository_manifest_locks_model_versions_and_licenses() -> None:
     assert runtime_versions == LOCKED_MODEL_VERSIONS
 
     expected_role_and_file = {
-        "yunet": ("detektor", "yunet.onnx"),
-        "scrfd-500m": ("detektor", "scrfd-500m.onnx"),
-        "sface-w600k": ("pengenal", "sface.onnx"),
-        "mobilefacenet-w600k": ("pengenal", "mobilefacenet.onnx"),
-        "iresnet50-w600k": ("pengenal", "iresnet50.onnx"),
+        "yunet": ("detector", "yunet.onnx"),
+        "scrfd-500m": ("detector", "scrfd-500m.onnx"),
+        "sface-w600k": ("recognizer", "sface.onnx"),
+        "mobilefacenet-w600k": ("recognizer", "mobilefacenet.onnx"),
+        "iresnet50-w600k": ("recognizer", "iresnet50.onnx"),
         "minifasnet-v2": ("pad", "minifasnet.onnx"),
     }
     for name, (role, filename) in expected_role_and_file.items():
@@ -162,6 +162,47 @@ def test_repository_manifest_locks_model_versions_and_licenses() -> None:
     assert len({entry.berkas for entry in entries}) == len(entries)
 
 
+def test_node_loader_uses_manifest_model_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from classgate_node.vision import models as vision_models
+
+    payload = b"isi-model"
+    rows = []
+    for role, filename in (
+        ("detector", "d.onnx"),
+        ("recognizer", "r.onnx"),
+        ("pad", "p.onnx"),
+    ):
+        (tmp_path / filename).write_bytes(payload)
+        rows.append(
+            {
+                "nama": f"contoh-{role}",
+                "versi": "tampilan-v1",
+                "peran": role,
+                "berkas": filename,
+                "sha256": sha256(payload),
+            }
+        )
+    rows[-1]["model_version"] = "minifasnet-v2"
+    manifest = write_manifest(tmp_path / "manifest.yaml", rows)
+    captured: dict[str, str] = {}
+
+    def fake_pad(path: Path, *, tau_pad: float, model_version: str) -> str:
+        captured["model_version"] = model_version
+        return "pad"
+
+    monkeypatch.setattr(vision_models, "create_detector", lambda *args, **kwargs: "detector")
+    monkeypatch.setattr(vision_models, "create_recognizer", lambda *args, **kwargs: "recognizer")
+    monkeypatch.setattr(vision_models, "MiniFASNetPad", fake_pad)
+
+    loaded = vision_models.load_models(manifest, tau_pad=0.7)
+    assert captured["model_version"] == "minifasnet-v2"
+    assert loaded.detector == "detector"
+    assert loaded.recognizer == "recognizer"
+    assert loaded.pad == "pad"
+
+
 def test_hash_file_matches_hashlib(tmp_path: Path) -> None:
     path = tmp_path / "contoh.bin"
     path.write_bytes(b"x" * (1024 * 1024 + 7))
@@ -186,7 +227,7 @@ def test_load_manifest_dataclass_and_filter(tmp_path: Path) -> None:
     assert entries[0] == ModelEntry(
         nama="contoh",
         versi="v1",
-        peran="pengenal",
+        peran="recognizer",
         model_version="contoh-v1",
         berkas="contoh.onnx",
         sha256=sha256(PAYLOAD),

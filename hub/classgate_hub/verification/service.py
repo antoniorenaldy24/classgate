@@ -8,7 +8,12 @@ from zoneinfo import ZoneInfo
 
 from classgate_common.enums import Aal, Peran, StatusHadir, StatusSesi, SumberStatus
 from classgate_common.events import LocalVerifyPayload
-from classgate_common.verification_rules import headcount_blockers, select_audit_students
+from classgate_common.timeutil import now_wib
+from classgate_common.verification_rules import (
+    AUDIT_COUNT,
+    headcount_blockers,
+    select_audit_students,
+)
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -57,7 +62,7 @@ class VerificationService:
         now: Callable[[], datetime] | None = None,
     ) -> None:
         self.session = session
-        self._now = now or (lambda: datetime.now(WIB))
+        self._now = now or now_wib
 
     def _current(self) -> datetime:
         return _aware(self._now())
@@ -190,6 +195,35 @@ class VerificationService:
             row.audit_acak = True
         self.session.commit()
         return sorted(rows, key=lambda row: row.siswa_id)
+
+    def _adopt_node_audit(self, sesi_id: str, chosen: set[str]) -> None:
+        """Pakai siswa audit yang dipilih node.
+
+        Node memakai aturan yang sama, tetapi daftar hadirnya bisa berbeda dari hub
+        saat jaringan putus. Pilihan hub yang belum dijawab dilepas.
+        """
+
+        for row in self.session.scalars(
+            select(KehadiranSesi).where(KehadiranSesi.sesi_id == sesi_id)
+        ).all():
+            if row.siswa_id in chosen:
+                row.audit_acak = True
+            elif row.audit_ada is None:
+                row.audit_acak = False
+        self.session.flush()
+
+    def _on_leave(self, sesi_id: str) -> set[str]:
+        """Siswa dengan izin disetujui; guru tidak melihatnya saat hub mati."""
+
+        self._derive(sesi_id)
+        return set(
+            self.session.scalars(
+                select(KehadiranSesi.siswa_id).where(
+                    KehadiranSesi.sesi_id == sesi_id,
+                    KehadiranSesi.sumber_status == SumberStatus.IZIN,
+                )
+            ).all()
+        )
 
     def _derive(self, sesi_id: str) -> None:
         StatusDeriver(self.session, now=self._now).derive_for_session(sesi_id)
@@ -412,6 +446,7 @@ class VerificationService:
         current: datetime,
         allow_final: bool,
         external_event_id: str | None = None,
+        later_events: frozenset[str] = frozenset(),
     ) -> dict[str, object]:
         if sesi.status_sesi == StatusSesi.DIBATALKAN:
             raise ApiError("SESI_DIBATALKAN", "Sesi telah dibatalkan.", status_code=409)
@@ -427,7 +462,11 @@ class VerificationService:
             )
 
         self._derive(sesi.id)
-        self._ensure_audit(sesi.id)
+        answers = {answer.siswa_id: answer.ada for answer in payload.audit}
+        if external_event_id is None:
+            self._ensure_audit(sesi.id)
+        elif len(answers) <= AUDIT_COUNT:
+            self._adopt_node_audit(sesi.id, set(answers))
         selected = {
             row.siswa_id
             for row in self.session.scalars(
@@ -437,7 +476,6 @@ class VerificationService:
                 )
             ).all()
         }
-        answers = {answer.siswa_id: answer.ada for answer in payload.audit}
         if len(answers) != len(payload.audit):
             raise ApiError("AUDIT_DUPLIKAT", "Jawaban audit duplikat.", status_code=400)
         if set(answers) - selected:
@@ -528,7 +566,12 @@ class VerificationService:
                     current=current,
                 )
 
-            hadir = sum(1 for _, row in pairs if row.status_hadir == StatusHadir.HADIR)
+            # Deteksi yang tercatat setelah verifikasi lokal belum dilihat guru.
+            hadir = sum(
+                1
+                for _, row in pairs
+                if row.status_hadir == StatusHadir.HADIR and row.event_ref not in later_events
+            )
             t1 = sum(1 for _, row in pairs if row.status_hadir == StatusHadir.T1_KONFIRMASI)
             opt_out_open = sum(
                 1
@@ -577,10 +620,17 @@ class VerificationService:
                 },
             )
         self.session.commit()
+        already_final = sesi.status_sesi == StatusSesi.FINAL
         SessionScheduler().verify_session(self.session, sesi, now=current)
         self._derive(sesi.id)
+        from classgate_hub.aig import AigEngine
         from classgate_hub.pnc import PncEngine
 
+        if sesi.status_sesi == StatusSesi.FINAL and not already_final:
+            # Verifikasi setelah jam sesi usai langsung FINAL; tick scheduler tidak
+            # akan memprosesnya lagi, jadi AIG dan PNC dievaluasi di sini.
+            AigEngine(self.session).evaluate_session(sesi.id)
+            PncEngine(self.session).evaluate_session(sesi.id)
         PncEngine(self.session).recheck_verification(sesi.id)
         return self._attendance_view(sesi.id)
 
@@ -667,6 +717,7 @@ class VerificationService:
             raise ApiError("SESI_INVALID", "Data sesi tidak lengkap.", status_code=409)
         if jadwal.guru_id != guru.id and kelas.wali_kelas_id != guru.id:
             raise ApiError("FORBIDDEN", "Guru bukan pengampu sesi.", status_code=403)
+        on_leave = self._on_leave(sesi.id)
         input_payload = VerificationInput(
             hitung_kepala=payload.hitung_kepala,
             audit=tuple(
@@ -679,6 +730,7 @@ class VerificationService:
                     hadir=bool(item["hadir"]),
                 )
                 for item in payload.konfirmasi
+                if item["hadir"] or item["siswa_id"] not in on_leave
             ),
             koreksi=tuple(
                 Correction(
@@ -696,4 +748,13 @@ class VerificationService:
             current=_aware(event.ts),
             allow_final=True,
             external_event_id=event.event_id,
+            later_events=frozenset(
+                self.session.scalars(
+                    select(EventNode.event_id).where(
+                        EventNode.node_id == event.node_id,
+                        EventNode.seq > event.seq,
+                        EventNode.type == "DETECTED",
+                    )
+                ).all()
+            ),
         )

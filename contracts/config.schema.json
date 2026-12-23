@@ -9,6 +9,7 @@
     "node_id",
     "kelas",
     "roster",
+    "guru",
     "jadwal",
     "parameter",
     "placement_profile",
@@ -49,7 +50,8 @@
         "additionalProperties": false,
         "required": [
           "siswa_id",
-          "opt_in"
+          "opt_in",
+          "nama"
         ],
         "properties": {
           "siswa_id": {
@@ -58,6 +60,41 @@
           },
           "opt_in": {
             "type": "boolean"
+          },
+          "nama": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "guru": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "guru_id",
+          "nama",
+          "username",
+          "password_hash"
+        ],
+        "properties": {
+          "guru_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "nama": {
+            "type": "string",
+            "minLength": 1
+          },
+          "username": {
+            "type": "string",
+            "minLength": 1
+          },
+          "password_hash": {
+            "type": "string",
+            "minLength": 1
           }
         }
       }
@@ -72,7 +109,8 @@
           "mulai",
           "selesai",
           "mapel",
-          "reset_sebelum"
+          "reset_sebelum",
+          "guru_ids"
         ],
         "properties": {
           "sesi_id": {
@@ -93,6 +131,13 @@
           },
           "reset_sebelum": {
             "type": "boolean"
+          },
+          "guru_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         }
       }
@@ -129,7 +174,10 @@
         "ess_l2",
         "ess_l3",
         "coverage_ok_pct",
-        "coverage_degraded_pct"
+        "coverage_degraded_pct",
+        "occluded_max_mean",
+        "occluded_max_std",
+        "moved_min_similarity"
       ],
       "properties": {
         "proc_fps": {
@@ -254,6 +302,30 @@
           "type": "number",
           "minimum": 0,
           "maximum": 100
+        },
+        "occluded_max_mean": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 255
+        },
+        "occluded_max_std": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 255
+        },
+        "moved_min_similarity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },
@@ -314,6 +386,13 @@
         "ref_hash": {
           "type": "string",
           "minLength": 1
+        },
+        "edge_signature_hex": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]+$"
         }
       }
     },

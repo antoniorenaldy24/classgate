@@ -15,10 +15,18 @@ CLOCK_WARN_MS: Final = 2_000.0
 CLOCK_SUSPECT_MS: Final = 30_000.0
 
 
-def now_wib() -> datetime:
-    """Waktu sekarang dalam WIB."""
-
+def _system_clock() -> datetime:
     return datetime.now(WIB)
+
+
+def now_wib() -> datetime:
+    """Waktu sekarang dalam WIB.
+
+    Satu-satunya sumber waktu aturan bisnis di hub dan node. Uji e2e memutar hari sekolah
+    dengan mengganti ``_system_clock``, jadi jangan memanggil ``datetime.now`` langsung.
+    """
+
+    return _system_clock()
 
 
 def format_timestamp(value: datetime) -> str:

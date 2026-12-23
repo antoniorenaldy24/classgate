@@ -33,6 +33,7 @@ from classgate_hub.models import (
     KasusAig,
     KehadiranSesi,
     Kelas,
+    Node,
     NotifikasiOutbox,
     PengajuanIzin,
     Sesi,
@@ -100,6 +101,7 @@ def make_env(tmp_path: Path) -> Env:
                 setuju_notif_wa=True,
             )
         )
+        session.flush()
         session.add(SiswaWali(siswa_id="sis-0101", wali_id="wali-0101", hubungan="IBU"))
         session.commit()
     client = TestClient(app)
@@ -161,6 +163,9 @@ def add_session(
 
 def add_detected(env: Env, *, sesi_id: str, when: datetime) -> None:
     with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        if session.get(Node, "node-x1") is None:
+            session.add(Node(id="node-x1"))
+            session.flush()
         session.add(
             EventNode(
                 event_id=f"evt-{sesi_id}",
@@ -203,6 +208,9 @@ def add_event(
             "skor_pad": 0.93,
         }
     with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        if session.get(Node, node_id) is None:
+            session.add(Node(id=node_id))
+            session.flush()
         event = EventNode(
             event_id=event_id,
             node_id=node_id,
@@ -426,6 +434,8 @@ def test_pad_alert_and_double_presence(tmp_path: Path) -> None:
     start = env.now.replace(hour=8, minute=0)
     add_session(env, sesi_id="ses-1", start=start, end=start + timedelta(minutes=40))
     with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        session.add_all([Node(id="node-a"), Node(id="node-b")])
+        session.flush()
         for node, seq in (("node-a", 1), ("node-b", 2)):
             session.add(
                 EventNode(

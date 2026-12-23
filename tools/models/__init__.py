@@ -43,7 +43,7 @@ _REQUIRED_FIELDS = frozenset(
 )
 _OPTIONAL_FIELDS = frozenset({"arsip_anggota", "sha256_arsip", "catatan"})
 _ALLOWED_FIELDS = _REQUIRED_FIELDS | _OPTIONAL_FIELDS
-_ALLOWED_ROLES = frozenset({"detektor", "pengenal", "pad"})
+_ALLOWED_ROLES = frozenset({"detector", "recognizer", "pad"})
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _CHUNK_SIZE = 1024 * 1024
 

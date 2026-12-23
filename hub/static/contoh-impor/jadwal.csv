@@ -1,0 +1,4 @@
+﻿kelas_id,hari,jam_ke,mulai,selesai,mapel,guru_id,berlaku_dari,berlaku_sampai,reset_sebelum
+kls-x1,Senin,1,07:00,08:30,Matematika,guru-01,2027-01-04,2027-06-18,true
+kls-x1,Senin,2,08:30,10:00,Bahasa Indonesia,guru-02,2027-01-04,2027-06-18,false
+kls-x1,Senin,3,10:15,11:45,Fisika,guru-01,2027-01-04,2027-06-18,true

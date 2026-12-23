@@ -1,0 +1,42 @@
+# ST-18. Pemasangan: infra/systemd/install-node.sh
+[Unit]
+Description=ClassGate node (kamera kelas)
+Wants=network-online.target
+After=network-online.target
+# Selalu coba lagi; node tidak boleh menyerah saat jam sekolah.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+User=classgate
+Group=classgate
+WorkingDirectory=/opt/classgate
+EnvironmentFile=/etc/classgate/node.env
+Environment=NODE_DATA_DIR=/var/lib/classgate PYTHONUNBUFFERED=1
+ExecStart=/opt/classgate/.venv/bin/python -m classgate_node.main
+Restart=always
+RestartSec=5
+# Konfigurasi salah: mengulang tidak membantu.
+RestartPreventExitStatus=78
+# Lebih lama dari batas menunggu kamera macet (60 s).
+WatchdogSec=120
+TimeoutStopSec=30
+
+StateDirectory=classgate
+StateDirectoryMode=0700
+UMask=0077
+# INV-01: isi memori (frame) tidak boleh sampai ke disk.
+LimitCORE=0
+MemorySwapMax=0
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

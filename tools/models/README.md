@@ -49,7 +49,7 @@ Setiap entri wajib memuat:
 |---|---|
 | `nama` | ID kandidat; dipakai untuk `--only` dan nama berkas benchmark |
 | `versi` | Versi berkas model/sumber |
-| `peran` | `detektor`, `pengenal`, atau `pad` |
+| `peran` | `detector`, `recognizer`, atau `pad` |
 | `model_version` | Nilai `model_version` runtime; perubahan = ADR baru |
 | `berkas` | Nama berkas `.onnx` lokal tanpa direktori |
 | `sha256` | SHA-256 64 karakter hex huruf kecil atas berkas `.onnx` |
@@ -66,11 +66,11 @@ Saat ini `models/manifest.yaml` memuat enam kandidat:
 
 | `nama` | Peran | `model_version` | Lisensi |
 |---|---|---|---|
-| `yunet` | detektor | `yunet` | MIT (OpenCV Zoo) |
-| `scrfd-500m` | detektor | `scrfd-500m` | riset non-komersial (InsightFace Model Zoo) |
-| `sface-w600k` | pengenal | `sface-w600k-v1` | Apache-2.0 (OpenCV Zoo) |
-| `mobilefacenet-w600k` | pengenal | `mobilefacenet-w600k-v1` | riset non-komersial (InsightFace Model Zoo) |
-| `iresnet50-w600k` | pengenal | `iresnet50-w600k-v1` | riset non-komersial (InsightFace Model Zoo) |
+| `yunet` | detector | `yunet` | MIT (OpenCV Zoo) |
+| `scrfd-500m` | detector | `scrfd-500m` | riset non-komersial (InsightFace Model Zoo) |
+| `sface-w600k` | recognizer | `sface-w600k-v1` | Apache-2.0 (OpenCV Zoo) |
+| `mobilefacenet-w600k` | recognizer | `mobilefacenet-w600k-v1` | riset non-komersial (InsightFace Model Zoo) |
+| `iresnet50-w600k` | recognizer | `iresnet50-w600k-v1` | riset non-komersial (InsightFace Model Zoo) |
 | `minifasnet-v2` | pad | `minifasnet-v2` | Apache-2.0 untuk kode; lisensi bobot belum terkonfirmasi |
 
 Catatan lisensi lengkap dan implikasinya ada di

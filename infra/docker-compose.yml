@@ -1,0 +1,117 @@
+# ST-02: hub ClassGate. Pemasangan: docs/runbooks/hub.md
+name: classgate
+
+x-restart: &restart
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+
+x-hub-image: &hub-image
+  image: classgate-hub:${HUB_VERSION:-lokal}
+  build:
+    context: ..
+    dockerfile: infra/hub/Dockerfile
+
+services:
+  db:
+    <<: *restart
+    image: postgres:16
+    environment:
+      POSTGRES_USER: classgate
+      POSTGRES_DB: classgate
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?jalankan infra/setup-hub.sh}
+      TZ: Asia/Jakarta
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      # Lewat TCP: server sementara saat inisialisasi hanya membuka soket Unix.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "classgate"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_interval: 1s
+      start_period: 60s
+
+  # Sekali jalan sebagai pemilik DB; hub sendiri memakai akun tanpa hak mengubah skema.
+  migrate:
+    <<: *hub-image
+    command: ["sh", "-c", "alembic upgrade head && python -m classgate_hub.dbroles"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://classgate:${DB_PASSWORD}@db:5432/classgate
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?jalankan infra/setup-hub.sh}
+      RETENSI_DB_PASSWORD: ${RETENSI_DB_PASSWORD:?jalankan infra/setup-hub.sh}
+    networks: [data]
+    depends_on:
+      db: {condition: service_healthy}
+
+  hub:
+    <<: [*restart, *hub-image]
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg://classgate_app:${APP_DB_PASSWORD}@db:5432/classgate
+      SESSION_SECRET: ${SESSION_SECRET:?jalankan infra/setup-hub.sh}
+      SCHEDULER_ENABLED: "true"
+      UPLOAD_DIR: /data/uploads
+      NOTIFY_MODE: ${NOTIFY_MODE:-SHADOW}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      PORTAL_URL: ${PORTAL_URL:-}
+      HUB_URL: ${HUB_URL:-}
+      HUB_CERT_FINGERPRINT: ${HUB_CERT_FINGERPRINT:-}
+      TZ: Asia/Jakarta
+    volumes:
+      - uploads:/data/uploads
+    # "luar" hanya untuk mengirim WhatsApp ke graph.facebook.com.
+    networks: [data, web, luar]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_interval: 2s
+      start_period: 60s
+
+  caddy:
+    <<: *restart
+    image: classgate-caddy:2.10.2
+    build: ./caddy
+    environment:
+      PORTAL_HOST: ${PORTAL_HOST:-portal.invalid}
+    ports:
+      - "${HUB_BIND:-0.0.0.0}:${HUB_PORT:-443}:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./secrets/tls:/certs:ro
+    networks: [web, luar]
+    depends_on:
+      hub: {condition: service_healthy}
+
+  # Aktif dengan: docker compose --profile tunnel up -d
+  cloudflared:
+    <<: *restart
+    image: cloudflare/cloudflared:2025.11.1
+    profiles: [tunnel]
+    # Kunci tunnel 0600 milik akun host yang menjalankan setup.
+    user: "${SECRETS_UID:-1000}"
+    command: ["tunnel", "--config", "/etc/cloudflared/config.yml", "run", "${TUNNEL_ID:-belum-diisi}"]
+    volumes:
+      - ./cloudflared/config.yml:/etc/cloudflared/config.yml:ro
+      - ./secrets/cloudflared.json:/etc/cloudflared/credentials.json:ro
+    networks: [web, luar]
+    depends_on: [caddy]
+
+networks:
+  data: {internal: true}
+  web: {internal: true}
+  luar: {}
+
+volumes:
+  db-data:
+  uploads:

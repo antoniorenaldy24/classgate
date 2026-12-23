@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block menu %}
+  <nav class="bg-white border-bottom menu-admin" aria-label="Admin TI">
+    <div class="container d-flex">
+      {% for key, href, label in [
+        ("perangkat", "/admin/perangkat", "Perangkat"),
+        ("impor", "/admin/impor", "Impor"),
+        ("akun", "/admin/akun", "Akun"),
+        ("persetujuan", "/admin/persetujuan", "Persetujuan"),
+        ("tiket", "/admin/tiket", "Tiket"),
+        ("notifikasi", "/admin/notifikasi", "Notifikasi"),
+        ("parameter", "/admin/parameter", "Ambang"),
+      ] %}
+        <a class="px-3 py-3 text-decoration-none" href="{{ href }}" {% if menu == key %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </div>
+  </nav>
+{% endblock %}
+{% block content %}
+  <div id="pesan" role="status" hidden></div>
+  {% block isi %}{% endblock %}
+{% endblock %}

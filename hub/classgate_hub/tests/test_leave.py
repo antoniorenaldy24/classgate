@@ -12,6 +12,7 @@ from classgate_common.enums import Peran, StatusHadir, StatusIzin, StatusSesi, S
 from classgate_hub.app import create_app
 from classgate_hub.auth.dependencies import CurrentUser
 from classgate_hub.auth.service import create_user
+from classgate_hub.deriver import StatusDeriver
 from classgate_hub.leave import LeaveService
 from classgate_hub.models import (
     Base,
@@ -20,6 +21,7 @@ from classgate_hub.models import (
     Jadwal,
     KehadiranSesi,
     Kelas,
+    Node,
     PengajuanIzin,
     Sesi,
     Siswa,
@@ -96,6 +98,7 @@ def make_env(tmp_path: Path) -> Env:
                 opt_in=True,
             )
         )
+        session.flush()
         session.add(SiswaWali(siswa_id="sis-0001", wali_id="wali-1", hubungan="IBU"))
         session.commit()
     parent_client = TestClient(app)
@@ -140,6 +143,8 @@ def add_session(env: Env, *, date: datetime | None = None, final: bool = True) -
                 berlaku_sampai=start.date(),
             )
         )
+        session.add(Node(id="node-x1"))
+        session.flush()
         session.add(
             Sesi(
                 id="ses-uji",
@@ -224,6 +229,43 @@ def test_parent_create_file_hash_decision_conflict_and_deriver(tmp_path: Path) -
 
     assert env.parent.get("/portal/izin").status_code == 200
     assert env.teacher.get("/guru/izin").status_code == 200
+
+
+def test_leave_for_later_days_covers_sessions_created_afterwards(tmp_path: Path) -> None:
+    """Sesi baru dibuat pagi harinya; izin yang disetujui lebih dulu tetap berlaku."""
+
+    env = make_env(tmp_path)
+    today = env.now.date()
+    leave = env.parent.post(
+        "/api/v1/izin",
+        headers={"X-CSRF-Token": env.parent_csrf},
+        data={
+            "siswa_id": "sis-0001",
+            "kategori_izin": "SAKIT",
+            "mulai": today.isoformat(),
+            "selesai": (today + timedelta(days=2)).isoformat(),
+            "cakupan": "SEHARI",
+        },
+        files={"berkas": ("surat.pdf", b"%PDF-1.4 uji", "application/pdf")},
+    )
+    assert leave.status_code == 200, leave.text
+    assert leave.json()["sesi_ids"] == []
+    decision = env.teacher.post(
+        f"/api/v1/izin/{leave.json()['id']}/keputusan",
+        json={"keputusan": "DISETUJUI", "alasan": "Bukti lengkap"},
+        headers={"X-CSRF-Token": env.teacher_csrf},
+    )
+    assert decision.status_code == 200, decision.text
+
+    add_session(env, date=env.now + timedelta(days=1))
+    with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        StatusDeriver(session).derive_for_session("ses-uji")
+        session.commit()
+        row = session.get(KehadiranSesi, ("ses-uji", "sis-0001"))
+        assert row is not None
+        assert (row.status_hadir, row.sumber_status) == (StatusHadir.SAKIT, SumberStatus.IZIN)
+    page = env.parent.get("/portal/izin")
+    assert 'value="ses-uji"' in page.text, "wali memilih sesi dari daftar, bukan mengetik kodenya"
 
 
 def test_h2_and_file_validation_and_homeroom_bypass(tmp_path: Path) -> None:

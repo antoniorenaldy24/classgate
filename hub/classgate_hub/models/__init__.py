@@ -59,6 +59,9 @@ class Pengguna(Base):
     nama: Mapped[str] = mapped_column(sa.String(160), nullable=False)
     hash_sandi: Mapped[str] = mapped_column(sa.String(255), nullable=False)
     aktif: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, default=True)
+    wajib_ganti_sandi: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, default=False, server_default=sa.false()
+    )
     gagal_login: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
     terkunci_sampai: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     dibuat_pada: Mapped[datetime] = mapped_column(
@@ -216,6 +219,13 @@ class Node(Base):
     config_version: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=1)
     last_seq: Mapped[int] = mapped_column(sa.BigInteger, nullable=False, default=0)
     last_hash: Mapped[str | None] = mapped_column(sa.String(64))
+    config_hash: Mapped[str | None] = mapped_column(sa.String(64))
+    perintah: Mapped[list[dict[str, Any]]] = mapped_column(
+        sa.JSON, nullable=False, default=list, server_default="[]"
+    )
+    alamat: Mapped[str | None] = mapped_column(sa.String(64))
+    kode_pasang_hash: Mapped[str | None] = mapped_column(sa.String(64))
+    kode_pasang_sampai: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 
 
 class PlacementProfile(Base):
@@ -267,7 +277,10 @@ class EventNode(Base):
         sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
     )
 
-    __table_args__ = (sa.UniqueConstraint("node_id", "seq", name="uq_event_node_seq"),)
+    __table_args__ = (
+        sa.UniqueConstraint("node_id", "seq", name="uq_event_node_seq"),
+        sa.Index("ix_event_node_type_ts", "type", "ts"),
+    )
 
 
 class KarantinaEvent(Base):
@@ -338,6 +351,8 @@ class KesehatanPerangkat(Base):
     disk_free_mb: Mapped[int | None] = mapped_column(sa.Integer)
     fps: Mapped[float | None] = mapped_column(sa.Float)
     skew_ms: Mapped[float | None] = mapped_column(sa.Float)
+
+    __table_args__ = (sa.Index("ix_kesehatan_node_ts", "node_id", "ts"),)
 
 
 class PengajuanIzin(Base):
@@ -432,6 +447,8 @@ class NotifikasiOutbox(Base):
     )
     diputuskan_pada: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     dikirim_pada: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    kirim_mulai_pada: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    coba_lagi_pada: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 
 
 class SinyalEss(Base):
@@ -470,12 +487,15 @@ class TiketKoreksi(Base):
     __tablename__ = "tiket_koreksi"
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    siswa_id: Mapped[str] = mapped_column(sa.ForeignKey("siswa.id"), nullable=False)
-    sesi_id: Mapped[str] = mapped_column(sa.ForeignKey("sesi.id"), nullable=False)
+    siswa_id: Mapped[str | None] = mapped_column(sa.ForeignKey("siswa.id"))
+    sesi_id: Mapped[str | None] = mapped_column(sa.ForeignKey("sesi.id"))
+    node_id: Mapped[str | None] = mapped_column(sa.ForeignKey("node.id"))
     isi: Mapped[str] = mapped_column(sa.Text, nullable=False)
     status: Mapped[str] = mapped_column(sa.String(16), nullable=False, default="TERBUKA")
     jenis: Mapped[str] = mapped_column(sa.String(16), nullable=False, default="KOREKSI")
-    oleh: Mapped[uuid.UUID] = mapped_column(sa.Uuid(as_uuid=True), sa.ForeignKey("pengguna.id"))
+    oleh: Mapped[uuid.UUID | None] = mapped_column(
+        sa.Uuid(as_uuid=True), sa.ForeignKey("pengguna.id")
+    )
     ditangani_oleh: Mapped[uuid.UUID | None] = mapped_column(
         sa.Uuid(as_uuid=True), sa.ForeignKey("pengguna.id")
     )

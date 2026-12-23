@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import Annotated
 
 from classgate_common.enums import Peran
+from classgate_common.passwords import hash_password, verify_password
 from classgate_hub.app import create_app
 from classgate_hub.auth.dependencies import CurrentUser, require_permission
-from classgate_hub.auth.passwords import hash_password, verify_password
 from classgate_hub.auth.rbac import load_rbac
 from classgate_hub.auth.service import create_user
 from classgate_hub.models import Base

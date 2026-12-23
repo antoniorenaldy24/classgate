@@ -9,10 +9,21 @@ description = "Node edge ClassGate."
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "classgate-common",
+  "cryptography>=43",
+  "fastapi>=0.115",
+  "jinja2>=3.1",
   "numpy>=1.26",
   "onnxruntime>=1.19",
   "opencv-python-headless>=4.10",
+  "psutil>=6",
+  "python-multipart>=0.0.9",
+  "python-ulid>=3",
+  "pyyaml>=6.0",
+  "uvicorn>=0.30",
 ]
+
+[project.scripts]
+classgate-node = "classgate_node.cli:main"
 
 [tool.uv.sources]
 classgate-common = { workspace = true }

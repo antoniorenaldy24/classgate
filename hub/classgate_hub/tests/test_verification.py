@@ -20,6 +20,7 @@ from classgate_hub.models import (
     Kelas,
     KoreksiKehadiran,
     LogAudit,
+    Node,
     Sesi,
     Siswa,
 )
@@ -151,6 +152,9 @@ def add_detected(
     when: datetime,
 ) -> None:
     with env.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        if session.get(Node, "node-x1") is None:
+            session.add(Node(id="node-x1"))
+            session.flush()
         for index, siswa_id in enumerate(siswa_ids, start=1):
             session.add(
                 EventNode(
@@ -293,6 +297,31 @@ def test_tc21_headcount_31_vs_32_blocks(tmp_path: Path) -> None:
     blocked = save(env, "ses-uji", {"hitung_kepala": 31})
     assert blocked.status_code == 409
     assert any("Hitung kepala" in text for text in blocked.json()["error"]["detail"]["blockers"])
+
+
+def test_audit_absent_and_unrecognized_present_can_be_saved(tmp_path: Path) -> None:
+    """SSOT §9.4 butir 2-3: jawaban yang dikirim layar G-02 lolos syarat simpan."""
+
+    env = make_env(tmp_path)
+    start = env.now - timedelta(minutes=20)
+    add_schedule(env, sesi_id="ses-uji", start=start, end=env.now + timedelta(minutes=40))
+    ids = add_students(env, 4)
+    add_detected(env, sesi_id="ses-uji", siswa_ids=ids[:3], when=start + timedelta(minutes=3))
+    audit = env.client.get("/api/v1/sesi/ses-uji/audit").json()["audit"]
+    answers = [{"siswa_id": item["siswa_id"], "ada": index > 0} for index, item in enumerate(audit)]
+    saved = save(
+        env,
+        "ses-uji",
+        {
+            "hitung_kepala": 3,  # tiga dikenali, satu ternyata tidak ada, satu tidak dikenali
+            "audit": answers,
+            "konfirmasi": [{"siswa_id": ids[3], "hadir": True}],
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    status = {row["siswa_id"]: row["status_hadir"] for row in saved.json()["siswa"]}
+    assert status[audit[0]["siswa_id"]] == "BELUM_DIKETAHUI"
+    assert status[ids[3]] == "HADIR"
 
 
 def test_koreksi_and_screens(tmp_path: Path) -> None:

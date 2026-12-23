@@ -1,0 +1,9 @@
+[Unit]
+Description=Cadangan hub ClassGate pukul 16.00 WIB
+
+[Timer]
+OnCalendar=*-*-* 16:00:00 Asia/Jakarta
+Persistent=true
+
+[Install]
+WantedBy=timers.target

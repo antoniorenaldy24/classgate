@@ -25,7 +25,8 @@ def test_t1_menahan_simpan() -> None:
 
     assert not can_save_verification(hadir_sistem=32, hitung_kepala=32, t1_tersisa=1)
     assert any(
-        "T1" in text for text in headcount_blockers(hadir_sistem=32, hitung_kepala=32, t1_tersisa=1)
+        "perlu dikonfirmasi" in text
+        for text in headcount_blockers(hadir_sistem=32, hitung_kepala=32, t1_tersisa=1)
     )
     assert can_save_verification(hadir_sistem=32, hitung_kepala=32, t1_tersisa=0)
 

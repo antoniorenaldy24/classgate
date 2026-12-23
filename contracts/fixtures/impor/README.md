@@ -14,3 +14,6 @@ Urutan impor yang disarankan: `guru.csv`, `kelas.csv`, `siswa.csv`,
 Semua nilai adalah data sintetis. CSV ini adalah sumber yang sama dengan
 `roster.json`, `guru.json`, dan `jadwal.json`; jangan mengedit salah satu tanpa
 menyelaraskan yang lain.
+
+Untuk data sekolah pakai contoh di `hub/static/contoh-impor/` (tombol **Unduh contoh berkas** di layar Impor). Contoh itu
+memakai jadwal mingguan serta menambah `pengguna.csv` (akun selain guru) dan `libur.csv`.

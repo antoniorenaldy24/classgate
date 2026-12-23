@@ -29,7 +29,9 @@ pada stream RTSP.
 Setiap workload mencatat latensi median, p95 (nearest-rank), rata-rata,
 minimum/maksimum, jumlah sampel, CPU % per vCPU, CPU % satu inti, RSS sebelum/
 sesudah, RSS puncak, dan ΔRSS. Model ONNX tidak di-commit; tanpa path model,
-workload model ditandai `skipped` dan decode tetap diukur.
+workload model ditandai `skipped` dan decode tetap diukur. Jalankan
+`make models` lebih dulu untuk mengunduh kandidat ke `models/` (lihat
+`tools/models/README.md`).
 
 ## Perintah
 

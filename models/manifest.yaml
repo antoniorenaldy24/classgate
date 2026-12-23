@@ -1,11 +1,84 @@
-# Registri model ClassGate.
-# Model tidak di-commit bila lisensinya melarang redistribusi; unduh lewat `make models`.
+# Registri model ClassGate (SC-17).
+#
 # Format tiap entri:
-# - nama: <nama model>
-#   versi: <versi>
-#   sha256: <hash berkas>
-#   lisensi: <lisensi>
-#   sumber_unduh: <URL resmi>
+# - nama: <id kandidat, sama dengan --only dan nama berkas benchmark>
+#   versi: <versi berkas model>
 #   peran: detector | recognizer | pad   (dibaca runner node, ST-18)
-#   berkas: <nama berkas di folder models/>
-models: []
+#   model_version: <nilai model_version runtime node; perubahan = ADR baru>
+#   berkas: <nama berkas .onnx lokal di models/>
+#   sha256: <sha256 berkas .onnx hasil unduhan>
+#   lisensi: <lisensi kode/bobot dan batasannya>
+#   sumber_unduh: <URL HTTPS resmi>
+#   arsip_anggota: <path relatif di dalam zip, bila sumber berupa arsip>
+#   sha256_arsip: <sha256 berkas arsip, wajib bila arsip_anggota diisi>
+#   catatan: <bukti/rujukan singkat>
+#
+# Bobot tidak di-commit. `make models` mengunduh ke models/ dan memverifikasi
+# SHA-256 sebelum menulis berkas akhir. Pilihan final G-1..G-3 masih menunggu
+# pengukuran/lisensi; lihat docs/adr/0002-pemilihan-model.md.
+models:
+  - nama: yunet
+    versi: "2023mar"
+    peran: detector
+    model_version: "yunet"
+    berkas: "yunet.onnx"
+    sha256: "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+    lisensi: "MIT"
+    sumber_unduh: "https://github.com/opencv/opencv_zoo/raw/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+    catatan: "OpenCV Zoo; LICENSE direktori face_detection_yunet MIT; commit 48b10fa505aeb51fbd127fc60a5c660040e823b7."
+
+  - nama: scrfd-500m
+    versi: "buffalo_sc-2021-09-20"
+    peran: detector
+    model_version: "scrfd-500m"
+    berkas: "scrfd-500m.onnx"
+    sha256: "5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a"
+    arsip_anggota: "det_500m.onnx"
+    sha256_arsip: "57d31b56b6ffa911c8a73cfc1707c73cab76efe7f13b675a05223bf42de47c72"
+    lisensi: "Riset non-komersial saja (InsightFace Model Zoo)"
+    sumber_unduh: "https://github.com/deepinsight/insightface/releases/download/model-zoo/buffalo_sc.zip"
+    catatan: "Kode InsightFace MIT, tetapi model_zoo README: ALL models are available for non-commercial research purposes only."
+
+  - nama: sface-w600k
+    versi: "2021dec"
+    peran: recognizer
+    model_version: "sface-w600k-v1"
+    berkas: "sface.onnx"
+    sha256: "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79"
+    lisensi: "Apache-2.0"
+    sumber_unduh: "https://github.com/opencv/opencv_zoo/raw/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"
+    catatan: "OpenCV Zoo; LICENSE direktori face_recognition_sface Apache-2.0; commit 48b10fa505aeb51fbd127fc60a5c660040e823b7."
+
+  - nama: mobilefacenet-w600k
+    versi: "buffalo_sc-2021-09-20"
+    peran: recognizer
+    model_version: "mobilefacenet-w600k-v1"
+    berkas: "mobilefacenet.onnx"
+    sha256: "9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f"
+    arsip_anggota: "w600k_mbf.onnx"
+    sha256_arsip: "57d31b56b6ffa911c8a73cfc1707c73cab76efe7f13b675a05223bf42de47c72"
+    lisensi: "Riset non-komersial saja (InsightFace Model Zoo)"
+    sumber_unduh: "https://github.com/deepinsight/insightface/releases/download/model-zoo/buffalo_sc.zip"
+    catatan: "Kode InsightFace MIT, tetapi model_zoo README: ALL models are available for non-commercial research purposes only."
+
+  - nama: iresnet50-w600k
+    versi: "buffalo_l-2021-09-20"
+    peran: recognizer
+    model_version: "iresnet50-w600k-v1"
+    berkas: "iresnet50.onnx"
+    sha256: "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43"
+    arsip_anggota: "w600k_r50.onnx"
+    sha256_arsip: "80ffe37d8a5940d59a7384c201a2a38d4741f2f3c51eef46ebb28218a7b0ca2f"
+    lisensi: "Riset non-komersial saja (InsightFace Model Zoo)"
+    sumber_unduh: "https://github.com/deepinsight/insightface/releases/download/model-zoo/buffalo_l.zip"
+    catatan: "Kode InsightFace MIT, tetapi model_zoo README: ALL models are available for non-commercial research purposes only."
+
+  - nama: minifasnet-v2
+    versi: "2.7_80x80_MiniFASNetV2@584d442"
+    peran: pad
+    model_version: "minifasnet-v2"
+    berkas: "minifasnet.onnx"
+    sha256: "0cbe5caec95c31de9d2ef845cb85407d76aecd1b6a2c0e343f7d35306bfbccb8"
+    lisensi: "Apache-2.0 (kode); lisensi bobot belum terkonfirmasi"
+    sumber_unduh: "https://raw.githubusercontent.com/QingHeYang/Silent-Face-Anti-Spoofing-onnx/584d4421d7ac42c59e640796f46e886b0095367a/onnx/2.7_80x80_MiniFASNetV2.onnx"
+    catatan: "Konversi ONNX pihak ketiga dari 2.7_80x80_MiniFASNetV2.pth MiniVision (commit 584d4421d7ac42c59e640796f46e886b0095367a); lisensi bobot upstream belum dikonfirmasi, issue #150 masih terbuka."

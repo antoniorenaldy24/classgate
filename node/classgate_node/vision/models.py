@@ -75,7 +75,11 @@ def load_models(manifest: str | Path, *, tau_pad: float) -> VisionModels:
             ),
             recognizer=create_recognizer(str(entries["recognizer"]["nama"]), paths["recognizer"]),
             pad=MiniFASNetPad(
-                paths["pad"], tau_pad=tau_pad, model_version=str(entries["pad"]["versi"])
+                paths["pad"],
+                tau_pad=tau_pad,
+                model_version=str(
+                    entries["pad"].get("model_version") or entries["pad"].get("versi") or ""
+                ),
             ),
         )
     except Exception as exc:

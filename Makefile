@@ -53,4 +53,4 @@ lab-up: ## Nyalakan lab uji internal (J-06)
 	@echo "belum diimplementasikan (J-06)"; exit 1
 
 models: ## Unduh model yang tercatat di models/manifest.yaml (SC-17)
-	@echo "belum diimplementasikan (SC-17)"; exit 1
+	$(UV_RUN) python -m tools.models

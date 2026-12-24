@@ -11,6 +11,8 @@ import pytest
 from tools.lab import (
     AVFOUNDATION_FRAMERATE,
     AVFOUNDATION_VIDEO_SIZE,
+    C100_INPUT_TIMEOUT_US,
+    RTSP_PACKET_SIZE,
     SOURCE_C100,
     SOURCE_WEBCAM,
     LabConfigError,
@@ -147,6 +149,10 @@ def test_c100_ffmpeg_drops_audio_and_copies_video_from_camera() -> None:
     assert "-an" in command
     assert command[command.index("-map") + 1] == "0:v:0"
     assert command[command.index("-c:v") + 1] == "copy"
+    assert command[command.index("-timeout") + 1] == str(C100_INPUT_TIMEOUT_US)
+    assert command.index("-timeout") < command.index("-i")
+    assert command[command.index("-pkt_size") + 1] == str(RTSP_PACKET_SIZE)
+    assert command.index("-pkt_size") == len(command) - 3
     assert SECRET_CAMERA_URL in command
     assert command[-1] == "rtsp://127.0.0.1:8554/live"
 
@@ -158,6 +164,8 @@ def test_webcam_ffmpeg_encodes_h264_without_audio() -> None:
     assert command[command.index("-i") + 1] == "/dev/video0"
     assert command[command.index("-c:v") + 1] == "libx264"
     assert "-an" in command
+    assert command[command.index("-pkt_size") + 1] == str(RTSP_PACKET_SIZE)
+    assert "-timeout" not in command
     assert command[-1] == "rtsp://127.0.0.1:8554/live"
     assert "-framerate" not in command
 

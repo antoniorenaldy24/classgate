@@ -33,6 +33,8 @@ DEFAULT_RTSP_PATH = "live"
 DEFAULT_RTSP_HOST = "127.0.0.1"
 AVFOUNDATION_FRAMERATE = "30"
 AVFOUNDATION_VIDEO_SIZE = "1280x720"
+C100_INPUT_TIMEOUT_US = 3_000_000
+RTSP_PACKET_SIZE = 1400
 
 _URL_RE = re.compile(r"(?:rtsps?|tcp|udp)://[^\s\"'<>]+")
 _PATH_RE = re.compile(r"[A-Za-z0-9_-]+")
@@ -324,7 +326,14 @@ def build_ffmpeg_command(config: LabConfig, *, ffmpeg: str = "ffmpeg") -> list[s
             ]
         command += ["-i", config.webcam_device]
     elif config.source == SOURCE_C100:
-        command += ["-rtsp_transport", "tcp", "-i", config.camera_url]
+        command += [
+            "-rtsp_transport",
+            "tcp",
+            "-timeout",
+            str(C100_INPUT_TIMEOUT_US),
+            "-i",
+            config.camera_url,
+        ]
     else:  # pragma: no cover - LabConfig hanya dibuat lewat validasi
         raise LabConfigError(f"sumber tidak dikenal: {config.source}")
 
@@ -343,7 +352,15 @@ def build_ffmpeg_command(config: LabConfig, *, ffmpeg: str = "ffmpeg") -> list[s
             "yuv420p",
         ]
     publish_url = f"rtsp://127.0.0.1:{config.rtsp_port}/{config.rtsp_path}"
-    command += ["-f", "rtsp", "-rtsp_transport", "tcp", publish_url]
+    command += [
+        "-f",
+        "rtsp",
+        "-rtsp_transport",
+        "tcp",
+        "-pkt_size",
+        str(RTSP_PACKET_SIZE),
+        publish_url,
+    ]
     return command
 
 
@@ -367,9 +384,11 @@ def resolve_binary(
 
 
 __all__ = [
+    "C100_INPUT_TIMEOUT_US",
     "DEFAULT_RTSP_HOST",
     "DEFAULT_RTSP_PATH",
     "DEFAULT_RTSP_PORT",
+    "RTSP_PACKET_SIZE",
     "SOURCE_C100",
     "SOURCE_WEBCAM",
     "VALID_SOURCES",

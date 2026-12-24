@@ -70,9 +70,12 @@ uv run --all-packages python -m tools.lab --check
 Saat berjalan, MediaMTX mendengarkan di semua antarmuka pada
 `LAB_RTSP_PORT` (transport TCP) dan ffmpeg mengambil sumber lalu menerbitkan
 video saja ke MediaMTX. Untuk C100, ffmpeg menarik RTSP kamera lewat TCP dengan
-`-map 0:v:0 -an -c:v copy`; audio kamera tidak diteruskan. Untuk webcam macOS
-(`avfoundation`), ffmpeg memakai `-framerate 30 -video_size 1280x720` sebelum
-`-i` agar cocok dengan mode webcam Mac, lalu mengodekan ulang ke H.264.
+`-timeout 3000000` (3 s) agar stream kamera yang macet cepat terdeteksi,
+lalu `-map 0:v:0 -an -c:v copy`; audio kamera tidak diteruskan. Output RTSP
+memakai TCP dengan `-pkt_size 1400` agar paket RTP tidak melebihi batas
+MediaMTX. Untuk webcam macOS (`avfoundation`), ffmpeg memakai
+`-framerate 30 -video_size 1280x720` sebelum `-i` agar cocok dengan mode
+webcam Mac, lalu mengodekan ulang ke H.264.
 
 Arahkan node di VM ke URL relay yang dicetak (`url_node`), misalnya di
 `/etc/classgate/node.env` VM (jangan di repo):
@@ -85,7 +88,10 @@ Ganti sumber L1 ↔ L2 cukup dengan mengubah `LAB_SOURCE` dan URL kamera di
 `.env`, lalu jalankan ulang `make lab-up`; URL yang dibaca node tidak berubah.
 
 Hentikan dengan `Ctrl+C`. ffmpeg dijalankan ulang otomatis dengan backoff bila
-sumber terputus; MediaMTX dan ffmpeg dihentikan saat CLI berhenti.
+sumber terputus; MediaMTX dan ffmpeg dihentikan saat CLI berhenti. Saat C100
+memutus RTSP (mis. sesi kamera habis atau Wi-Fi terganggu), timeout input
+membuat ffmpeg keluar dalam beberapa detik lalu supervisor menyambung ulang;
+putus tetap tercatat oleh soak sebagai kegagalan fisik jika melewati ambang.
 
 ## Keamanan dan batasan
 

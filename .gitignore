@@ -19,6 +19,7 @@ DOKUMEN C100-C300/
 
 # Data biometrik dan rekaman (SSOT §17, INV-01) — tidak boleh masuk Git
 **/recordings/
+*.cgv
 *.mp4
 *.avi
 *.mkv

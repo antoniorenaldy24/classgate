@@ -10,6 +10,7 @@ on:
       - "tools/runlog.py"
       - "node/classgate_node/vision/source.py"
       - "tests/test_lab*.py"
+      - "tests/test_runlog.py"
       - "tests/fake_rtsp_camera.py"
       - ".github/workflows/lab.yml"
   pull_request:
@@ -71,7 +72,7 @@ jobs:
       - name: Uji relay, diagnosa, dan soak
         run: |
           set -o pipefail
-          uv run --no-sync pytest tests/test_lab.py tests/test_lab_diagnose.py tests/test_lab_e2e.py tests/test_benchmark.py -rs -v -s 2>&1 | tee "$RUNNER_TEMP/uji.txt"
+          uv run --no-sync pytest tests/test_lab.py tests/test_lab_diagnose.py tests/test_lab_e2e.py tests/test_runlog.py tests/test_benchmark.py -rs -v -s 2>&1 | tee "$RUNNER_TEMP/uji.txt"
       - name: Tampilkan akhir log yang gagal sebagai anotasi
         if: failure()
         run: |

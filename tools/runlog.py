@@ -14,21 +14,28 @@ from types import FrameType
 
 from classgate_common.timeutil import now_wib
 
+_STOP_SIGNALS = [
+    getattr(signal, name) for name in ("SIGINT", "SIGTERM", "SIGHUP") if hasattr(signal, name)
+]
+
 
 def _interrupt(_signum: int, _frame: FrameType | None) -> None:
+    # uv meneruskan sinyal ke anaknya dan Ctrl+C sering ditekan dua kali;
+    # sinyal kedua tidak boleh memotong penulisan ringkasan dan laporan.
+    for number in _STOP_SIGNALS:
+        signal.signal(number, signal.SIG_IGN)
     raise KeyboardInterrupt
 
 
 def interrupt_on_stop_signals() -> None:
-    """Perlakukan ``kill`` dan terminal yang ditutup seperti Ctrl+C.
+    """Perlakukan ``kill`` dan terminal yang ditutup seperti satu kali Ctrl+C.
 
-    ``nohup`` mengabaikan SIGHUP dengan sengaja; pilihan itu dipertahankan.
+    Sinyal yang sengaja diabaikan induknya (``nohup``, proses latar) tetap diabaikan.
     """
 
-    signal.signal(signal.SIGTERM, _interrupt)
-    hangup = getattr(signal, "SIGHUP", None)
-    if hangup is not None and signal.getsignal(hangup) is not signal.SIG_IGN:
-        signal.signal(hangup, _interrupt)
+    for number in _STOP_SIGNALS:
+        if signal.getsignal(number) is not signal.SIG_IGN:
+            signal.signal(number, _interrupt)
 
 
 class RunLog:

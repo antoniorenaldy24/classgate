@@ -93,8 +93,12 @@ def test_logs_survive_a_closed_terminal_and_a_stopped_soak(tmp_path: Path) -> No
             wait_for(lambda: "PULIH" in relay_log.read_text("utf-8"), 40, "relay pulih")
             wait_for(lambda: "pulih setelah" in soak_log.read_text("utf-8"), 40, "soak pulih")
             soak.send_signal(signal.SIGTERM)
+            time.sleep(0.1)
+            soak.send_signal(signal.SIGTERM)
             soak.wait(timeout=20)
             relay.send_signal(signal.SIGHUP)
+            time.sleep(0.1)
+            relay.send_signal(signal.SIGTERM)
             assert relay.wait(timeout=20) == 0
         finally:
             camera.close()

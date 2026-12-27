@@ -23,7 +23,7 @@ jobs:
   relay:
     name: relay (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -31,6 +31,7 @@ jobs:
     env:
       MEDIAMTX_VERSION: v1.23.0
       MEDIAMTX_SHA256: cd82c51ba450f2a495a54e3a2780c63cfe06fc2686ef453171b71759f1c30bbc
+      MEDIAMTX_SHA256_MAC: f40ff91d5ca13bc8e121e34b9f4c9bb77a813fbed42d00df801e195c7b5eb10d
       CLASSGATE_REQUIRE_LAB_E2E: "1"
     steps:
       - uses: actions/checkout@v7
@@ -41,7 +42,16 @@ jobs:
           enable-cache: true
       - name: Pasang ffmpeg dan MediaMTX (macOS)
         if: runner.os == 'macOS'
-        run: brew install ffmpeg mediamtx
+        # Runner ARM sering kehabisan mesin; di Intel Homebrew merakit ffmpeg dari nol.
+        run: |
+          curl -sSfL https://micro.mamba.pm/api/micromamba/osx-64/latest | tar -xj -C "$RUNNER_TEMP" bin/micromamba
+          "$RUNNER_TEMP/bin/micromamba" create -y -q -p "$RUNNER_TEMP/ffmpeg" -c conda-forge "ffmpeg=*=gpl*"
+          archive="mediamtx_${MEDIAMTX_VERSION}_darwin_amd64.tar.gz"
+          curl -sSfL "https://github.com/bluenviron/mediamtx/releases/download/${MEDIAMTX_VERSION}/${archive}" -o "$RUNNER_TEMP/${archive}"
+          echo "${MEDIAMTX_SHA256_MAC}  $RUNNER_TEMP/${archive}" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/${archive}" -C "$RUNNER_TEMP/ffmpeg/bin" mediamtx
+          echo "$RUNNER_TEMP/ffmpeg/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/ffmpeg/bin/ffmpeg" -version | head -1
       - name: Pasang ffmpeg dan MediaMTX (Linux)
         if: runner.os == 'Linux'
         run: |

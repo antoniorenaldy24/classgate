@@ -104,7 +104,8 @@ Kode keluar `0` berarti siap untuk soak, `1` berarti ada pemeriksaan yang gagal.
 
 Selama `make lab-up` dengan C100, setiap putus dicatat ke layar dan ke
 `var/lab/relay-<waktu>.log` (diabaikan Git, tanpa host/kredensial): jam WIB,
-penyebab, dan lama putus. Ringkasannya muncul saat `Ctrl+C`. Kamera diperiksa
+penyebab, lama putus, dan log ffmpeg/MediaMTX. Ringkasannya ditulis saat
+`Ctrl+C`, `kill`, atau terminal ditutup. Kamera diperiksa
 hanya ketika stream putus, supaya stream sehat tidak terganggu. ffmpeg yang
 hidup tetapi 15 detik tanpa video dijalankan ulang. Di macOS relay menyalakan
 `caffeinate` sendiri dan memperingatkan bila memakai baterai; menutup layar

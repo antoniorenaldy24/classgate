@@ -34,6 +34,21 @@ uv run --all-packages python -m tools.benchmark --mode rtsp-soak \
   --source env:CLASSGATE_RTSP_URL --machine vm-node-x1 --label internal --duration-s 300
 ```
 
+## Berkas yang dikirim setelah uji
+
+| Mesin | Berkas | Isi |
+|---|---|---|
+| Mac | `var/lab/diagnosa-*.log` | Hasil `make lab-diagnosa` |
+| Mac | `var/lab/relay-*.log` | Jam, lama, dan penyebab tiap putus, serta log ffmpeg/MediaMTX |
+| VM | `reports/benchmark-*.log` | Kejadian soak saat berjalan |
+| VM | `reports/benchmark-*.json` dan `.md` | Laporan akhir |
+
+- Tiap baris langsung ditulis ke disk, dengan kabar tiap 5 menit. Relay menolak mulai bila berkasnya tidak bisa dibuat.
+- `Ctrl+C`, `kill`, atau terminal yang ditutup tetap menghasilkan ringkasan dan laporan sebagian (`completed: false`).
+- Bila Mac atau VM mati mendadak, yang tersisa adalah catatan `.log` sampai saat itu, tanpa laporan JSON.
+- Sandi dan alamat kamera disamarkan di catatan relay. Laporan soak langsung ke kamera memuat IP lokal kamera:
+  kirim lewat pesan pribadi, jangan di-commit.
+
 ## Arti penyebab di catatan relay
 
 | Penyebab | Tindakan |

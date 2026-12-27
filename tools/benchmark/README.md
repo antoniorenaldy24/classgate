@@ -79,6 +79,9 @@ Keluaran default:
 - `reports/benchmark-<tanggal>-<mesin>.json`
 - `reports/benchmark-<tanggal>-<mesin>.md`
 
+Mode `rtsp-soak` juga menulis `.log` di sebelah JSON selama berjalan. Bila uji dihentikan, laporan
+sebagian tetap ditulis dengan `completed: false` dan tidak pernah lulus.
+
 Laporan yang sudah ada tidak ditimpa: run berikutnya mendapat akhiran `-2`, `-3`, dan seterusnya.
 
 Path dapat diubah dengan `--out-dir`, `--out-json`, `--out-md`, dan

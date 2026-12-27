@@ -1,0 +1,58 @@
+name: Lab kamera
+
+# Relay lab dijalankan di Mac, soak di VM Linux; keduanya diuji dengan MediaMTX asli.
+on:
+  push:
+    branches: [main, develop]
+    paths: &paths
+      - "tools/lab/**"
+      - "tools/benchmark/**"
+      - "tools/runlog.py"
+      - "node/classgate_node/vision/source.py"
+      - "tests/test_lab*.py"
+      - "tests/fake_rtsp_camera.py"
+      - ".github/workflows/lab.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  relay:
+    name: relay (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    env:
+      MEDIAMTX_VERSION: v1.23.0
+      MEDIAMTX_SHA256: cd82c51ba450f2a495a54e3a2780c63cfe06fc2686ef453171b71759f1c30bbc
+      CLASSGATE_REQUIRE_LAB_E2E: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.11.7"
+          python-version: "3.12"
+          enable-cache: true
+      - name: Pasang ffmpeg dan MediaMTX (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg mediamtx
+      - name: Pasang ffmpeg dan MediaMTX (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends ffmpeg
+          archive="mediamtx_${MEDIAMTX_VERSION}_linux_amd64.tar.gz"
+          curl -sSfL "https://github.com/bluenviron/mediamtx/releases/download/${MEDIAMTX_VERSION}/${archive}" -o "/tmp/${archive}"
+          echo "${MEDIAMTX_SHA256}  /tmp/${archive}" | sha256sum -c -
+          tar -xzf "/tmp/${archive}" -C /tmp mediamtx
+          sudo install -m 0755 /tmp/mediamtx /usr/local/bin/mediamtx
+      - name: Sinkronkan workspace
+        run: uv sync --all-packages --frozen
+      - name: Uji relay, diagnosa, dan soak
+        run: uv run --all-packages pytest tests/test_lab.py tests/test_lab_diagnose.py tests/test_lab_e2e.py tests/test_benchmark.py -rs -v -s

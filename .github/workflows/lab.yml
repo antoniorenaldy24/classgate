@@ -63,6 +63,10 @@ jobs:
           tar -xzf "/tmp/${archive}" -C /tmp mediamtx
           sudo install -m 0755 /tmp/mediamtx /usr/local/bin/mediamtx
       - name: Sinkronkan workspace
-        run: uv sync --all-packages --frozen
+        # Tanpa versi Mac Intel dan tidak dipakai relay, diagnosa, atau soak.
+        run: >-
+          uv sync --all-packages --frozen ${{ runner.os == 'macOS' && '--no-install-package onnxruntime
+          --no-install-package cryptography --no-install-package argon2-cffi-bindings
+          --no-install-package brotlicffi' || '' }}
       - name: Uji relay, diagnosa, dan soak
-        run: uv run --all-packages pytest tests/test_lab.py tests/test_lab_diagnose.py tests/test_lab_e2e.py tests/test_benchmark.py -rs -v -s
+        run: uv run --no-sync pytest tests/test_lab.py tests/test_lab_diagnose.py tests/test_lab_e2e.py tests/test_benchmark.py -rs -v -s

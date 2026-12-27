@@ -160,7 +160,12 @@ def test_diagnosis_ignores_router_that_blocks_ping(
     monkeypatch.setattr(cli, "measure_link", lambda _: LinkQuality(30, 0, 5.0))
     output = "codec_name=h264\nwidth=1920\nheight=1080\nnb_read_packets=150\n"
     done = subprocess.CompletedProcess([], 0, stdout=output, stderr="")
-    monkeypatch.setattr(cli.subprocess, "run", lambda *_, **__: done)
+    real_run = subprocess.run
+    monkeypatch.setattr(
+        cli.subprocess,
+        "run",
+        lambda command, **kw: done if command[0] == "ffprobe" else real_run(command, **kw),
+    )
     config = LabConfig(source="c100", camera_url=SECRET_URL.format(port=554))
     assert cli.run_diagnosis(config, ffprobe_bin="ffprobe", runtime_dir=tmp_path) == 0
     text = capsys.readouterr().out

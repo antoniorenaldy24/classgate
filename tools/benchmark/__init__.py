@@ -78,6 +78,10 @@ DEFAULT_EXPECTED_FPS = 15.0
 DEFAULT_RECONNECT_INITIAL_S = 0.5
 DEFAULT_RECONNECT_MAX_S = 5.0
 SOAK_HEARTBEAT_S = 300.0
+SOAK_GAP_S = 1.0
+"""Jeda antarframe yang menandai aliran mulai macet."""
+SOAK_STEADY_S = 2.0
+"""Lama aliran tanpa jeda sebelum macet dianggap selesai."""
 DEFAULT_CAPTURE_TIMEOUT_MS = 5000
 
 SOAK_MAX_DISCONNECTS = 1
@@ -1374,6 +1378,10 @@ def run_rtsp_soak(
     first_frame_at: float | None = None
     outages: list[SoakOutage] = []
 
+    # Relay dan dekoder masih mengeluarkan sisa frame di tengah macet. Awal putus
+    # adalah frame terakhir sebelum jeda pertama, bukan sisa frame terakhir.
+    flow_ended_at: float | None = None
+    steady_since = start
     completed = True
     next_beat = start + SOAK_HEARTBEAT_S
 
@@ -1438,6 +1446,14 @@ def run_rtsp_soak(
                     close_outage(started_at, outage_end, recovered=True)
                     in_outage = False
                     outage_started = None
+                    flow_ended_at = None
+                    steady_since = now
+                elif last_frame_at is not None and now - last_frame_at >= SOAK_GAP_S:
+                    if flow_ended_at is None:
+                        flow_ended_at = last_frame_at
+                    steady_since = now
+                elif now - steady_since >= SOAK_STEADY_S:
+                    flow_ended_at = None
                 frames_received += 1
                 last_frame_at = now
                 backoff = initial
@@ -1451,7 +1467,10 @@ def run_rtsp_soak(
             connection_failures += 1
             if not in_outage:
                 in_outage = True
-                outage_started = last_frame_at if last_frame_at is not None else failure_at
+                if flow_ended_at is not None:
+                    outage_started = flow_ended_at
+                else:
+                    outage_started = last_frame_at if last_frame_at is not None else failure_at
                 if frames_received > 0:
                     disconnect_count += 1
                     notify(f"mulai putus {wib_at(outage_started)} WIB")

@@ -112,5 +112,9 @@ def test_logs_survive_a_closed_terminal_and_a_stopped_soak(tmp_path: Path) -> No
     result = json.loads(report.read_text(encoding="utf-8"))["rtsp_soak"]
     assert result["completed"] is False and result["passed"] is False
     assert result["frames_received"] > 0 and result["outages"]
+    recorded = re.search(r"PULIH setelah (\d+) s", relay_text)
+    assert recorded is not None
+    # Soak membaca lewat relay, jadi putusnya tidak boleh jauh lebih pendek.
+    assert result["outages"][0]["duration_s"] >= int(recorded.group(1)) - 3
     for text in (relay_text, soak_text, diagnosis.stdout, out.read_text("utf-8", "replace")):
         assert "rahasia" not in text and "palsu" not in text

@@ -760,6 +760,29 @@ def test_run_rtsp_soak_counts_hidden_stall_and_records_timeline() -> None:
     assert events[1].startswith("mulai putus") and "pulih setelah 5.7 s" in events[2]
 
 
+def test_run_rtsp_soak_measures_outage_from_first_gap_not_leftover_frames() -> None:
+    """Relay yang macet mengeluarkan sisa frame sebelum menutup sambungan."""
+
+    clock = SoakClock()
+
+    class Leftovers(SoakCapture):
+        def read(self) -> tuple[bool, np.ndarray | None]:
+            if len(self.script) in {1, 2}:
+                self.clock.now += 3.0
+            return super().read()
+
+    captures = [Leftovers(clock, [True] * 52), SoakCapture(clock, [True] * 500)]
+    result = run_rtsp_soak(
+        SECRET_URL,
+        duration_s=30.0,
+        expected_fps=10.0,
+        capture_factory=lambda _: captures.pop(0),
+        monotonic=clock.monotonic,
+        sleep=clock.sleep,
+    )
+    assert [(o.offset_s, o.duration_s) for o in result.outages] == [(5.0, 6.9)]
+
+
 def test_run_rtsp_soak_accepts_first_frame_after_slow_open() -> None:
     """Waktu membuka kamera bukan waktu baca; kamera lambat bukan putus."""
 

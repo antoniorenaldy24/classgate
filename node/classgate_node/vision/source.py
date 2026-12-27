@@ -30,6 +30,10 @@ class Capture(Protocol):
     def release(self) -> None: ...
 
 
+READ_TIMEOUT_S = 5.0
+"""Batas baca stream. Setelah batas ini OpenCV masih mengeluarkan sisa frame lama
+dari dekoder, jadi pembacaan yang selama ini dianggap putus, bukan frame baru."""
+
 CaptureFactory = Callable[[str | int], Capture]
 
 REMOTE_PREFIXES = ("rtsp://", "rtmp://", "http://", "https://")
@@ -44,7 +48,13 @@ def _open_capture(source: str | int) -> Capture:
 
     if isinstance(source, str) and _is_remote(source):
         os.environ.setdefault("OPENCV_FFMPEG_CAPTURE_OPTIONS", "rtsp_transport;tcp")
-        props = [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 5000, cv2.CAP_PROP_READ_TIMEOUT_MSEC, 5000]
+        timeout_ms = int(READ_TIMEOUT_S * 1000)
+        props = [
+            cv2.CAP_PROP_OPEN_TIMEOUT_MSEC,
+            timeout_ms,
+            cv2.CAP_PROP_READ_TIMEOUT_MSEC,
+            timeout_ms,
+        ]
         capture = cv2.VideoCapture(source, cv2.CAP_FFMPEG, props)
     else:
         capture = cv2.VideoCapture(source)
@@ -71,7 +81,8 @@ class OpenCVFrameSource:
         reconnect_max_s: float = 5.0,
         loop_file: bool = False,
         capture_factory: CaptureFactory | None = None,
-        monotonic: Callable[[], float] = time.monotonic,
+        # perf_counter: time.monotonic di Windows hanya berganti tiap ±15 ms.
+        monotonic: Callable[[], float] = time.perf_counter,
         sleep: Callable[[float], None] = time.sleep,
         now: Callable[[], datetime] = now_wib,
     ) -> None:
@@ -137,8 +148,11 @@ class OpenCVFrameSource:
                     with self._lock:
                         self._capture = capture
 
+                read_started = self._monotonic()
                 ok, image = capture.read()
-                if not ok or image is None:
+                read_at = self._monotonic()
+                stale = not self._is_file and read_at - read_started >= READ_TIMEOUT_S
+                if not ok or image is None or stale:
                     dropped += 1
                     capture.release()
                     capture = None
@@ -150,7 +164,6 @@ class OpenCVFrameSource:
                     backoff = min(backoff * 2.0, self.reconnect_max_s)
                     continue
 
-                read_at = self._monotonic()
                 with self._lock:
                     self._last_frame_at = read_at
 

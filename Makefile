@@ -3,7 +3,7 @@ UV_RUN = $(UV) run --all-packages
 CONTRACT_SCHEMAS := $(wildcard contracts/*.schema.json)
 
 .DEFAULT_GOAL := help
-.PHONY: help setup fmt lint format-check typecheck test contracts-check hub-openapi hub-openapi-check check e2e-skeleton e2e lab-up models
+.PHONY: help setup fmt lint format-check typecheck test contracts-check hub-openapi hub-openapi-check check e2e-skeleton e2e lab-up lab-diagnosa models
 
 help: ## Tampilkan bantuan
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
@@ -51,6 +51,9 @@ e2e: ## Semua uji end-to-end; syarat rilis milestone (J-05, RPL-19)
 
 lab-up: ## Nyalakan lab uji internal (J-06)
 	$(UV_RUN) python -m tools.lab
+
+lab-diagnosa: ## Periksa laptop, router, dan kamera C100 sebelum soak (J-06)
+	$(UV_RUN) python -m tools.lab --diagnosa
 
 models: ## Unduh model yang tercatat di models/manifest.yaml (SC-17)
 	$(UV_RUN) python -m tools.models

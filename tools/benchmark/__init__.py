@@ -27,14 +27,13 @@ import math
 import os
 import platform
 import re
-import resource
 import statistics
 import sys
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime
+from dataclasses import asdict, dataclass, field, replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Protocol
 from urllib.parse import urlsplit
@@ -46,7 +45,12 @@ from classgate_node.interfaces import FaceBox, Frame
 from classgate_node.vision.detector import create_detector
 from classgate_node.vision.pad import MiniFASNetPad
 from classgate_node.vision.recognize import align_face, create_recognizer
-from classgate_node.vision.source import OpenCVFrameSource
+from classgate_node.vision.source import READ_TIMEOUT_S, OpenCVFrameSource
+
+try:
+    import resource
+except ImportError:  # Windows: soak tetap jalan, RSS puncak tidak tersedia
+    resource = None  # type: ignore[assignment]
 
 SCHEMA_VERSION = 1
 
@@ -269,6 +273,16 @@ class WorkloadResult:
 
 
 @dataclass(frozen=True)
+class SoakOutage:
+    """Satu putus soak; jam WIB untuk dicocokkan dengan catatan relay."""
+
+    started_at: str
+    offset_s: float
+    duration_s: float
+    recovered: bool
+
+
+@dataclass(frozen=True)
 class SoakResult:
     """Hasil mode ``rtsp-soak`` untuk uji kestabilan stream."""
 
@@ -286,6 +300,8 @@ class SoakResult:
     unrecovered_outages: int
     thresholds: Mapping[str, float]
     passed: bool
+    outages: tuple[SoakOutage, ...] = ()
+    loss_while_connected_pct: float | None = None
 
 
 @dataclass(frozen=True)
@@ -383,6 +399,8 @@ def _read_proc_memory_mb() -> tuple[float, float] | None:
 
 
 def _peak_rss_mb() -> float:
+    if resource is None:
+        return 0.0
     usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     divisor = 1024.0 * 1024.0 if sys.platform == "darwin" else 1024.0
     return float(usage) / divisor
@@ -1313,6 +1331,7 @@ def run_rtsp_soak(
     capture_factory: Callable[[str], Capture] | None = None,
     monotonic: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
+    on_event: Callable[[str], None] | None = None,
 ) -> SoakResult:
     """Jalankan mode ``rtsp-soak``: hitung putus, waktu pulih, frame hilang.
 
@@ -1320,7 +1339,9 @@ def run_rtsp_soak(
     terputus; kegagalan menyambung ulang tidak menambah hitungan putus baru.
     Waktu pulih diukur dari frame baik terakhir sebelum putus sampai frame
     pertama setelah tersambung kembali (konservatif). Bila stream tidak pernah
-    mengalir sama sekali, hasil dianggap satu putus yang belum pulih.
+    mengalir sama sekali, hasil dianggap satu putus yang belum pulih. Pembacaan
+    yang mencapai batas waktu dihitung putus walau OpenCV masih mengembalikan
+    sisa frame lama, sama seperti pembaca di node.
     """
 
     resolved_source = resolve_source_spec(source)
@@ -1345,6 +1366,17 @@ def run_rtsp_soak(
     outage_started: float | None = None
     in_outage = False
     capture: Capture | None = None
+    started_wib = now_wib()
+    first_frame_at: float | None = None
+    outages: list[SoakOutage] = []
+
+    def close_outage(began: float, ended: float, *, recovered: bool) -> None:
+        offset = began - start
+        clock = (started_wib + timedelta(seconds=offset)).strftime("%H:%M:%S")
+        outages.append(SoakOutage(clock, _round(offset), _round(ended - began), recovered))
+        if on_event is not None:
+            state = "pulih" if recovered else "belum pulih"
+            on_event(f"putus {clock} WIB, {state} setelah {ended - began:.1f} s")
 
     try:
         while True:
@@ -1374,12 +1406,15 @@ def run_rtsp_soak(
                 ok, image = capture.read()
             except Exception:
                 ok, image = False, None
-            now = monotonic()
-            if ok and image is not None:
+            read_started, now = now, monotonic()
+            if ok and image is not None and now - read_started < READ_TIMEOUT_S:
+                if first_frame_at is None:
+                    first_frame_at = now
                 if in_outage:
                     outage_end = now
                     started_at = outage_started if outage_started is not None else start
                     recovery_times.append(max(0.0, outage_end - started_at))
+                    close_outage(started_at, outage_end, recovered=True)
                     in_outage = False
                     outage_started = None
                 frames_received += 1
@@ -1418,6 +1453,7 @@ def run_rtsp_soak(
         unrecovered_outages = 1
         started_at = outage_started if outage_started is not None else start
         unrecovered_durations.append(max(0.0, finished_at - started_at))
+        close_outage(started_at, max(finished_at, started_at), recovered=False)
 
     result = evaluate_soak(
         duration_s=duration,
@@ -1429,7 +1465,12 @@ def run_rtsp_soak(
         unrecovered_outages=unrecovered_outages,
         unrecovered_durations_s=unrecovered_durations,
     )
-    return result
+    connected_loss: float | None = None
+    if first_frame_at is not None:
+        connected = duration - (first_frame_at - start) - sum(o.duration_s for o in outages)
+        if connected > 0.0:
+            connected_loss = _round(max(0.0, 1.0 - frames_received / (connected * fps)) * 100.0)
+    return replace(result, outages=tuple(outages), loss_while_connected_pct=connected_loss)
 
 
 def run_soak_benchmark(
@@ -1447,6 +1488,7 @@ def run_soak_benchmark(
     vcpu_count: int | None = None,
     generated_at: str | None = None,
     tanggal: str | None = None,
+    on_event: Callable[[str], None] | None = None,
 ) -> BenchmarkReport:
     """Jalankan mode ``rtsp-soak`` lalu bungkus hasilnya menjadi laporan."""
 
@@ -1460,6 +1502,7 @@ def run_soak_benchmark(
         capture_factory=capture_factory,
         monotonic=monotonic,
         sleep=sleep,
+        on_event=on_event,
     )
     warnings: list[str] = []
     if not soak.passed:
@@ -1583,6 +1626,8 @@ def _soak_to_dict(result: SoakResult) -> dict[str, Any]:
         "unrecovered_outages": result.unrecovered_outages,
         "thresholds": dict(result.thresholds),
         "passed": result.passed,
+        "outages": [asdict(item) for item in result.outages],
+        "loss_while_connected_pct": result.loss_while_connected_pct,
     }
 
 
@@ -1780,6 +1825,7 @@ def _render_soak(result: SoakResult | None) -> list[str]:
             f"| Rata-rata waktu pulih | {_fmt(result.mean_recovery_s)} s | — |",
             f"| Putus belum pulih | {result.unrecovered_outages} | 0 |",
             f"| Kegagalan koneksi/retry | {result.connection_failures} | — |",
+            f"| Frame hilang saat tersambung | {_fmt(result.loss_while_connected_pct)}% | — |",
             "",
         ]
     )
@@ -1787,6 +1833,14 @@ def _render_soak(result: SoakResult | None) -> list[str]:
         lines.append(
             "Waktu pulih tiap kejadian (detik): "
             + ", ".join(_fmt(value) for value in result.recovery_times_s)
+        )
+        lines.append("")
+    if result.outages:
+        lines.extend(["| Mulai putus (WIB) | Lama (s) | Pulih |", "|---|---:|---|"])
+        lines.extend(
+            f"| {item.started_at} | {_fmt(item.duration_s)} "
+            f"| {'ya' if item.recovered else 'tidak'} |"
+            for item in result.outages
         )
         lines.append("")
     lines.append(
@@ -1891,7 +1945,10 @@ def default_report_paths(
     tanggal: str | None = None,
     directory: str | Path = "reports",
 ) -> tuple[Path, Path]:
-    """Path bawaan ``reports/benchmark-<tanggal>-<mesin>.json/.md``."""
+    """Path bawaan ``reports/benchmark-<tanggal>-<mesin>[-<n>].json/.md``.
+
+    Laporan yang sudah ada tidak pernah ditimpa; run berikutnya diberi nomor.
+    """
 
     valid_machine = validate_machine(machine)
     slug = re.sub(r"[^a-z0-9]+", "-", valid_machine.lower()).strip("-")
@@ -1900,8 +1957,14 @@ def default_report_paths(
     date_label = tanggal or now_wib().date().isoformat()
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_label):
         raise BenchmarkError("tanggal harus berformat YYYY-MM-DD")
-    base = Path(directory) / f"benchmark-{date_label}-{slug[:40]}"
-    return base.with_suffix(".json"), base.with_suffix(".md")
+    name = f"benchmark-{date_label}-{slug[:40]}"
+    run = 1
+    while True:
+        base = Path(directory) / (name if run == 1 else f"{name}-{run}")
+        paths = base.with_suffix(".json"), base.with_suffix(".md")
+        if not any(path.exists() for path in paths):
+            return paths
+        run += 1
 
 
 def write_report_json(report: BenchmarkReport, path: str | Path) -> Path:
@@ -1958,6 +2021,7 @@ __all__ = [
     "SOAK_MAX_DISCONNECTS",
     "SOAK_MAX_FRAME_LOSS_PCT",
     "SOAK_MAX_RECOVERY_S",
+    "SoakOutage",
     "SoakResult",
     "WorkloadResult",
     "benchmark_decode",

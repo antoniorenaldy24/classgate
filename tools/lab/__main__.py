@@ -14,6 +14,8 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import TextIO
 
+from classgate_common.timeutil import now_wib
+
 from . import (
     SOURCE_C100,
     LabConfig,
@@ -26,6 +28,17 @@ from . import (
     redact_text,
     repo_root,
     resolve_binary,
+)
+from .diagnose import (
+    Cause,
+    RelayMonitor,
+    camera_endpoint,
+    classify,
+    measure_link,
+    on_battery,
+    router_answers,
+    stamp,
+    tcp_probe,
 )
 
 STOP_TIMEOUT_S = 3.0
@@ -52,6 +65,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="validasi konfigurasi dan ketersediaan ffmpeg/mediamtx tanpa menjalankan relay",
     )
+    parser.add_argument(
+        "--diagnosa",
+        action="store_true",
+        help="periksa daya, router, port kamera, dan video kamera C100 selama ±45 detik",
+    )
     return parser
 
 
@@ -60,10 +78,11 @@ def _pump_lines(
     prefix: str,
     secrets: Sequence[str],
     lock: threading.Lock,
+    consume: Callable[[str], bool] | None = None,
 ) -> None:
     try:
         for line in iter(stream.readline, ""):
-            if not line:
+            if not line or (consume is not None and consume(line)):
                 continue
             safe = redact_text(line, secrets=secrets)
             with lock:
@@ -82,6 +101,7 @@ def _spawn_logged(
     secrets: Sequence[str],
     lock: threading.Lock,
     cwd: str | os.PathLike[str] | None = None,
+    consume: Callable[[str], bool] | None = None,
 ) -> tuple[subprocess.Popen[str], threading.Thread]:
     process = subprocess.Popen(
         list(command),
@@ -94,7 +114,7 @@ def _spawn_logged(
     assert process.stdout is not None
     thread = threading.Thread(
         target=_pump_lines,
-        args=(process.stdout, prefix, secrets, lock),
+        args=(process.stdout, prefix, secrets, lock, consume),
         name=f"lab-log-{prefix}",
         daemon=True,
     )
@@ -125,6 +145,73 @@ def _write_mediamtx_config(config: LabConfig, runtime_dir: os.PathLike[str]) -> 
     return path
 
 
+def _keep_awake() -> subprocess.Popen[bytes] | None:
+    """Cegah Mac tidur selama relay hidup; tidak mencegah tidur saat layar ditutup."""
+
+    binary = shutil.which("caffeinate") if sys.platform == "darwin" else None
+    if binary is None:
+        return None
+    with contextlib.suppress(OSError):
+        return subprocess.Popen([binary, "-dimsu", "-w", str(os.getpid())])
+    return None
+
+
+def run_diagnosis(config: LabConfig, *, ffprobe_bin: str) -> int:
+    """Periksa rantai laptop → router → kamera sebelum soak panjang."""
+
+    if config.source != SOURCE_C100:
+        print("lab: --diagnosa hanya untuk LAB_SOURCE=c100", file=sys.stderr)
+        return 2
+    failed = False
+
+    def report(ok: bool, text: str) -> None:
+        nonlocal failed
+        failed = failed or not ok
+        print(f"[{'OK' if ok else 'GAGAL'}] {text}", flush=True)
+
+    battery = on_battery()
+    if battery is not None:
+        report(not battery, "daya: " + ("baterai, colok charger dulu" if battery else "listrik"))
+    router = router_answers()
+    host, port = camera_endpoint(config.camera_url)
+    first = tcp_probe(host, port)
+    if router:
+        report(True, "router menjawab")
+    elif router is None or first.ok:
+        print("[LEWAT] router tidak menjawab ping; diabaikan")
+    else:
+        report(False, "router tidak menjawab; cek Wi-Fi laptop")
+    if not first.ok:
+        report(False, f"kamera: {classify(first, router)}")
+        return 1
+    print("Mengukur jaringan ke kamera 30 detik...", flush=True)
+    link = measure_link(lambda: tcp_probe(host, port))
+    p95 = "-" if link.p95_ms is None else f"{link.p95_ms:.0f} ms"
+    report(link.passed, f"jaringan: p95 {p95}, gagal {link.loss_pct:.0f}% (batas < 50 ms, < 1%)")
+    command = [ffprobe_bin, "-v", "error", "-rtsp_transport", "tcp", "-timeout", "5000000"]
+    command += ["-select_streams", "v:0", "-count_packets", "-read_intervals", "%+10"]
+    command += ["-show_entries", "stream=codec_name,width,height,nb_read_packets"]
+    command += ["-of", "default=nokey=0:noprint_wrappers=1", config.camera_url]
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, timeout=40, check=False)
+        output, error = done.stdout, done.stderr
+    except (OSError, subprocess.SubprocessError):
+        output, error = "", "ffprobe tidak selesai"
+    values = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+    packets = int(values.get("nb_read_packets", "0") or 0)
+    if packets:
+        report(
+            values.get("codec_name") == "h264",
+            f"video: {values.get('codec_name')} {values.get('width')}x{values.get('height')}, "
+            f"±{packets / 10:.0f} fps",
+        )
+    else:
+        reason = Cause.AUTH if "401" in error else Cause.STREAM
+        report(False, f"video: {reason}")
+    print("Belum siap untuk soak panjang." if failed else "Siap untuk soak.")
+    return 1 if failed else 0
+
+
 def run_relay(
     config: LabConfig,
     *,
@@ -146,6 +233,47 @@ def run_relay(
     print("Lab J-06 — relay MediaMTX")
     print(describe_config(config))
     print("Tekan Ctrl+C untuk berhenti.")
+
+    auth_failed = threading.Event()
+    host, port = camera_endpoint(config.camera_url)
+    log_path = os.path.join(os.fspath(directory), f"relay-{now_wib():%Y%m%d-%H%M%S}.log")
+
+    # Sebagian router mengabaikan ping; hanya percaya bila pernah menjawab.
+    router_seen = threading.Event()
+
+    def check_router() -> bool | None:
+        answered = router_answers()
+        if answered:
+            router_seen.set()
+        return answered if router_seen.is_set() else None
+
+    def diagnose() -> Cause:
+        probe = tcp_probe(host, port)
+        router = None if probe.refused else check_router()
+        return classify(probe, router, auth_failed=auth_failed.is_set())
+
+    def emit(text: str) -> None:
+        line = stamp(text)
+        with lock:
+            print(f"lab: {line}", file=sys.stderr, flush=True)
+            with contextlib.suppress(OSError), open(log_path, "a", encoding="utf-8") as handle:
+                handle.write(line + "\n")
+
+    monitor = RelayMonitor(diagnose, emit) if config.source == SOURCE_C100 else None
+
+    def consume(line: str) -> bool:
+        if monitor is None:
+            return False
+        if "401 Unauthorized" in line:
+            auth_failed.set()
+        return monitor.feed(line)
+
+    if monitor is not None:
+        print(f"Catatan putus: {log_path}")
+        threading.Thread(target=check_router, daemon=True).start()
+        if on_battery():
+            print("lab: Mac memakai baterai; colok charger dan jangan tutup layar", file=sys.stderr)
+    awake = _keep_awake()
 
     mediamtx_process: subprocess.Popen[str] | None = None
     ffmpeg_process: subprocess.Popen[str] | None = None
@@ -173,13 +301,21 @@ def run_relay(
                 )
                 return 2
 
+            if monitor is not None:
+                monitor.tick()
             if ffmpeg_process is None:
+                command = build_ffmpeg_command(config, ffmpeg=ffmpeg_bin)
+                if monitor is not None:
+                    monitor.process_started()
+                    auth_failed.clear()
+                    command[1:1] = ["-progress", "pipe:1", "-stats_period", "1"]
                 try:
                     ffmpeg_process, thread = _spawn_logged(
-                        build_ffmpeg_command(config, ffmpeg=ffmpeg_bin),
+                        command,
                         prefix="ffmpeg",
                         secrets=secrets,
                         lock=lock,
+                        consume=consume,
                     )
                     threads.append(thread)
                 except OSError as exc:
@@ -189,6 +325,10 @@ def run_relay(
 
             returncode = ffmpeg_process.poll()
             if returncode is None:
+                if monitor is not None and monitor.hung():
+                    emit("ffmpeg hidup tanpa video; dijalankan ulang")
+                    _stop_process(ffmpeg_process)
+                    continue
                 time.sleep(0.2)
                 continue
 
@@ -204,6 +344,8 @@ def run_relay(
             while time.monotonic() < deadline:
                 if mediamtx_process.poll() is not None:
                     break
+                if monitor is not None:
+                    monitor.tick()
                 time.sleep(0.1)
     except KeyboardInterrupt:
         print("\nlab: menghentikan relay.", file=sys.stderr)
@@ -211,6 +353,10 @@ def run_relay(
     finally:
         _stop_process(ffmpeg_process)
         _stop_process(mediamtx_process)
+        if awake is not None:
+            awake.terminate()
+        if monitor is not None:
+            emit(monitor.summary())
         for thread in threads:
             thread.join(timeout=0.5)
 
@@ -227,6 +373,11 @@ def main(
     try:
         env = merge_env(None if args.env_file is None else os.fspath(args.env_file), environ)
         config = lab_config_from_env(env, system=system)
+        if args.diagnosa:
+            return run_diagnosis(
+                config,
+                ffprobe_bin=resolve_binary(env, "LAB_FFPROBE_BIN", "ffprobe", which=resolver),
+            )
         ffmpeg_bin = resolve_binary(env, "LAB_FFMPEG_BIN", "ffmpeg", which=resolver)
         mediamtx_bin = resolve_binary(env, "LAB_MEDIAMTX_BIN", "mediamtx", which=resolver)
     except LabConfigError as exc:

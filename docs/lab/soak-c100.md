@@ -1,0 +1,51 @@
+# Menuntaskan soak kamera C100
+
+ID tugas: J-06, SC-01. Rujukan: SSOT §4.3, §15.1; [catatan 27-12-2026](percakapan-kamera-relay-2026-12-27.md).
+
+> Panduan ini belum dijalankan dengan kamera asli. Kode diuji dengan kamera RTSP tiruan.
+
+## Yang sudah diketahui
+
+- Pada saringan 10 menit, dua putus berjumlah 410 dari 600 detik (68%), sedangkan frame hilang 70%.
+  Jadi video hampir utuh saat tersambung; masalahnya kamera **menghilang**, bukan gambar tersendat.
+- TCP 554 kamera pernah timeout dan `Host is down`. Pada saat itu perangkat lunak tidak bisa menyambung.
+- Mac tertidur sekitar 04:28 hanya menjelaskan paling banyak 11 menit terakhir dari run 03:39–04:39.
+- Dengan kamera tiruan yang macet 10 detik, relay kembali mengalir dalam ±12 detik. Relay tidak menjelaskan
+  putus 5–38 menit.
+- Belum diketahui: apakah kamera kehilangan daya, kehilangan Wi-Fi, atau berganti IP.
+
+## Cara mengisolasi: ubah satu hal per uji
+
+Colok charger, layar Mac terbuka, tutup aplikasi Tapo di semua HP. Tiap uji 5 menit.
+
+| Uji | Susunan | Bila gagal | Bila lulus |
+|---|---|---|---|
+| 0 | `make lab-diagnosa` | Perbaiki baris `GAGAL` dulu | Lanjut 1 |
+| 1 | `LAB_SOURCE=webcam`, `make lab-up`, soak dari VM | Masalah di Mac/VM, bukan kamera | Lanjut 2 |
+| 2 | Relay dimatikan, soak langsung ke URL kamera | Masalah di kamera/Wi-Fi, bukan relay | Lanjut 3 |
+| 3 | `LAB_SOURCE=c100`, `make lab-up`, soak dari VM | Baca `var/lab/relay-*.log` | Naik ke 30 lalu 60 menit |
+
+Bila uji 2 gagal, ulangi dengan kamera ±2 m dari router dan adaptor asli langsung ke stopkontak. Bila masih gagal,
+coba router atau hotspot 2,4 GHz lain. Gagal di dua jaringan dengan adaptor asli mengarah ke kamera atau adaptornya.
+
+```sh
+# di VM; URL kamera hanya di variabel lingkungan
+uv run --all-packages python -m tools.benchmark --mode rtsp-soak \
+  --source env:CLASSGATE_RTSP_URL --machine vm-node-x1 --label internal --duration-s 300
+```
+
+## Arti penyebab di catatan relay
+
+| Penyebab | Tindakan |
+|---|---|
+| laptop tidur | Charger, layar terbuka |
+| laptop kehilangan jaringan | Kunci Wi-Fi Mac ke satu SSID, matikan sambung otomatis lainnya |
+| kamera tidak terjangkau | Lihat lampu kamera saat putus. Mati: adaptor/kabel. Berkedip mencari jaringan: Wi-Fi. Menyala normal: cek IP, buat reservasi DHCP |
+| layanan RTSP menolak | Aktifkan lagi Akun Kamera di aplikasi Tapo |
+| sandi Akun Kamera ditolak | Perbaiki URL di `.env` |
+| port terbuka tetapi video berhenti | Tutup aplikasi Tapo dan pembaca RTSP lain; dekatkan ke router |
+
+## Syarat selesai
+
+- **J-06** (TASKS.md): node membaca C100 lewat Wi-Fi 60 menit dan jumlah putus serta frame hilang **tercatat**.
+- **Ambang SSOT §4.3** (putus ≤ 1, pulih ≤ 10 s, hilang ≤ 2%) adalah uji penerimaan di titik pasang sekolah (ST-09).

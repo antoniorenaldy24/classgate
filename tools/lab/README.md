@@ -54,6 +54,7 @@ Variabel opsional:
 | `LAB_ENV_FILE` | `.env` di akar repo | Berkas env alternatif |
 | `LAB_MEDIAMTX_BIN` | `mediamtx` dari `PATH` | Path binary MediaMTX |
 | `LAB_FFMPEG_BIN` | `ffmpeg` dari `PATH` | Path binary ffmpeg |
+| `LAB_FFPROBE_BIN` | `ffprobe` dari `PATH` | Path binary ffprobe untuk `--diagnosa` |
 
 ## Menjalankan
 
@@ -92,6 +93,24 @@ sumber terputus; MediaMTX dan ffmpeg dihentikan saat CLI berhenti. Saat C100
 memutus RTSP (mis. sesi kamera habis atau Wi-Fi terganggu), timeout input
 membuat ffmpeg keluar dalam beberapa detik lalu supervisor menyambung ulang;
 putus tetap tercatat oleh soak sebagai kegagalan fisik jika melewati ambang.
+
+## Mencari penyebab putus
+
+```sh
+make lab-diagnosa   # ±45 detik: daya, router, port kamera, mutu jaringan, video
+```
+
+Kode keluar `0` berarti siap untuk soak, `1` berarti ada pemeriksaan yang gagal.
+
+Selama `make lab-up` dengan C100, setiap putus dicatat ke layar dan ke
+`var/lab/relay-<waktu>.log` (diabaikan Git, tanpa host/kredensial): jam WIB,
+penyebab, dan lama putus. Ringkasannya muncul saat `Ctrl+C`. Kamera diperiksa
+hanya ketika stream putus, supaya stream sehat tidak terganggu. ffmpeg yang
+hidup tetapi 15 detik tanpa video dijalankan ulang. Di macOS relay menyalakan
+`caffeinate` sendiri dan memperingatkan bila memakai baterai; menutup layar
+tetap menidurkan Mac.
+
+Urutan uji dan arti tiap penyebab: [docs/lab/soak-c100.md](../../docs/lab/soak-c100.md).
 
 ## Keamanan dan batasan
 

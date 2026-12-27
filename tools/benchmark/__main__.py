@@ -268,6 +268,8 @@ def _print_summary(
             f"({soak.lost_frames:.1f}/{soak.expected_frames:.1f}), "
             f"lulus ambang: {'ya' if soak.passed else 'tidak'}"
         )
+        if soak.loss_while_connected_pct is not None:
+            print(f"Frame hilang saat tersambung: {soak.loss_while_connected_pct:.3f}%")
     print(f"JSON: {json_path}")
     print(f"Markdown: {markdown_path}")
     print("Verifikasi manusia: belum")
@@ -339,6 +341,7 @@ def _run_soak(args: argparse.Namespace) -> BenchmarkReport:
         reconnect_initial_s=args.reconnect_initial_s,
         reconnect_max_s=args.reconnect_max_s,
         tanggal=args.tanggal,
+        on_event=lambda text: print(f"soak: {text}", file=sys.stderr, flush=True),
     )
 
 

@@ -2,7 +2,7 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.12.0 |
+| Versi SSOT | 1.12.1 |
 | Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
@@ -151,7 +151,7 @@ Node hanya membaca **URL RTSP H.264**: `rtsp://<user>:<pass>@<ip>:554/stream1` (
 | Kekuatan sinyal 2,4 GHz di posisi kamera | Aplikasi analisis Wi-Fi di HP, ditempel di posisi kamera | ≥ −67 dBm |
 | Kamera terjangkau dari VM | `ping` dan `ffprobe rtsp://…` dari `vm-node-x1` | Berhasil (tidak ada *client isolation*) |
 | Kestabilan stream | `tools/benchmark` mode `rtsp-soak` 60 menit pada jam pelajaran (bukan saat sekolah kosong) | Putus ≤ 1 kali, pulih ≤ 10 s, frame hilang ≤ 2% |
-| Latensi jaringan | `ping` 10 menit VM → kamera | p95 < 50 ms, loss < 1% |
+| Latensi jaringan | `ping` 10 menit VM → kamera; bila kamera mengabaikan ICMP, sambungan TCP ke port 554 (`make lab-diagnosa`) | p95 < 50 ms, loss < 1% |
 
 **Pengerasan kamera Wi-Fi** (kamera bisa dijangkau seluruh LAN sekolah, jadi ini wajib):
 - Sandi akun TP-Link dan akun RTSP kuat dan berbeda, disimpan di `.env` node saja (INV-13).
@@ -1031,6 +1031,7 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.4.0 | 16-12-2026 | Kelompok 11 | Alur kerja dilonggarkan: langsung di `develop`, tanpa PR/review/ruleset/`contract-change` wajib; review opsional; rilis `develop → main` tanpa PR |
 | 1.4.1 | 23-12-2026 | RPL | §9.7: pilihan tindak lanjut W-03, batas baca catatan privat, dan penayangan kartu DITAHAN (dari C300 §8.2 dan C200 UC-08) |
 | 1.12.0 | 23-12-2026 | RPL | §9.10: istilah tambahan, ukuran sasaran, dan kontras layar; §10.1: arti `sesi_ids` kosong pada izin |
+| 1.12.1 | 27-12-2026 | RPL | §4.3: latensi kamera boleh diukur lewat TCP 554 karena C100 dapat mengabaikan ICMP |
 | 1.11.0 | 23-12-2026 | RPL + ST (diambil alih) | §8.8: pemasangan node dengan kode, akun dari CSV, konsol Admin TI, persetujuan, dan aturan laporan; §10.3: penghapusan ESS dan lampiran |
 | 1.10.0 | 23-12-2026 | ST (diambil alih) | §11.1, §12.3: path webhook lengkap dan sertifikat hub; `/api/v1/portal/izin` untuk wali murid lewat tunnel; hash `log_audit` memuat waktu |
 | 1.9.0 | 23-12-2026 | ST (diambil alih) | §7: node melapor DEGRADED selama model atau profil penempatan belum ada; field `peran` dan `berkas` di manifest model |

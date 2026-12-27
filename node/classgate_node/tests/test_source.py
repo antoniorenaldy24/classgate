@@ -140,6 +140,35 @@ def test_source_reconnects_after_disconnect() -> None:
     source.close()
 
 
+def test_source_treats_timed_out_read_as_disconnect() -> None:
+    """Sisa frame dekoder setelah batas baca tidak dikirim sebagai frame baru."""
+
+    clock = FakeClock()
+
+    class Stalled(FakeCapture):
+        def read(self) -> tuple[bool, np.ndarray | None]:
+            if self.reads == 1:
+                self.clock.advance(source_module.READ_TIMEOUT_S)
+            return super().read()
+
+    stalled = Stalled([np.full((48, 64, 3), 200, np.uint8)] * 3, clock)
+    fresh = FakeCapture([np.zeros((48, 64, 3), np.uint8)], clock)
+    captures = [stalled, fresh]
+    source = OpenCVFrameSource(
+        "rtsp://kamera/x",
+        proc_width=32,
+        proc_height=24,
+        capture_factory=lambda _: captures.pop(0),
+        monotonic=clock.monotonic,
+        sleep=clock.sleep,
+    )
+    iterator = source.frames()
+    assert next(iterator).image.max() == 200
+    assert next(iterator).image.max() == 0
+    assert stalled.released
+    source.close()
+
+
 def test_file_source_stops_at_eof() -> None:
     """Berkas video berhenti di EOF tanpa reconnect berulang."""
 

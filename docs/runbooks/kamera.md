@@ -35,6 +35,9 @@ Uji kestabilan memakai mode `rtsp-soak` selama 60 menit; lihat [tools/benchmark/
 | `rtsp-soak` 60 menit | putus ≤ 1 kali, pulih ≤ 10 s, frame hilang ≤ 2% | belum diukur |
 | `ping` 10 menit | p95 < 50 ms, hilang < 1% | belum diukur |
 
+Bila kamera tidak menjawab `ping` padahal `ffprobe` berhasil (terjadi pada C100 lab), ukur lewat port RTSP:
+`make lab-diagnosa` dengan `LAB_SOURCE=c100`. Ambangnya sama (p95 < 50 ms, gagal < 1%), sampelnya 30 detik.
+
 `ping -q` hanya memberi rata-rata. Untuk p95: `ping -c 600 <IP> | sed -n 's/.*time=\([0-9.]*\).*/\1/p' | sort -n | sed -n 570p`.
 
 ## 4. Bila tidak lulus

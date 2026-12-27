@@ -79,6 +79,8 @@ Keluaran default:
 - `reports/benchmark-<tanggal>-<mesin>.json`
 - `reports/benchmark-<tanggal>-<mesin>.md`
 
+Laporan yang sudah ada tidak ditimpa: run berikutnya mendapat akhiran `-2`, `-3`, dan seterusnya.
+
 Path dapat diubah dengan `--out-dir`, `--out-json`, `--out-md`, dan
 `--tanggal YYYY-MM-DD`. `--out-json` tanpa `--out-md` menulis Markdown di
 sebelah JSON.
@@ -100,6 +102,12 @@ dan soak tidak lulus ambang. Laporan tetap ditulis saat `--require-pass` gagal.
     kegagalan menyambung ulang tidak menambah jumlah putus;
   - waktu pulih diukur dari frame baik terakhir sebelum putus sampai frame
     pertama setelah tersambung kembali (konservatif);
+  - pembacaan yang mencapai batas 5 s dihitung putus. OpenCV masih mengembalikan
+    sisa frame lama sesudahnya, sehingga laporan sebelum 27-12-2026 dapat
+    mencatat putus terlalu sedikit dan waktu pulih terlalu pendek;
+  - tabel `outages` memuat jam WIB tiap putus untuk dicocokkan dengan catatan
+    `make lab-up`; `loss_while_connected_pct` adalah frame hilang di luar putus
+    (tinggi = sinyal lemah, rendah = kamera menghilang utuh);
   - frame hilang = `duration_s × expected_fps − frames_received`;
   - ambang lulus SSOT §4.3: putus ≤ 1 kali, waktu pulih ≤ 10 s, frame hilang
     ≤ 2%, dan tidak ada putus yang belum pulih.

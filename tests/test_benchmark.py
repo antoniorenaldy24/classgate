@@ -728,6 +728,47 @@ def test_run_rtsp_soak_counts_disconnect_recovery_and_frame_loss() -> None:
     assert clock.sleeps == [0.5]
 
 
+def test_run_rtsp_soak_counts_hidden_stall_and_records_timeline() -> None:
+    """Baca yang mencapai batas waktu adalah putus walau OpenCV memberi frame lama."""
+
+    clock = SoakClock()
+
+    class StalledCapture(SoakCapture):
+        def read(self) -> tuple[bool, np.ndarray | None]:
+            if len(self.script) == 1:
+                self.clock.now += 5.0
+            return super().read()
+
+    captures = [StalledCapture(clock, [True] * 11), SoakCapture(clock, [True] * 500)]
+    events: list[str] = []
+    result = run_rtsp_soak(
+        SECRET_URL,
+        duration_s=20.0,
+        expected_fps=10.0,
+        capture_factory=lambda _: captures.pop(0),
+        monotonic=clock.monotonic,
+        sleep=clock.sleep,
+        on_event=events.append,
+    )
+    assert result.disconnect_count == 1
+    assert result.recovery_times_s == (5.7,)
+    assert [(o.offset_s, o.duration_s, o.recovered) for o in result.outages] == [(1.0, 5.7, True)]
+    assert result.frame_loss_pct > 25.0
+    assert result.loss_while_connected_pct is not None
+    assert result.loss_while_connected_pct < 2.0
+    assert len(events) == 1 and "pulih setelah 5.7 s" in events[0]
+
+
+def test_default_report_paths_never_reuse_existing_report(tmp_path: Path) -> None:
+    first, _ = default_report_paths("vm-node-x1", tanggal="2026-12-27", directory=tmp_path)
+    first.write_text("{}", encoding="utf-8")
+    second = default_report_paths("vm-node-x1", tanggal="2026-12-27", directory=tmp_path)
+    assert [path.name for path in second] == [
+        "benchmark-2026-12-27-vm-node-x1-2.json",
+        "benchmark-2026-12-27-vm-node-x1-2.md",
+    ]
+
+
 def test_run_rtsp_soak_never_connects_and_validation() -> None:
     clock = SoakClock()
     closed = ClosedCapture()

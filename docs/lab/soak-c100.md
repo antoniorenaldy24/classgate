@@ -2,7 +2,7 @@
 
 ID tugas: J-06, SC-01. Rujukan: SSOT §4.3, §15.1; [catatan 27-12-2026](percakapan-kamera-relay-2026-12-27.md).
 
-> Dijalankan dengan C100 asli pertama kali pada 28-12-2026; uji 60 menit belum lulus.
+> Uji 60 menit dengan C100 asli **lulus** pada 28-12-2026 dari PC ber-LAN. Dari VM Ubuntu dan di sekolah belum diuji.
 
 ## Yang sudah diketahui
 
@@ -17,8 +17,21 @@ ID tugas: J-06, SC-01. Rujukan: SSOT §4.3, §15.1; [catatan 27-12-2026](percaka
   kamera baru terjangkau lagi 00:40:06. Mac dan kamera hilang berdekatan, jadi yang pertama dicurigai adalah router/Wi-Fi.
 - **28-12-2026, webcam lewat relay:** 0 putus dalam 5 menit. Frame "hilang" 36% karena webcam mengirim ±20 fps,
   sedangkan soak mengharapkan 30. Jalur Mac → VM tidak terbukti bermasalah.
-- Belum diketahui: mengapa router/Wi-Fi hilang (restart, listrik, ganti saluran, atau Mac dipindah jaringan), dan
-  mengapa kamera butuh ±5 menit untuk kembali.
+- Belum diketahui: mengapa router/Wi-Fi di lokasi itu hilang, dan mengapa kamera butuh ±5 menit untuk kembali.
+
+## Hasil di lokasi kedua (28-12-2026)
+
+Kamera yang sama dipindah ke rumah lain: kamera di Wi-Fi 2,4 GHz, PC Windows di LAN, soak langsung ke kamera tanpa relay.
+Susunan ini mirip sekolah (PC TU juga ber-LAN). Jaringan ke port 554: p95 26 ms, gagal 0%.
+
+| Uji | Putus | Frame hilang | Hilang saat tersambung | FPS | Lulus ambang |
+|---|---:|---:|---:|---:|---|
+| 5 menit | 0 | 0,467% | 0% | 15,1 | ya |
+| 30 menit | 0 | 0,070% | 0% | 15,0 | ya |
+| 60 menit | 0 | 0,037% | 0% | 15,0 | ya |
+
+Kamera dan pembaca RTSP terbukti sanggup 60 menit. Penyebab putus di lokasi pertama kuat mengarah ke jaringannya, tetapi
+laptop, relay, dan jenis sambungan juga berbeda, jadi router di sana belum terbukti sebagai satu-satunya sebab.
 
 ## Cara mengisolasi: ubah satu hal per uji
 

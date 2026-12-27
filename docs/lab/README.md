@@ -16,5 +16,5 @@ Berkas:
   (tersensor; J-06 belum lulus).
 - [soak-c100.md](soak-c100.md) — urutan uji untuk menemukan penyebab putus dan syarat
   selesai J-06.
-- [brief-agen-uji-c100.md](brief-agen-uji-c100.md) — brief untuk AI agent yang menjalankan uji
-  kamera bersama pemegang kamera.
+- [brief-agen-uji-c100.md](brief-agen-uji-c100.md) — brief agar AI agent memandu pemegang
+  kamera menjalankan uji langkah demi langkah.

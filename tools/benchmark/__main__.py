@@ -38,6 +38,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from tools.runlog import RunLog, interrupt_on_stop_signals
+
 from . import (
     DEFAULT_BATCH_CROPS,
     DEFAULT_DECODE_FRAMES,
@@ -61,6 +63,7 @@ from . import (
     BenchmarkSettings,
     WorkloadResult,
     default_report_paths,
+    resolve_source_spec,
     run_full_benchmark,
     run_soak_benchmark,
     write_report_json,
@@ -331,7 +334,14 @@ def _run_full(args: argparse.Namespace) -> BenchmarkReport:
     )
 
 
-def _run_soak(args: argparse.Namespace) -> BenchmarkReport:
+def _run_soak(args: argparse.Namespace, log: RunLog) -> BenchmarkReport:
+    def on_event(text: str) -> None:
+        log.write(text)
+        print(f"soak: {text}", file=sys.stderr, flush=True)
+
+    log.write(f"MULAI soak {args.duration_s:.0f} s di {args.machine}")
+    print(f"Catatan berjalan: {log.path}", flush=True)
+    interrupt_on_stop_signals()
     return run_soak_benchmark(
         source=args.source,
         label=args.label,
@@ -341,7 +351,7 @@ def _run_soak(args: argparse.Namespace) -> BenchmarkReport:
         reconnect_initial_s=args.reconnect_initial_s,
         reconnect_max_s=args.reconnect_max_s,
         tanggal=args.tanggal,
-        on_event=lambda text: print(f"soak: {text}", file=sys.stderr, flush=True),
+        on_event=on_event,
     )
 
 
@@ -349,14 +359,22 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
-        report = _run_soak(args) if args.mode == MODE_SOAK else _run_full(args)
         json_path, markdown_path = _resolve_output_paths(args)
+        if args.mode == MODE_SOAK:
+            if not resolve_source_spec(args.source).lower().startswith("rtsp://"):
+                raise BenchmarkError("mode rtsp-soak membutuhkan URL RTSP (rtsp://...)")
+            log = RunLog(json_path.resolve().with_suffix(".log"))
+            report = _run_soak(args, log)
+        else:
+            report = _run_full(args)
         written_json = write_report_json(report, json_path)
         written_md = write_report_markdown(report, markdown_path)
     except (BenchmarkError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    if args.mode == MODE_SOAK and report.soak is not None:
+        log.write("SELESAI" if report.soak.completed else "TERHENTI, laporan sebagian ditulis")
     _print_summary(report, json_path=written_json, markdown_path=written_md)
     if args.require_pass and report.soak is not None and not report.soak.passed:
         return 2

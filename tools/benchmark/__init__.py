@@ -77,6 +77,7 @@ DEFAULT_SOAK_DURATION_S = 3600.0
 DEFAULT_EXPECTED_FPS = 15.0
 DEFAULT_RECONNECT_INITIAL_S = 0.5
 DEFAULT_RECONNECT_MAX_S = 5.0
+SOAK_HEARTBEAT_S = 300.0
 DEFAULT_CAPTURE_TIMEOUT_MS = 5000
 
 SOAK_MAX_DISCONNECTS = 1
@@ -302,6 +303,7 @@ class SoakResult:
     passed: bool
     outages: tuple[SoakOutage, ...] = ()
     loss_while_connected_pct: float | None = None
+    completed: bool = True
 
 
 @dataclass(frozen=True)
@@ -1341,7 +1343,9 @@ def run_rtsp_soak(
     pertama setelah tersambung kembali (konservatif). Bila stream tidak pernah
     mengalir sama sekali, hasil dianggap satu putus yang belum pulih. Pembacaan
     yang mencapai batas waktu dihitung putus walau OpenCV masih mengembalikan
-    sisa frame lama, sama seperti pembaca di node.
+    sisa frame lama, sama seperti pembaca di node. Ctrl+C mengakhiri uji lebih
+    awal: hasil sampai saat itu dikembalikan dengan ``completed=False`` dan tidak
+    pernah lulus.
     """
 
     resolved_source = resolve_source_spec(source)
@@ -1370,19 +1374,34 @@ def run_rtsp_soak(
     first_frame_at: float | None = None
     outages: list[SoakOutage] = []
 
+    completed = True
+    next_beat = start + SOAK_HEARTBEAT_S
+
+    def notify(text: str) -> None:
+        if on_event is not None:
+            on_event(text)
+
+    def wib_at(moment: float) -> str:
+        return (started_wib + timedelta(seconds=moment - start)).strftime("%H:%M:%S")
+
     def close_outage(began: float, ended: float, *, recovered: bool) -> None:
         offset = began - start
-        clock = (started_wib + timedelta(seconds=offset)).strftime("%H:%M:%S")
+        clock = wib_at(began)
         outages.append(SoakOutage(clock, _round(offset), _round(ended - began), recovered))
-        if on_event is not None:
-            state = "pulih" if recovered else "belum pulih"
-            on_event(f"putus {clock} WIB, {state} setelah {ended - began:.1f} s")
+        state = "pulih" if recovered else "belum pulih"
+        notify(f"putus {clock} WIB, {state} setelah {ended - began:.1f} s")
 
     try:
         while True:
             now = monotonic()
             if now >= end:
                 break
+            if now >= next_beat:
+                next_beat += SOAK_HEARTBEAT_S
+                notify(
+                    f"menit {(now - start) / 60:.0f}: {frames_received} frame, "
+                    f"putus {disconnect_count} kali"
+                )
             if capture is None:
                 try:
                     candidate = factory(source)
@@ -1402,14 +1421,16 @@ def run_rtsp_soak(
                     backoff = min(backoff * 2.0, maximum)
                     continue
                 capture = candidate
+            read_started = monotonic()
             try:
                 ok, image = capture.read()
             except Exception:
                 ok, image = False, None
-            read_started, now = now, monotonic()
+            now = monotonic()
             if ok and image is not None and now - read_started < READ_TIMEOUT_S:
                 if first_frame_at is None:
                     first_frame_at = now
+                    notify("frame pertama diterima")
                 if in_outage:
                     outage_end = now
                     started_at = outage_started if outage_started is not None else start
@@ -1433,17 +1454,23 @@ def run_rtsp_soak(
                 outage_started = last_frame_at if last_frame_at is not None else failure_at
                 if frames_received > 0:
                     disconnect_count += 1
+                    notify(f"mulai putus {wib_at(outage_started)} WIB")
             remaining = end - failure_at
             if remaining <= 0.0:
                 break
             sleep(min(backoff, remaining))
             backoff = min(backoff * 2.0, maximum)
+    except KeyboardInterrupt:
+        completed = False
     finally:
         if capture is not None:
             with contextlib.suppress(Exception):
                 capture.release()
 
     finished_at = min(monotonic(), end)
+    if not completed:
+        duration = max(finished_at - start, 0.001)
+        notify(f"dihentikan pada menit {duration / 60:.1f}")
     unrecovered_outages = 0
     if frames_received == 0:
         disconnect_count = 1
@@ -1470,7 +1497,13 @@ def run_rtsp_soak(
         connected = duration - (first_frame_at - start) - sum(o.duration_s for o in outages)
         if connected > 0.0:
             connected_loss = _round(max(0.0, 1.0 - frames_received / (connected * fps)) * 100.0)
-    return replace(result, outages=tuple(outages), loss_while_connected_pct=connected_loss)
+    return replace(
+        result,
+        outages=tuple(outages),
+        loss_while_connected_pct=connected_loss,
+        completed=completed,
+        passed=result.passed and completed,
+    )
 
 
 def run_soak_benchmark(
@@ -1507,6 +1540,8 @@ def run_soak_benchmark(
     warnings: list[str] = []
     if not soak.passed:
         warnings.append("Mode rtsp-soak belum memenuhi ambang SSOT §4.3.")
+    if not soak.completed:
+        warnings.append("Uji dihentikan sebelum durasi penuh; angka hanya sampai saat itu.")
     return build_report(
         label=label,
         machine=machine,
@@ -1628,6 +1663,7 @@ def _soak_to_dict(result: SoakResult) -> dict[str, Any]:
         "passed": result.passed,
         "outages": [asdict(item) for item in result.outages],
         "loss_while_connected_pct": result.loss_while_connected_pct,
+        "completed": result.completed,
     }
 
 
@@ -1812,6 +1848,7 @@ def _render_soak(result: SoakResult | None) -> list[str]:
             "",
             "| Metrik | Nilai | Ambang lulus |",
             "|---|---:|---:|",
+            f"| Selesai penuh | {'ya' if result.completed else 'tidak, dihentikan'} | ya |",
             f"| Durasi | {_fmt(result.duration_s)} s | 3600 s untuk uji sekolah |",
             f"| FPS yang diharapkan | {_fmt(result.expected_fps)} | — |",
             f"| Frame diterima | {result.frames_received} | — |",

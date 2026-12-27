@@ -5,6 +5,7 @@ from __future__ import annotations
 import socket
 import subprocess
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
@@ -151,7 +152,7 @@ def test_link_quality_uses_ssot_limits() -> None:
 
 
 def test_diagnosis_ignores_router_that_blocks_ping(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     monkeypatch.setattr(cli, "on_battery", lambda: None)
     monkeypatch.setattr(cli, "router_answers", lambda: False)
@@ -161,13 +162,13 @@ def test_diagnosis_ignores_router_that_blocks_ping(
     done = subprocess.CompletedProcess([], 0, stdout=output, stderr="")
     monkeypatch.setattr(cli.subprocess, "run", lambda *_, **__: done)
     config = LabConfig(source="c100", camera_url=SECRET_URL.format(port=554))
-    assert cli.run_diagnosis(config, ffprobe_bin="ffprobe") == 0
+    assert cli.run_diagnosis(config, ffprobe_bin="ffprobe", runtime_dir=tmp_path) == 0
     text = capsys.readouterr().out
     assert "h264 1920x1080, ±15 fps" in text and "Siap untuk soak" in text
 
 
 def test_diagnosis_reports_unreachable_camera_without_secrets(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     with socket.create_server(("127.0.0.1", 0)) as server:
         port = server.getsockname()[1]
@@ -176,7 +177,25 @@ def test_diagnosis_reports_unreachable_camera_without_secrets(
     monkeypatch.setattr(cli, "router_answers", lambda: True)
     monkeypatch.setattr(cli, "tcp_probe", lambda *_: Probe(False))
     config = LabConfig(source="c100", camera_url=SECRET_URL.format(port=port))
-    assert cli.run_diagnosis(config, ffprobe_bin="ffprobe") == 1
+    assert cli.run_diagnosis(config, ffprobe_bin="ffprobe", runtime_dir=tmp_path) == 1
     text = capsys.readouterr().out
+    saved = next(tmp_path.glob("diagnosa-*.log")).read_text(encoding="utf-8")
+    assert str(Cause.CAMERA_GONE) in saved and "rahasia" not in saved
     assert "colok charger" in text and str(Cause.CAMERA_GONE) in text
     assert "rahasia" not in text and "palsu" not in text and "127.0.0.1" not in text
+
+
+def test_monitor_reports_heartbeat_while_healthy() -> None:
+    monitor, clock, log = make_monitor([])
+    advance(monitor, clock, 301, frame=1)
+    assert log[-1] == "KABAR: mengalir, putus 0 kali sejauh ini"
+
+
+def test_relay_refuses_to_start_without_a_writable_log(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    blocked = tmp_path / "bukan-folder"
+    blocked.write_text("", encoding="utf-8")
+    config = LabConfig(source="c100", camera_url=SECRET_URL.format(port=554))
+    assert cli.run_relay(config, ffmpeg_bin="x", mediamtx_bin="x", runtime_dir=blocked) == 2
+    assert "tidak bisa ditulis" in capsys.readouterr().err

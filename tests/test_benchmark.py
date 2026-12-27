@@ -756,7 +756,55 @@ def test_run_rtsp_soak_counts_hidden_stall_and_records_timeline() -> None:
     assert result.frame_loss_pct > 25.0
     assert result.loss_while_connected_pct is not None
     assert result.loss_while_connected_pct < 2.0
-    assert len(events) == 1 and "pulih setelah 5.7 s" in events[0]
+    assert events[0] == "frame pertama diterima"
+    assert events[1].startswith("mulai putus") and "pulih setelah 5.7 s" in events[2]
+
+
+def test_run_rtsp_soak_accepts_first_frame_after_slow_open() -> None:
+    """Waktu membuka kamera bukan waktu baca; kamera lambat bukan putus."""
+
+    clock = SoakClock()
+
+    def slow_open(_: str) -> SoakCapture:
+        clock.now += 6.0
+        return SoakCapture(clock, [True] * 500)
+
+    result = run_rtsp_soak(
+        SECRET_URL,
+        duration_s=20.0,
+        expected_fps=10.0,
+        capture_factory=slow_open,
+        monotonic=clock.monotonic,
+        sleep=clock.sleep,
+    )
+    assert result.disconnect_count == 0
+    assert result.connection_failures == 0
+
+
+def test_interrupted_soak_keeps_partial_result_but_never_passes() -> None:
+    clock = SoakClock()
+
+    class Interrupted(SoakCapture):
+        def read(self) -> tuple[bool, np.ndarray | None]:
+            if self.clock.now >= 600.0:
+                raise KeyboardInterrupt
+            return super().read()
+
+    events: list[str] = []
+    result = run_rtsp_soak(
+        SECRET_URL,
+        duration_s=3600.0,
+        expected_fps=10.0,
+        capture_factory=lambda _: Interrupted(clock, [True] * 9000),
+        monotonic=clock.monotonic,
+        sleep=clock.sleep,
+        on_event=events.append,
+    )
+    assert result.completed is False and result.passed is False
+    assert result.duration_s == pytest.approx(600.0, abs=0.2)
+    assert result.frame_loss_pct < 1.0
+    assert any(event.startswith("menit 5:") for event in events)
+    assert events[-1] == "dihentikan pada menit 10.0"
 
 
 def test_default_report_paths_never_reuse_existing_report(tmp_path: Path) -> None:

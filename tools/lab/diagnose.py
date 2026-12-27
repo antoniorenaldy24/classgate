@@ -23,8 +23,6 @@ from dataclasses import dataclass
 from enum import StrEnum
 from urllib.parse import urlsplit
 
-from classgate_common.timeutil import now_wib
-
 STALL_S = 3.0
 """Tanpa frame baru selama ini dicatat sebagai putus."""
 HUNG_S = 15.0
@@ -33,6 +31,8 @@ SLEEP_GAP_S = 10.0
 """Loop 0,2 s yang terhenti selama ini berarti laptop tidur."""
 RECOVERY_FRAMES = 10
 """ffmpeg mengeluarkan paket sisa saat menyerah; itu belum berarti pulih."""
+HEARTBEAT_S = 300.0
+"""Kabar berkala, agar log yang terpotong tetap menunjukkan sampai kapan relay hidup."""
 PROBE_EVERY_S = 15.0
 PROBE_TIMEOUT_S = 3.0
 LINK_SAMPLES = 30
@@ -185,7 +185,9 @@ class RelayMonitor:
         self._spawn = spawn or (lambda work: threading.Thread(target=work, daemon=True).start())
         self._lock = threading.Lock()
         now = clock()
-        self._started = self._last_tick = self._last_frame = self._process_started = now
+        self._last_beat = self._started = self._last_tick = self._last_frame = (
+            self._process_started
+        ) = now
         self._count = self._outage_count = 0
         self._next_probe = 0.0
         self._probing = False
@@ -253,6 +255,10 @@ class RelayMonitor:
             self._emit("PUTUS" if self._flowed else "MENUNGGU frame pertama")
         if slept >= SLEEP_GAP_S:
             self._emit(f"LAPTOP TIDUR {slept:.0f} s")
+        if now - self._last_beat >= HEARTBEAT_S:
+            self._last_beat = now
+            state = "mengalir" if outage is None else "masih putus"
+            self._emit(f"KABAR: {state}, putus {len(self.outages)} kali sejauh ini")
         if probe and outage is not None:
             target = outage
             self._spawn(lambda: self._probe(target))
@@ -334,12 +340,6 @@ def measure_link(
     return LinkQuality(samples, sum(not item.ok for item in results), p95)
 
 
-def stamp(text: str) -> str:
-    """Awali pesan dengan jam WIB agar cocok dengan garis waktu soak."""
-
-    return f"{now_wib():%H:%M:%S} {text}"
-
-
 __all__ = [
     "HUNG_S",
     "SLEEP_GAP_S",
@@ -356,6 +356,5 @@ __all__ = [
     "on_battery",
     "router_answers",
     "run_text",
-    "stamp",
     "tcp_probe",
 ]

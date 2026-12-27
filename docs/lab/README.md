@@ -11,3 +11,6 @@ Berkas:
 
 - [pintu-tiruan.md](pintu-tiruan.md) — tata letak, pengukuran, checklist uji
   J-06, dan slot foto tanpa wajah untuk pintu tiruan L2.
+- [percakapan-kamera-relay-2026-12-27.md](percakapan-kamera-relay-2026-12-27.md)
+  — ringkasan percakapan troubleshooting relay kamera C100 dan soak 60 menit
+  (tersensor; J-06 belum lulus).

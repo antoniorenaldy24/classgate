@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import socket
 import subprocess
 from collections.abc import Callable
@@ -62,6 +63,7 @@ def advance(monitor: RelayMonitor, clock: Clock, seconds: float, frame: int = 0)
         (Probe(False), True, False, Cause.CAMERA_GONE),
         (Probe(False), None, False, Cause.CAMERA_GONE),
         (Probe(False), False, False, Cause.NETWORK),
+        (Probe(False, no_network=True), None, False, Cause.NETWORK),
     ],
 )
 def test_classify_names_the_broken_link(
@@ -129,6 +131,53 @@ def test_monitor_blames_sleep_over_later_probe() -> None:
     advance(monitor, clock, 8, frame=100)
     assert monitor.outages[0].cause is Cause.SLEEP
     assert any("LAPTOP TIDUR 600 s" in line for line in log)
+
+
+def test_laptop_and_camera_dropping_together_points_to_the_router() -> None:
+    """Urutan log 28-12-2026: laptop tanpa rute 28 s, kamera baru kembali 5 menit kemudian."""
+
+    monitor, clock, log = make_monitor([Cause.CAMERA_GONE] * 30)
+    advance(monitor, clock, 60, frame=1)
+    advance(monitor, clock, 9)
+    for _ in range(7):
+        monitor.network_lost()
+        advance(monitor, clock, 4)
+    advance(monitor, clock, 290)
+    monitor.process_started()
+    advance(monitor, clock, 20, frame=1)
+    assert monitor.outages[0].cause is Cause.SHARED
+    assert [line for line in log if line.startswith("PENYEBAB")] == [
+        f"PENYEBAB: {Cause.CAMERA_GONE}",
+        f"PENYEBAB: {Cause.NETWORK}",
+        f"PENYEBAB: {Cause.SHARED}",
+    ]
+
+
+def test_laptop_only_network_loss_does_not_blame_the_camera() -> None:
+    monitor, clock, _ = make_monitor([Cause.CAMERA_GONE, Cause.NETWORK])
+    advance(monitor, clock, 20, frame=1)
+    advance(monitor, clock, 9)
+    monitor.network_lost()
+    advance(monitor, clock, 9)
+    monitor.process_started()
+    advance(monitor, clock, 20, frame=1)
+    assert monitor.outages[0].cause is Cause.NETWORK
+    monitor.network_lost()
+    assert len(monitor.outages) == 1
+
+
+def test_probe_recognises_a_laptop_without_any_route(monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_route(*_: object, **__: object) -> None:
+        raise OSError(errno.ENETUNREACH, "Network is unreachable")
+
+    monkeypatch.setattr("tools.lab.diagnose.socket.create_connection", no_route)
+    assert tcp_probe("192.0.2.10", 554) == Probe(False, no_network=True)
+
+
+def test_summary_reports_the_real_frame_rate() -> None:
+    monitor, clock, _ = make_monitor([])
+    advance(monitor, clock, 60, frame=1)
+    assert "2.0 fps saat mengalir" in monitor.summary()
 
 
 def test_monitor_flags_hung_ffmpeg_but_gives_new_process_time() -> None:

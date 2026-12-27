@@ -804,6 +804,26 @@ def test_run_rtsp_soak_accepts_first_frame_after_slow_open() -> None:
     assert result.connection_failures == 0
 
 
+def test_waiting_for_the_first_frame_is_not_an_outage() -> None:
+    """Webcam 28-12-2026: 13 s menunggu relay sempat tercatat sebagai putus 3,2 s."""
+
+    clock = SoakClock()
+    captures = [SoakCapture(clock, [False]), SoakCapture(clock, [True] * 500)]
+    result = run_rtsp_soak(
+        SECRET_URL,
+        duration_s=20.0,
+        expected_fps=10.0,
+        capture_factory=lambda _: captures.pop(0),
+        monotonic=clock.monotonic,
+        sleep=clock.sleep,
+    )
+    assert result.outages == ()
+    assert result.recovery_times_s == ()
+    assert result.max_recovery_s == 0.0
+    assert result.first_frame_after_s is not None and result.first_frame_after_s > 0.0
+    assert result.received_fps is not None
+
+
 def test_interrupted_soak_keeps_partial_result_but_never_passes() -> None:
     clock = SoakClock()
 

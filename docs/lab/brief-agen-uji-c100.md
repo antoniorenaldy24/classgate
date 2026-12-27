@@ -33,7 +33,7 @@ dimatikan paling akhir.
 
 - Charger Mac tercolok, layar tetap terbuka, aplikasi Tapo tertutup di semua HP.
 - Kamera memakai adaptor asli langsung ke stopkontak, satu Wi-Fi dengan Mac.
-- Di Mac **dan** VM: `git switch develop && git pull --ff-only`, minimal commit `f25adf5`.
+- Di Mac **dan** VM: `git switch develop && git pull --ff-only`.
 - `.env` di Mac berisi `LAB_SOURCE=c100`.
 
 ## 2. Cek kamera (±1 menit, Mac)
@@ -91,8 +91,9 @@ caffeinate -dimsu uv run --env-file .env --all-packages python -m tools.benchmar
 
 Bila muncul `variabel lingkungan ... belum diisi`, pakai `env:CAMERA_RTSP_URL`.
 
-B. Webcam lewat relay: `LAB_SOURCE=webcam make lab-up` di Mac, tunggu `is publishing`, lalu soak dari VM dengan tambahan
-`--expected-fps 30`.
+B. Webcam lewat relay: `LAB_SOURCE=webcam make lab-up` di Mac, tunggu `MENGALIR`, lalu soak dari VM dengan tambahan
+`--expected-fps 30`. Nilai B dari **jumlah putus saja**: webcam sering mengirim di bawah 30 fps saat ruangan gelap, sehingga
+frame hilang dan `lulus ambang` tidak berlaku untuk B.
 
 | A (langsung) | B (webcam) | Kesimpulan |
 |---|---|---|
@@ -109,6 +110,7 @@ sesuai, supaya jelas mana yang berpengaruh.
 | Penyebab di log | Yang dicek |
 |---|---|
 | laptop tidur | Charger dan layar |
+| laptop dan kamera sama-sama kehilangan jaringan | Router/Wi-Fi, bukan kameranya: lampu dan *uptime* router, listrik, saluran otomatis |
 | laptop kehilangan jaringan | Mac berpindah Wi-Fi |
 | kamera tidak terjangkau | Lampu mati: adaptor/kabel. Berkedip: Wi-Fi. Menyala biasa: IP kamera mungkin berubah, cek di aplikasi Tapo |
 | layanan RTSP menolak | Akun Kamera di aplikasi Tapo nonaktif |

@@ -168,6 +168,7 @@ def test_webcam_ffmpeg_encodes_h264_without_audio() -> None:
     assert "-timeout" not in command
     assert command[-1] == "rtsp://127.0.0.1:8554/live"
     assert "-framerate" not in command
+    assert command[command.index("-g") + 1] == "30"
 
 
 def test_darwin_webcam_sets_supported_framerate_and_size_before_input() -> None:

@@ -273,6 +273,11 @@ def _print_summary(
         )
         if soak.loss_while_connected_pct is not None:
             print(f"Frame hilang saat tersambung: {soak.loss_while_connected_pct:.3f}%")
+        if soak.received_fps is not None and soak.first_frame_after_s is not None:
+            print(
+                f"Diterima {soak.received_fps:.1f} fps (diharapkan {soak.expected_fps:g}); "
+                f"frame pertama setelah {soak.first_frame_after_s:.1f} s"
+            )
     print(f"JSON: {json_path}")
     print(f"Markdown: {markdown_path}")
     print("Verifikasi manusia: belum")

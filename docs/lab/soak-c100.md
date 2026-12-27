@@ -2,7 +2,7 @@
 
 ID tugas: J-06, SC-01. Rujukan: SSOT §4.3, §15.1; [catatan 27-12-2026](percakapan-kamera-relay-2026-12-27.md).
 
-> Panduan ini belum dijalankan dengan kamera asli. Kode diuji dengan kamera RTSP tiruan.
+> Dijalankan dengan C100 asli pertama kali pada 28-12-2026; uji 60 menit belum lulus.
 
 ## Yang sudah diketahui
 
@@ -12,7 +12,13 @@ ID tugas: J-06, SC-01. Rujukan: SSOT §4.3, §15.1; [catatan 27-12-2026](percaka
 - Mac tertidur sekitar 04:28 hanya menjelaskan paling banyak 11 menit terakhir dari run 03:39–04:39.
 - Dengan kamera tiruan yang macet 10 detik, relay kembali mengalir dalam ±12 detik. Relay tidak menjelaskan
   putus 5–38 menit.
-- Belum diketahui: apakah kamera kehilangan daya, kehilangan Wi-Fi, atau berganti IP.
+- **28-12-2026, C100 lewat relay:** mengalir ±8 menit tanpa putus, lalu putus 331 detik mulai 00:34:36. Pada
+  00:34:45–00:35:13 Mac sendiri tidak punya jaringan (`Network is unreachable`, 7 kali). Mac kembali dalam ±35 detik,
+  kamera baru terjangkau lagi 00:40:06. Mac dan kamera hilang berdekatan, jadi yang pertama dicurigai adalah router/Wi-Fi.
+- **28-12-2026, webcam lewat relay:** 0 putus dalam 5 menit. Frame "hilang" 36% karena webcam mengirim ±20 fps,
+  sedangkan soak mengharapkan 30. Jalur Mac → VM tidak terbukti bermasalah.
+- Belum diketahui: mengapa router/Wi-Fi hilang (restart, listrik, ganti saluran, atau Mac dipindah jaringan), dan
+  mengapa kamera butuh ±5 menit untuk kembali.
 
 ## Cara mengisolasi: ubah satu hal per uji
 
@@ -54,6 +60,7 @@ uv run --all-packages python -m tools.benchmark --mode rtsp-soak \
 | Penyebab | Tindakan |
 |---|---|
 | laptop tidur | Charger, layar terbuka |
+| laptop dan kamera sama-sama kehilangan jaringan | Router/Wi-Fi: cek lampu dan *uptime* router, listriknya, dan pengaturan saluran otomatis. Ulangi di jaringan lain |
 | laptop kehilangan jaringan | Kunci Wi-Fi Mac ke satu SSID, matikan sambung otomatis lainnya |
 | kamera tidak terjangkau | Lihat lampu kamera saat putus. Mati: adaptor/kabel. Berkedip mencari jaringan: Wi-Fi. Menyala normal: cek IP, buat reservasi DHCP |
 | layanan RTSP menolak | Aktifkan lagi Akun Kamera di aplikasi Tapo |

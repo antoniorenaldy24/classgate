@@ -348,6 +348,9 @@ def build_ffmpeg_command(config: LabConfig, *, ffmpeg: str = "ffmpeg") -> list[s
             "veryfast",
             "-tune",
             "zerolatency",
+            # Bawaan x264 hanya 1 keyframe per 250 frame; pembaca baru menunggu ±12 s.
+            "-g",
+            AVFOUNDATION_FRAMERATE,
             "-pix_fmt",
             "yuv420p",
         ]

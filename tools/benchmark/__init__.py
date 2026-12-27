@@ -308,6 +308,8 @@ class SoakResult:
     outages: tuple[SoakOutage, ...] = ()
     loss_while_connected_pct: float | None = None
     completed: bool = True
+    first_frame_after_s: float | None = None
+    received_fps: float | None = None
 
 
 @dataclass(frozen=True)
@@ -1439,6 +1441,10 @@ def run_rtsp_soak(
                 if first_frame_at is None:
                     first_frame_at = now
                     notify("frame pertama diterima")
+                    # Menunggu sambungan pertama bukan putus; dilaporkan terpisah.
+                    in_outage = False
+                    outage_started = None
+                    steady_since = now
                 if in_outage:
                     outage_end = now
                     started_at = outage_started if outage_started is not None else start
@@ -1512,15 +1518,19 @@ def run_rtsp_soak(
         unrecovered_durations_s=unrecovered_durations,
     )
     connected_loss: float | None = None
+    received_fps: float | None = None
     if first_frame_at is not None:
         connected = duration - (first_frame_at - start) - sum(o.duration_s for o in outages)
         if connected > 0.0:
+            received_fps = _round(frames_received / connected)
             connected_loss = _round(max(0.0, 1.0 - frames_received / (connected * fps)) * 100.0)
     return replace(
         result,
         outages=tuple(outages),
         loss_while_connected_pct=connected_loss,
         completed=completed,
+        first_frame_after_s=None if first_frame_at is None else _round(first_frame_at - start),
+        received_fps=received_fps,
         passed=result.passed and completed,
     )
 
@@ -1683,6 +1693,8 @@ def _soak_to_dict(result: SoakResult) -> dict[str, Any]:
         "outages": [asdict(item) for item in result.outages],
         "loss_while_connected_pct": result.loss_while_connected_pct,
         "completed": result.completed,
+        "first_frame_after_s": result.first_frame_after_s,
+        "received_fps": result.received_fps,
     }
 
 
@@ -1882,6 +1894,8 @@ def _render_soak(result: SoakResult | None) -> list[str]:
             f"| Putus belum pulih | {result.unrecovered_outages} | 0 |",
             f"| Kegagalan koneksi/retry | {result.connection_failures} | — |",
             f"| Frame hilang saat tersambung | {_fmt(result.loss_while_connected_pct)}% | — |",
+            f"| FPS diterima saat tersambung | {_fmt(result.received_fps)} | — |",
+            f"| Frame pertama setelah | {_fmt(result.first_frame_after_s)} s | — |",
             "",
         ]
     )

@@ -277,9 +277,12 @@ def run_relay(
         answered = router_answers()
         if answered:
             router_seen.set()
-        return answered if router_seen.is_set() else None
+        # Alamat router yang hilang setelah pernah ada berarti laptop kehilangan jaringan.
+        return bool(answered) if router_seen.is_set() else None
 
     def diagnose() -> Cause:
+        if config.source != SOURCE_C100:
+            return Cause.WEBCAM
         probe = tcp_probe(host, port)
         router = None if probe.refused else check_router()
         return classify(probe, router, auth_failed=auth_failed.is_set())
@@ -290,17 +293,24 @@ def run_relay(
         with lock, contextlib.suppress(OSError):
             print(f"lab: {now_wib():%H:%M:%S} {text}", file=sys.stderr, flush=True)
 
-    monitor = RelayMonitor(diagnose, emit) if config.source == SOURCE_C100 else None
+    monitor = RelayMonitor(diagnose, emit)
+    timestamps_noted = threading.Event()
 
     def consume(line: str) -> bool:
-        if monitor is None:
-            return False
         if "401 Unauthorized" in line:
             auth_failed.set()
+        if "Network is unreachable" in line:
+            monitor.network_lost()
+        if "Non-monotonic DTS" in line:
+            # C100 mengirim ini tiap detik; tanpa disaring, 80% catatan berisi baris ini.
+            if not timestamps_noted.is_set():
+                timestamps_noted.set()
+                emit("cap waktu kamera tidak urut; baris serupa disembunyikan")
+            return True
         return monitor.feed(line)
 
     print(f"Catatan: {log.path}", flush=True)
-    if monitor is not None:
+    if config.source == SOURCE_C100:
         threading.Thread(target=check_router, daemon=True).start()
         if on_battery():
             emit("Mac memakai baterai; colok charger dan jangan tutup layar")
@@ -330,14 +340,12 @@ def run_relay(
                 emit(f"MediaMTX berhenti dengan kode {mediamtx_process.returncode}")
                 return 2
 
-            if monitor is not None:
-                monitor.tick()
+            monitor.tick()
             if ffmpeg_process is None:
                 command = build_ffmpeg_command(config, ffmpeg=ffmpeg_bin)
-                if monitor is not None:
-                    monitor.process_started()
-                    auth_failed.clear()
-                    command[1:1] = ["-progress", "pipe:1", "-stats_period", "1"]
+                monitor.process_started()
+                auth_failed.clear()
+                command[1:1] = ["-progress", "pipe:1", "-stats_period", "1"]
                 try:
                     ffmpeg_process, thread = _spawn_logged(
                         command,
@@ -355,7 +363,8 @@ def run_relay(
 
             returncode = ffmpeg_process.poll()
             if returncode is None:
-                if monitor is not None and monitor.hung():
+                # Webcam bisa lama menunggu izin macOS; jangan dimatikan selagi menunggu.
+                if config.source == SOURCE_C100 and monitor.hung():
                     emit("ffmpeg hidup tanpa video; dijalankan ulang")
                     _stop_process(ffmpeg_process)
                     continue
@@ -370,8 +379,7 @@ def run_relay(
             while time.monotonic() < deadline:
                 if mediamtx_process.poll() is not None:
                     break
-                if monitor is not None:
-                    monitor.tick()
+                monitor.tick()
                 time.sleep(0.1)
     except KeyboardInterrupt:
         emit("relay dihentikan")
@@ -381,8 +389,7 @@ def run_relay(
         _stop_process(mediamtx_process)
         if awake is not None:
             awake.terminate()
-        if monitor is not None:
-            emit(monitor.summary())
+        emit(monitor.summary())
         with contextlib.suppress(OSError):
             print(f"Kirim berkas ini: {log.path}", flush=True)
         for thread in threads:

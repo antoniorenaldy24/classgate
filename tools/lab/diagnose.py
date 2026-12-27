@@ -53,10 +53,12 @@ class Cause(StrEnum):
 
     SLEEP = "laptop tidur"
     NETWORK = "laptop kehilangan jaringan (router juga tidak menjawab)"
+    SHARED = "laptop dan kamera sama-sama kehilangan jaringan (cek router/Wi-Fi, bukan kameranya)"
     CAMERA_GONE = "kamera tidak terjangkau (daya, Wi-Fi kamera, atau IP berubah)"
     REFUSED = "kamera hidup tetapi layanan RTSP menolak (Akun Kamera nonaktif atau kamera restart)"
     AUTH = "nama pengguna atau sandi Akun Kamera ditolak"
     STREAM = "port kamera terbuka tetapi video berhenti (sesi penuh atau sinyal lemah)"
+    WEBCAM = "webcam berhenti mengirim gambar"
     UNKNOWN = "belum sempat diperiksa"
 
 
@@ -66,6 +68,7 @@ class Probe:
 
     ok: bool
     refused: bool = False
+    no_network: bool = False
     latency_ms: float | None = None
 
 
@@ -76,6 +79,10 @@ def camera_endpoint(url: str) -> tuple[str, int]:
     return parts.hostname or "", parts.port or 554
 
 
+# Laptop tidak punya rute sama sekali; angka terakhir adalah kode Windows.
+_NO_NETWORK = {errno.ENETUNREACH, errno.ENETDOWN, 10050, 10051}
+
+
 def tcp_probe(host: str, port: int, timeout: float = PROBE_TIMEOUT_S) -> Probe:
     """Buka lalu tutup sambungan TCP; tidak memulai sesi RTSP."""
 
@@ -84,7 +91,11 @@ def tcp_probe(host: str, port: int, timeout: float = PROBE_TIMEOUT_S) -> Probe:
         with socket.create_connection((host, port), timeout=timeout):
             return Probe(True, latency_ms=(time.perf_counter() - started) * 1000.0)
     except OSError as exc:
-        return Probe(False, refused=exc.errno in {errno.ECONNREFUSED, 10061})
+        return Probe(
+            False,
+            refused=exc.errno in {errno.ECONNREFUSED, 10061},
+            no_network=exc.errno in _NO_NETWORK,
+        )
 
 
 def run_text(command: Sequence[str]) -> str | None:
@@ -146,6 +157,8 @@ def classify(probe: Probe, router_ok: bool | None, *, auth_failed: bool = False)
         return Cause.STREAM
     if probe.refused:
         return Cause.REFUSED
+    if probe.no_network:
+        return Cause.NETWORK
     return Cause.NETWORK if router_ok is False else Cause.CAMERA_GONE
 
 
@@ -156,11 +169,13 @@ class Outage:
     started: float
     causes: Counter[Cause]
     ended: float | None = None
+    network_lost_at: float | None = None
 
     @property
     def cause(self) -> Cause:
-        if self.causes[Cause.SLEEP]:
-            return Cause.SLEEP
+        for decisive in (Cause.SLEEP, Cause.SHARED, Cause.NETWORK):
+            if self.causes[decisive]:
+                return decisive
         return self.causes.most_common(1)[0][0] if self.causes else Cause.UNKNOWN
 
 
@@ -189,6 +204,7 @@ class RelayMonitor:
             self._process_started
         ) = now
         self._count = self._outage_count = 0
+        self._total_frames = 0
         self._next_probe = 0.0
         self._probing = False
         self._flowed = False
@@ -218,6 +234,8 @@ class RelayMonitor:
         with self._lock:
             if count <= self._count:
                 return
+            if self._flowed:
+                self._total_frames += count - self._count
             self._count = count
             outage = self.current
             if outage is not None and count - self._outage_count < RECOVERY_FRAMES:
@@ -269,14 +287,34 @@ class RelayMonitor:
             self._spawn(lambda: self._probe(target))
 
     def _probe(self, outage: Outage) -> None:
+        began = self._clock()
         try:
             cause = self._diagnose()
         finally:
             with self._lock:
                 self._probing = False
+        self._record(outage, cause, began)
+
+    def network_lost(self) -> None:
+        """ffmpeg melaporkan laptop tidak punya jaringan; lebih rapat dari pemeriksaan berkala."""
+
+        outage = self.current
+        if outage is not None:
+            self._record(outage, Cause.NETWORK, self._clock())
+
+    def _record(self, outage: Outage, cause: Cause, began: float) -> None:
         with self._lock:
             if outage.ended is not None:
                 return
+            if cause is Cause.NETWORK:
+                outage.network_lost_at = self._clock()
+            elif (
+                cause is Cause.CAMERA_GONE
+                and outage.network_lost_at is not None
+                and began > outage.network_lost_at
+            ):
+                # Laptop sudah kembali tetapi kamera belum: gangguannya di jaringan bersama.
+                cause = Cause.SHARED
             changed = not outage.causes[cause]
             outage.causes[cause] += 1
         if changed:
@@ -299,6 +337,8 @@ class RelayMonitor:
             f"{max(0.0, 100 - lost / total * 100):.1f}%; putus {len(self.outages)} kali, "
             f"total {lost:.0f} s."
         ]
+        if self._total_frames and total > lost:
+            lines.append(f"- rata-rata {self._total_frames / (total - lost):.1f} fps saat mengalir")
         for cause, count in Counter(item.cause for item in self.outages).most_common():
             seconds = sum(
                 (item.ended or now) - item.started for item in self.outages if item.cause is cause

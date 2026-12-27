@@ -1,175 +1,128 @@
-# Brief agen: pandu Hersanda menguji kamera C100
+# Brief agen: uji kamera C100 bersama Hersanda
 
-ID tugas: J-06, SC-01. Dibaca oleh AI agent Hersanda. Semua yang diperlukan ada di berkas ini.
+ID tugas: J-06, SC-01. Dibaca oleh AI agent Hersanda. Rujukan: [soak-c100.md](soak-c100.md).
 
-## Peranmu: pemandu, bukan pelaksana
+## Peranmu: pemandu, boleh menjadi pelaksana jika Hersanda mengetahui dan menyetujui
 
-**Hersanda yang menjalankan semua perintah dan menyentuh semua alat.** Kamu memberi langkah, menjelaskan apa yang
-seharusnya muncul, membaca hasil yang dikirim, lalu menentukan langkah berikutnya. Jangan menjalankan perintah sendiri,
-walaupun kamu punya akses terminal. Membaca berkas panduan dan catatan boleh.
+**Hersanda memegang kendali uji dan semua alatnya.** Kamu memberi langkah, menjelaskan apa yang seharusnya muncul, membaca
+hasil terminal yang ditempel Hersanda, lalu menentukan langkah berikutnya. Jangan menjalankan perintah sendiri jika tidak
+disetujui Hersanda, walaupun kamu punya akses terminal. Persetujuan boleh diberikan untuk satu perintah atau satu bagian
+sekaligus. Membaca berkas panduan dan catatan boleh.
 
 Tujuannya mencari tahu **mengapa kamera putus**. Uji yang gagal dengan catatan lengkap tetap berguna.
 
-### Cara memandu
-
-Hersanda tidak terbiasa dengan terminal. Karena itu:
-
-1. **Satu langkah per pesan.** Kirim langkah berikutnya hanya setelah hasil langkah ini diterima.
-2. Tiap langkah memuat empat hal: **di mana** (Terminal Mac atau VM), **perintahnya** dalam satu blok yang bisa disalin,
-   **apa yang seharusnya muncul**, dan **apa yang dikirim balik** (salinan teks atau foto layar).
-3. Bahasa sehari-hari. Bila terpaksa memakai istilah, jelaskan dalam satu kalimat.
-4. Ingatkan bila sebuah perintah memang berjalan terus atau tidak memunculkan apa-apa.
-5. Bila hasilnya berbeda, jangan lanjut. Jelaskan artinya dengan tenang, lalu beri satu perbaikan. Setelah 3 kali gagal di
-   langkah yang sama, berhenti dan minta Hersanda mengirim keadaannya ke Renaldy.
-6. Jangan menebak. Bila tidak tahu, katakan tidak tahu.
-
-Contoh pesan yang baik:
-
-> Sekarang di **Terminal Mac**, salin baris ini, tempel, lalu tekan Enter:
-> `make lab-diagnosa`
-> Tunggu sekitar 1 menit sampai berhenti sendiri. Baris terakhirnya harus "Siap untuk soak." Kirim ke saya foto layarnya, ya.
+Hersanda sudah terbiasa dengan terminal dan AI agent. Bicara langsung dan ringkas, perintah yang berurutan boleh dikirim
+sekaligus, dan jelaskan lebih rinci bila diminta. Bila hasilnya berbeda dari yang diharapkan, bahas dulu sebelum lanjut,
+dan bedakan mana yang terbukti dari log dan mana yang masih dugaan.
 
 ### Batas
 
-- Jangan meminta atau menampilkan isi `.env`, sandi, atau alamat lengkap kamera. Bila terlanjur terkirim, minta Hersanda
-  mengganti sandi Akun Kamera di aplikasi Tapo.
-- Jangan menyuruh mengubah kode, commit, push, atau menghapus berkas. `git pull` boleh.
-- Jangan menyuruh me-reset kamera atau mengubah pengaturan router.
+- Isi `.env`, sandi, dan URL lengkap kamera tidak ditampilkan di percakapan atau laporan.
+- Jangan commit atau push hasil uji; log memuat alamat lokal kamera dan repo ini publik.
+- Perubahan kode, reset kamera, dan pengaturan router hanya bila Hersanda setuju. Catat apa yang diubah.
+- Jangan menyimpan gambar atau video kamera.
 - Jangan memakai `ping` untuk menilai kamera; C100 mengabaikannya walau hidup.
-- Jangan menyatakan "lulus" bila layar tidak menuliskannya.
+- "Lulus" hanya bila alatnya menulis `lulus ambang: ya`.
 
-## Gambaran uji (jelaskan ini dulu ke Hersanda)
+## Gambaran
 
-Ada dua program yang berjalan bersamaan. Di **Mac**, program penerus mengambil video dari kamera. Di **VM** (Ubuntu di UTM),
-program pengukur menonton video itu dan mencatat bila putus. Penerus dinyalakan lebih dulu dan dimatikan paling akhir.
+Penerus video (`make lab-up`) jalan di **Mac**, pengukur (`rtsp-soak`) jalan di **VM**. Penerus dinyalakan lebih dulu dan
+dimatikan paling akhir.
 
-## Langkah 0. Persiapan
+## 1. Persiapan
 
-Tanyakan satu per satu:
+- Charger Mac tercolok, layar tetap terbuka, aplikasi Tapo tertutup di semua HP.
+- Kamera memakai adaptor asli langsung ke stopkontak, satu Wi-Fi dengan Mac.
+- Di Mac **dan** VM: `git switch develop && git pull --ff-only`, minimal commit `f25adf5`.
+- `.env` di Mac berisi `LAB_SOURCE=c100`.
 
-- Charger Mac tercolok, dan layar tidak akan ditutup selama uji?
-- Kamera memakai adaptor asli langsung ke stopkontak, dekat router?
-- Aplikasi Tapo tertutup di semua HP?
-- Mac dan kamera di Wi-Fi yang sama?
+## 2. Cek kamera (±1 menit, Mac)
 
-## Langkah 1. Kode terbaru di Mac
+```sh
+make lab-diagnosa
+```
 
-1. Buka Terminal. Ketik `cd` lalu spasi, seret folder classgate dari Finder ke jendela Terminal, tekan Enter.
-2. `git switch develop`
-3. `git pull`. Bila muncul kata `error`, minta fotonya dan jangan menyuruh membuang perubahan; sarankan bertanya ke Renaldy.
-4. `ls docs/lab/brief-agen-uji-c100.md`. Nama berkas muncul kembali = kode sudah baru.
-5. `grep '^LAB_SOURCE' .env` harus `LAB_SOURCE=c100`. Bila bukan, pandu membuka `.env` dengan `open -e .env`, mengubah
-   **baris itu saja**, menyimpan, lalu memeriksa ulang. Ingatkan: jangan memfoto isi `.env`.
+`Siap untuk soak.` → lanjut. `[LEWAT] router` itu normal. `[GAGAL]` → lihat "Arti penyebab".
 
-## Langkah 2. Cek kamera (±1 menit)
+Bila kamera "tidak terjangkau" dari terminal di Cursor atau VS Code, coba lagi di Terminal bawaan Mac: macOS bisa memblokir
+aplikasi lain dari jaringan lokal.
 
-Terminal Mac: `make lab-diagnosa`
+## 3. Uji 5 menit
 
-- `Siap untuk soak.` → langkah 3.
-- `[LEWAT] router ...` itu normal.
-- `[GAGAL] ...` → lihat tabel "Arti penyebab", bantu perbaiki, ulangi.
+Mac, biarkan terbuka sampai uji selesai:
 
-Bila Hersanda memakai terminal di dalam aplikasi lain (Cursor, VS Code) dan kamera "tidak terjangkau", minta mencoba lagi di
-aplikasi Terminal bawaan Mac. macOS bisa memblokir aplikasi lain dari jaringan lokal.
+```sh
+make lab-up
+```
 
-## Langkah 3. Nyalakan penerus di Mac
+Setelah muncul `MENGALIR`, di VM:
 
-Terminal Mac: `make lab-up`
+```sh
+cd ~/classgate
+export PATH="$HOME/.local/bin:$PATH"
+export CLASSGATE_RTSP_URL="rtsp://$(ip route | awk '/default/ {print $3; exit}'):8554/live"
+uv run --all-packages python -m tools.benchmark --mode rtsp-soak --source env:CLASSGATE_RTSP_URL --machine vm-node-x1 --label internal --duration-s 300
+```
 
-Tunggu tulisan `MENGALIR`, paling lama 1 menit. Program ini **tidak selesai sendiri**. Minta jendelanya dibiarkan terbuka dan
-tidak disentuh. Bila 1 menit belum muncul, minta foto layarnya.
+- `frame pertama diterima` harus muncul dalam 1 menit.
+- Bila terminal Mac menulis `PUTUS`, cek lampu kamera saat itu juga: mati, berkedip, atau menyala biasa, dan warnanya.
+  Program tidak bisa mengetahui ini. Biarkan berjalan; relay menyambung sendiri.
+- Soak selesai bila VM menampilkan `Soak: putus ...` dan `JSON: ...`. **Baru setelah itu** tekan `Ctrl+C` di relay agar
+  ringkasannya ditulis. Terlalu cepat berarti ujinya harus diulang.
 
-## Langkah 4. Ukur 5 menit di VM
+Bila Hersanda menyetujui kamu yang menjalankan relay di latar belakang:
 
-Terminal **VM**, satu per satu:
+```sh
+mkdir -p var/lab && nohup uv run --all-packages python -m tools.lab > var/lab/konsol-relay.txt 2>&1 &
+pkill -TERM -f "[p]ython.* -m tools.lab"   # menghentikan, setelah soak selesai; jangan kill -9
+```
 
-1. `cd ~/classgate`
-2. `git switch develop`
-3. `git pull`
-4. `export PATH="$HOME/.local/bin:$PATH"` (tidak memunculkan apa-apa, normal)
-5. Juga tidak memunculkan apa-apa:
+## 4. Lanjutan
 
-   ```sh
-   export CLASSGATE_RTSP_URL="rtsp://$(ip route | awk '/default/ {print $3; exit}'):8554/live"
-   ```
+**Lulus:** ulangi bagian 3 dengan `--duration-s 1800`, lalu `3600`. Mac jangan dipakai selama uji.
 
-6. Satu baris panjang, harus disalin utuh:
+**Tidak lulus:** jalankan dua pembanding. Relay harus mati dulu.
 
-   ```sh
-   uv run --all-packages python -m tools.benchmark --mode rtsp-soak --source env:CLASSGATE_RTSP_URL --machine vm-node-x1 --label internal --duration-s 300
-   ```
-
-Dalam 1 menit harus muncul `frame pertama diterima`. Setelah itu tunggu 5 menit tanpa menyentuh Mac, VM, atau kamera.
-
-**Selama menunggu**, minta Hersanda memperhatikan Terminal Mac. Bila muncul `PUTUS`, segera lihat lampu kamera dan catat:
-jam berapa, lampunya mati, berkedip, atau menyala biasa, dan warnanya. Program tidak bisa mengetahui ini. Biarkan program
-tetap berjalan; ia menyambung sendiri.
-
-## Langkah 5. Selesai
-
-1. Tunggu sampai VM menampilkan `Soak: putus ...` dan `JSON: ...`. Minta foto layar dari baris itu sampai paling bawah.
-2. **Baru setelah itu**, di Terminal Mac tekan `Control` + `C` satu kali. Jelaskan: ini mematikan penerus dan membuatnya
-   menulis ringkasan. Bila ditekan sebelum VM selesai, uji harus diulang.
-3. Tunggu tulisan `Kirim berkas ini: ...`. Minta foto atau salinan beberapa baris terakhir.
-
-## Langkah 6. Tentukan lanjutannya
-
-`lulus ambang: ya` → tanyakan apakah Mac boleh tidak dipakai, lalu ulangi langkah 3–5 dengan `--duration-s 1800`
-(30 menit). Hanya bila lulus, lanjut `--duration-s 3600` (60 menit).
-
-`lulus ambang: tidak` → lakukan dua uji pembanding di bawah, masing-masing sekali. Penerus harus mati dulu.
-
-**Uji A, langsung ke kamera.** Hanya di Terminal Mac, tanpa VM:
+A. Langsung ke kamera, dari Mac tanpa relay dan VM:
 
 ```sh
 caffeinate -dimsu uv run --env-file .env --all-packages python -m tools.benchmark --mode rtsp-soak --source env:LAB_CAMERA_RTSP_URL --machine mac-lab --label internal --duration-s 300
 ```
 
-Bila muncul pesan bahwa variabelnya kosong, ganti `LAB_CAMERA_RTSP_URL` dengan `CAMERA_RTSP_URL`.
+Bila muncul `variabel lingkungan ... belum diisi`, pakai `env:CAMERA_RTSP_URL`.
 
-**Uji B, webcam Mac.** Terminal Mac: `LAB_SOURCE=webcam make lab-up`, dan klik izinkan bila macOS meminta akses kamera.
-Untuk webcam tidak muncul `MENGALIR`; tunggu tulisan `is publishing`. Lalu ulangi perintah panjang langkah 4 di VM dengan
-tambahan `--expected-fps 30`, dan akhiri seperti langkah 5. Tidak ada gambar yang disimpan.
+B. Webcam lewat relay: `LAB_SOURCE=webcam make lab-up` di Mac, tunggu `is publishing`, lalu soak dari VM dengan tambahan
+`--expected-fps 30`.
 
-| Uji A (langsung) | Uji B (webcam) | Kesimpulan |
+| A (langsung) | B (webcam) | Kesimpulan |
 |---|---|---|
 | gagal | lulus | Kamera, daya, atau Wi-Fi-nya |
 | lulus | gagal | Mac atau VM |
-| lulus | lulus | Belum pasti; ulangi langkah 3–5 sekali |
+| lulus | lulus | Belum pasti; ulangi bagian 3 sekali |
 | gagal | gagal | Lebih dari satu masalah |
 
-Bila uji A gagal, pandu **satu** perubahan saja (kamera ±2 m dari router, atau adaptor lain yang sesuai), lalu ulangi uji A.
-Mengubah dua hal sekaligus membuat penyebabnya tidak ketahuan.
+Bila A gagal, ulangi A setelah **satu** perubahan fisik saja, misalnya kamera ±2 m dari router atau adaptor lain yang
+sesuai, supaya jelas mana yang berpengaruh.
 
 ## Arti penyebab
 
-| Tulisan di layar | Yang diminta ke Hersanda |
+| Penyebab di log | Yang dicek |
 |---|---|
-| laptop tidur | Colok charger, layar tetap terbuka |
-| laptop kehilangan jaringan | Pastikan Mac tetap di satu Wi-Fi |
-| kamera tidak terjangkau | Lihat lampu. Mati: cek adaptor dan kabel. Berkedip: kamera mencari Wi-Fi. Menyala biasa: alamat kamera mungkin berubah; cek di aplikasi Tapo |
-| layanan RTSP menolak | Aktifkan lagi Akun Kamera di aplikasi Tapo |
-| sandi Akun Kamera ditolak | Hersanda mengetik ulang sandinya sendiri di `.env` |
-| port terbuka tetapi video berhenti | Tutup aplikasi Tapo di semua HP; dekatkan kamera ke router |
+| laptop tidur | Charger dan layar |
+| laptop kehilangan jaringan | Mac berpindah Wi-Fi |
+| kamera tidak terjangkau | Lampu mati: adaptor/kabel. Berkedip: Wi-Fi. Menyala biasa: IP kamera mungkin berubah, cek di aplikasi Tapo |
+| layanan RTSP menolak | Akun Kamera di aplikasi Tapo nonaktif |
+| sandi Akun Kamera ditolak | Sandi di `.env` |
+| port terbuka tetapi video berhenti | Aplikasi Tapo atau pembaca lain masih terbuka, atau sinyal lemah |
 
-## Langkah 7. Kirim hasil ke Renaldy
+## 5. Kirim hasil ke Renaldy
 
-1. Terminal Mac, membuat satu berkas di Desktop:
+Dari Mac:
 
-   ```sh
-   zip -r ~/Desktop/hasil-kamera.zip var/lab reports -i '*.log' '*.md' '*.json'
-   ```
+```sh
+zip -r ~/Desktop/hasil-kamera.zip var/lab reports -i '*.log' '*.md' '*.json' '*.txt'
+```
 
-2. Tulis ringkasan ini untuk disalin Hersanda:
-
-   ```text
-   Diagnosa: siap / belum (baris yang gagal)
-   Tiap uji: nama, jam, durasi, lulus ambang ya/tidak, putus berapa kali, pulih maks, frame hilang
-   Tiap putus: jam dan keadaan lampu kamera
-   Perubahan fisik yang dicoba dan pengaruhnya
-   Pesan error yang muncul (tanpa sandi atau alamat kamera)
-   Yang belum diketahui
-   ```
-
-3. Minta Hersanda mengirim ke Renaldy lewat pesan pribadi: `hasil-kamera.zip`, foto layar VM, dan ringkasan itu. Berkas ini
-   memuat alamat lokal kamera, jadi jangan diunggah ke grup atau GitHub.
+Sertakan salinan keluaran terminal VM mulai `Mode: rtsp-soak` sampai akhir, atau berkas `reports/benchmark-*` dari VM, dan
+ringkasan singkat: hasil tiap uji, jam putus dan keadaan lampu, perubahan yang dicoba, serta yang belum diketahui. Kirim
+lewat pesan pribadi.

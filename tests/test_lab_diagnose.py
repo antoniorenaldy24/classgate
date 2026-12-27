@@ -104,6 +104,23 @@ def test_leftover_packet_does_not_split_one_outage() -> None:
     assert monitor.current is None
 
 
+def test_slow_first_connection_is_not_an_outage() -> None:
+    monitor, clock, log = make_monitor([Cause.STREAM] * 5)
+    advance(monitor, clock, 8)
+    assert log[0] == "MENUNGGU frame pertama"
+    advance(monitor, clock, 60, frame=1)
+    assert log[-1].startswith("MENGALIR setelah menunggu")
+    assert monitor.outages == []
+    assert "mengalir 100.0%; putus 0 kali" in monitor.summary()
+
+
+def test_camera_that_never_connects_stays_an_outage() -> None:
+    monitor, clock, _ = make_monitor([Cause.CAMERA_GONE] * 20)
+    advance(monitor, clock, 60)
+    assert "mengalir 0.0%; putus 1 kali" in monitor.summary()
+    assert str(Cause.CAMERA_GONE) in monitor.summary()
+
+
 def test_monitor_blames_sleep_over_later_probe() -> None:
     monitor, clock, log = make_monitor([Cause.CAMERA_GONE] * 5)
     advance(monitor, clock, 10, frame=1)

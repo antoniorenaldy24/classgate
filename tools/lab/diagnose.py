@@ -226,10 +226,15 @@ class RelayMonitor:
             first, self._flowed = not self._flowed, True
             if outage is not None:
                 outage.ended = now
-        if outage is not None:
+            if first:
+                # Menunggu sambungan pertama bukan putus; ukur sejak video mengalir.
+                self.outages.clear()
+                self._started = now
+        if first:
+            waited = "" if outage is None else f" setelah menunggu {now - outage.started:.0f} s"
+            self._emit(f"MENGALIR{waited}")
+        elif outage is not None:
             self._emit(f"PULIH setelah {now - outage.started:.0f} s — {outage.cause}")
-        elif first:
-            self._emit("MENGALIR")
 
     def tick(self) -> None:
         """Dipanggil tiap putaran supervisor."""

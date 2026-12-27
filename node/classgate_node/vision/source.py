@@ -126,7 +126,7 @@ class OpenCVFrameSource:
         capture: Capture | None = None
         dropped = 0
         index = 0
-        last_emit: float | None = None
+        next_due: float | None = None
         backoff = self.reconnect_initial_s
         emit_interval = 1.0 / self.proc_fps
 
@@ -167,7 +167,7 @@ class OpenCVFrameSource:
                 with self._lock:
                     self._last_frame_at = read_at
 
-                if last_emit is not None and read_at - last_emit < emit_interval:
+                if next_due is not None and read_at < next_due:
                     dropped += 1
                     continue
 
@@ -184,7 +184,10 @@ class OpenCVFrameSource:
                 )
                 index += 1
                 dropped = 0
-                last_emit = read_at
+                # Jadwal berjalan dari jatuh tempo, bukan dari frame terakhir; bila tidak,
+                # kamera 15 fps dengan batas 12 hanya menghasilkan 7,5 fps.
+                due = read_at if next_due is None else next_due
+                next_due = max(due + emit_interval, read_at - emit_interval)
                 backoff = self.reconnect_initial_s
         finally:
             with self._lock:

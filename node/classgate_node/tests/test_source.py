@@ -103,6 +103,37 @@ def test_frame_source_resize_throttle_and_health() -> None:
     assert capture.released
 
 
+@pytest.mark.parametrize(
+    ("camera_fps", "expected"), [(15, 12.0), (20, 12.0), (30, 12.0), (10, 10.0)]
+)
+def test_throttle_keeps_the_average_rate(camera_fps: int, expected: float) -> None:
+    """C100 mengirim 15 fps; batas 12 dulu menghasilkan 7,5 fps dan status DEGRADED."""
+
+    clock = FakeClock()
+
+    class SteadyCapture(FakeCapture):
+        def read(self) -> tuple[bool, np.ndarray | None]:
+            clock.advance(1.0 / camera_fps)
+            return True, make_frames(1)[0]
+
+    source = OpenCVFrameSource(
+        "rtsp://kamera/x",
+        proc_width=32,
+        proc_height=24,
+        proc_fps=12,
+        capture_factory=lambda _: SteadyCapture([], clock),
+        monotonic=clock.monotonic,
+        sleep=clock.sleep,
+    )
+    started, count = clock.monotonic(), 0
+    for _ in source.frames():
+        count += 1
+        if clock.monotonic() - started >= 60.0:
+            break
+    source.close()
+    assert count / 60.0 == pytest.approx(expected, abs=0.2)
+
+
 def test_source_reconnects_after_disconnect() -> None:
     """Capture yang putus dibuka ulang dengan backoff dan frame lanjut."""
 

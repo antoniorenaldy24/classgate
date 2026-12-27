@@ -33,6 +33,20 @@ Susunan ini mirip sekolah (PC TU juga ber-LAN). Jaringan ke port 554: p95 26 ms,
 Kamera dan pembaca RTSP terbukti sanggup 60 menit. Penyebab putus di lokasi pertama kuat mengarah ke jaringannya, tetapi
 laptop, relay, dan jenis sambungan juga berbeda, jadi router di sana belum terbukti sebagai satu-satunya sebab.
 
+## Wi-Fi dimatikan 2 menit (28-12-2026)
+
+Pembaca kamera dan HealthMonitor node dijalankan di PC ber-LAN; Wi-Fi 2,4 GHz router dimatikan, LAN tetap hidup.
+
+| Jam (WIB) | Kejadian |
+|---|---|
+| ±05:59 | Wi-Fi dimatikan |
+| 05:59:12 | Node melapor `DOWN` setelah 5 detik tanpa frame |
+| 06:01:10 | Wi-Fi dinyalakan |
+| 06:01:18 | Node kembali `OK` sendiri, 8 detik kemudian |
+
+Dijalankan tanpa model wajah, hub, dan VM. Uji ini juga menemukan pembatas fps yang hanya meloloskan ±8 dari 12 fps, sehingga
+status sempat `DEGRADED`; setelah diperbaiki, kamera yang sama terukur 11,98 fps.
+
 ## Cara mengisolasi: ubah satu hal per uji
 
 Colok charger, layar Mac terbuka, tutup aplikasi Tapo di semua HP. Tiap uji 5 menit.

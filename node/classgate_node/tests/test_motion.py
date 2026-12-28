@@ -252,3 +252,15 @@ def test_invalid_inputs_and_parameters_raise() -> None:
         MotionGate().should_process(np.zeros((4, 4, 3), dtype=np.float32))
     with pytest.raises(TypeError):
         PrivacyMasker().apply(np.zeros((4, 4, 3), dtype=np.uint8))  # type: ignore[arg-type]
+
+
+def test_masker_also_covers_the_original_image() -> None:
+    """Wajah dipotong dari gambar asli, jadi area masker di sana juga harus hitam."""
+
+    full = np.full((200, 240, 3), 180, dtype=np.uint8)
+    frame = Frame(np.full((100, 120, 3), 180, dtype=np.uint8), TS, 1, 0, full=full)
+    masked = PrivacyMasker(masker=[[20, 20], [60, 20], [60, 60], [20, 60]]).apply(frame)
+    assert masked.full is not None
+    assert np.all(masked.full[40:121, 40:121] == 0)
+    assert np.all(masked.full[:38] == 180) and np.all(masked.full[:, 123:] == 180)
+    assert np.all(full == 180)

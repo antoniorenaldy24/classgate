@@ -949,7 +949,7 @@ class VisionPipeline:
 
             box = associated.get(track_id)
             if box is not None:
-                self.quality_gate.observe(working.image, box, track_id=track_id)
+                self.quality_gate.observe(working, box, track_id=track_id)
             crossing = self.gate_line.update(track, frame_index=frame.index)
             if crossing is not None and state.crossing_ts is None:
                 ignored = self._apply_crossing(state, now_ts, now_epoch)

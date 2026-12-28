@@ -195,6 +195,7 @@ class OpenCVFrameSource:
                     index=index,
                     dropped_before=dropped,
                     late=late,
+                    full=image if image.shape[1] > self.proc_width else None,
                 )
                 index += 1
                 dropped = 0

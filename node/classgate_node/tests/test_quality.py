@@ -435,3 +435,24 @@ def test_pad_sees_context_and_alignment_has_no_black_border() -> None:
     difference = np.abs(aligned.astype(int) - align_face(image, points).astype(int))
     assert difference.mean() < 2
     assert aligned.min() > 0
+
+
+def test_faces_are_cut_from_the_original_image() -> None:
+    """Lebar wajah, potongan, dan landmark memakai piksel gambar asli kamera."""
+
+    small = synthetic_face_image()
+    full = cv2.resize(small, None, fx=1.5, fy=1.5, interpolation=cv2.INTER_NEAREST)
+    box = frontal_box()
+    limit = int(box.w) + 10  # terlalu kecil di gambar kecil, cukup di gambar asli
+    gate = QualityGate(min_face_px=limit, n_min=1, k_best=1)
+    assert gate.assess(Frame(small, "", 0, 0), box).reasons == ("lebar_wajah_kurang",)
+
+    quality = gate.observe(Frame(small, "", 0, 0, full=full), box, track_id=1)
+    assert quality.eligible
+    assert quality.width_px == pytest.approx(box.w * 1.5, abs=2)
+    chosen = gate.finalize(1).selected[0]
+    assert chosen.image.shape[1] == quality.width_px
+    left, top = int(box.x * 1.5), int(box.y * 1.5)
+    np.testing.assert_allclose(
+        np.array(chosen.landmarks) + (left, top), np.array(box.landmarks) * 1.5, atol=1
+    )

@@ -252,3 +252,24 @@ def test_source_alias_and_fresh_health() -> None:
     source = OpenCVFrameSource("video.mp4")
     assert not source.healthy()
     assert source.is_file
+
+
+@pytest.mark.parametrize(("width", "keeps_original"), [(96, True), (32, False)])
+def test_original_image_travels_with_the_small_one(width: int, keeps_original: bool) -> None:
+    """Deteksi memakai gambar kecil; wajah dipotong dari gambar asli."""
+
+    clock = FakeClock()
+    original = np.full((width * 3 // 4, width, 3), 7, dtype=np.uint8)
+    source = OpenCVFrameSource(
+        "rtsp://kamera/x",
+        proc_width=32,
+        proc_height=24,
+        capture_factory=lambda _: FakeCapture([original], clock),
+        monotonic=clock.monotonic,
+        sleep=clock.sleep,
+    )
+    frame = next(source.frames())
+    source.close()
+    assert frame.image.shape == (24, 32, 3)
+    assert (frame.full is original) is keeps_original
+    assert keeps_original or frame.full is None

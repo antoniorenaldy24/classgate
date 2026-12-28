@@ -481,3 +481,17 @@ def test_deterministic_across_processes() -> None:
     assert outputs[0] == outputs[1]
     parsed = json.loads(outputs[0])
     assert parsed["result"]["top1_siswa_id"] in {"sis-1", "sis-2"}
+
+
+def test_large_faces_are_averaged_not_skipped() -> None:
+    """Pola papan catur 1 piksel harus menjadi abu-abu rata, dan landmark tidak bergeser."""
+
+    landmarks = ARCFACE_TEMPLATE_112 * 4.0 + 10.0
+    board = (np.indices((500, 500)).sum(axis=0) % 2 * 255).astype(np.uint8)
+    aligned = align_face(cv2.cvtColor(board, cv2.COLOR_GRAY2BGR), landmarks)
+    assert aligned.std() < 3
+
+    # Bidang miring rata: nilai di tiap titik menunjukkan koordinat asalnya.
+    ramp = np.tile((np.arange(500) / 2).astype(np.uint8), (500, 1))
+    row = align_face(cv2.cvtColor(ramp, cv2.COLOR_GRAY2BGR), landmarks)[56, :, 0].astype(float)
+    np.testing.assert_allclose(row, (np.arange(112) * 4.0 + 10.0) / 2, atol=1.5)

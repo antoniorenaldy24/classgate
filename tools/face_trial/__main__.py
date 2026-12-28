@@ -232,15 +232,16 @@ class Window:
         elif record["jenis"] == "jarak":
             text = (
                 f"jarak {result}: lebar {record['lebar_wajah_px']} px, "
-                f"layak {record['persen_layak']}%"
+                f"layak {record['persen_layak']}%, kenal={record.get('skor_kenal')}"
             )
         else:
             good = result == "DIKENALI"
             if record["jenis"] == "lintasan":
                 beep((1400, 300)) if good else beep((400, 200), (400, 200))
                 self.message.configure(text=result, fg=GOOD if good else BAD)
+            cause = f" ({record['sebab']})" if record.get("sebab") else ""
             text = (
-                f"{record['label']}: {result if result != '-' else record['jenis']}"
+                f"{record['label']}: {result if result != '-' else record['jenis']}{cause}"
                 f"  kenal={record.get('skor_kenal')}  asli={record.get('skor_asli')}"
                 f"  frame layak={record['frame_layak']}  lebar={record['lebar_wajah_px']}"
             )

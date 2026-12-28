@@ -51,6 +51,7 @@ class Rig:
     def __init__(self) -> None:
         self.scene, self.embedder, self.liveness = Scene(), Embedder(), Liveness()
         self.now = 0.0
+        self.full = False
         self.image = np.random.default_rng(5).integers(0, 255, (720, 1280, 3), dtype=np.uint8)
         self.records: list[Record] = []
         self.trial = FaceTrial(
@@ -67,7 +68,8 @@ class Rig:
             ts = f"2026-12-28T09:{int(minutes):02d}:{seconds:06.3f}+07:00"
             # MotionGate melewati gambar diam, jadi isinya digeser tiap frame.
             image = np.roll(self.image, self.scene.index * 40, axis=1)
-            frame = Frame(image, ts, self.scene.index, 0)
+            full = np.repeat(np.repeat(image, 2, axis=0), 2, axis=1) if self.full else None
+            frame = Frame(image, ts, self.scene.index, 0, full=full)
             message = self.trial.feed(frame, self.now).message
         return message
 
@@ -101,7 +103,7 @@ def test_enrolls_three_poses_then_recognizes_a_passage(rig: Rig) -> None:
     passage = rig.records[-1]
     assert (passage["jenis"], passage["hasil"]) == ("lintasan", "DIKENALI")
     assert passage["skor_kenal"] == pytest.approx(1.0)
-    assert passage["frame_layak"] >= 5 and passage["pad_potongan_rapat_median"] == 0.9
+    assert passage["frame_layak"] >= 5 and passage["skor_asli"] == pytest.approx(0.9)
 
 
 def test_other_person_photo_and_stopping_short(rig: Rig) -> None:
@@ -150,9 +152,39 @@ def test_distance_measurement_is_guided_by_sound(rig: Rig) -> None:
     rows = [item for item in rig.records if item["jenis"] == "jarak"]
     assert [item["jarak_m"] for item in rows] == [1.0, 1.5, 2.0, 3.0]
     assert all(item["lebar_wajah_px"] == 120 and item["persen_layak"] == 100 for item in rows)
+    assert "skor_kenal" not in rows[0]  # belum ada wajah terdaftar
     assert rig.trial.enrolling  # pendaftaran dilanjutkan setelah pengukuran
     # Median 1,75 m x 120 px / 80 px.
     assert summarize(rig.records)[-1].endswith("80 px: 2.6 m")
+
+
+def test_distance_scores_compare_original_and_small_image(rig: Rig) -> None:
+    rig.enroll()
+    rig.full = True
+    rig.scene.position = (500, 250)
+    rig.trial.start_distances(rig.now)
+    rig.step(12 * 18)
+    row = rig.records[-1]
+    assert row["lebar_wajah_px"] == 240  # dua kali gambar kecil
+    for name, value in {"skor_kenal": 1.0, "skor_asli": 0.9}.items():
+        assert row[name] == row[name + "_720p"] == pytest.approx(value)
+    assert "kenal 1.00, kenal 720p 1.00" in summarize(rig.records)[-2]
+
+
+def test_unclear_passage_names_its_own_cause(rig: Rig) -> None:
+    """Berdiri lama dengan wajah jelas tidak boleh menutupi sebab lintasan gagal."""
+
+    rig.enroll()
+    rig.scene.position = (500, 60)
+    rig.step(10)
+    rig.scene.position = None
+    rig.step(14)  # lintasan pelacak berakhir, tetapi orangnya belum pergi
+    rig.scene.turn = 1.2
+    rig.walk()
+    failed = rig.records[-1]
+    assert failed["hasil"] == "WAJAH KURANG JELAS"
+    assert failed["sebab"] == "terlalu menoleh"
+    assert failed["frame_layak"] == 0 and failed["lintasan_terputus"] == 1
 
 
 def test_nothing_is_written_and_log_lines_hold_numbers_only(

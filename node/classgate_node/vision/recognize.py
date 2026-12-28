@@ -185,10 +185,24 @@ def similarity_transform(
 
 
 def align_face(image: object, landmarks: object) -> np.ndarray:
-    """Selaraskan wajah ke crop BGR 112×112 dari citra dan lima landmark."""
+    """Selaraskan wajah ke crop BGR 112×112 dari citra dan lima landmark.
+
+    Wajah yang harus mengecil dua kali atau lebih diperkecil dulu dengan rata-rata
+    area; warp bilinear langsung melewati sebagian piksel dan membuat gambar kasar.
+    """
 
     source = _require_bgr_image(image)
     transform = similarity_transform(landmarks)
+    shrink = int(1.0 / max(_EPS, float(np.hypot(transform[0, 0], transform[1, 0]))))
+    height, width = source.shape[:2]
+    if shrink >= 2 and min(height, width) >= shrink:
+        source = cv2.resize(
+            source, (width // shrink, height // shrink), interpolation=cv2.INTER_AREA
+        )
+        sx, sy = width / source.shape[1], height / source.shape[0]
+        # Pusat piksel kecil ke koordinat gambar semula.
+        back = np.array([[sx, 0.0, (sx - 1) / 2], [0.0, sy, (sy - 1) / 2], [0.0, 0.0, 1.0]])
+        transform = transform @ back
     aligned = cv2.warpAffine(
         source,
         transform,

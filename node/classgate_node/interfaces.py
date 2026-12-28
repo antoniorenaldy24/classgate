@@ -20,6 +20,8 @@ class Frame:
     dropped_before: int
     late: bool = False
     """Gambar terlambat terus-menerus; sumber akan menyambung ulang."""
+    full: np.ndarray | None = None
+    """Gambar asli kamera bila ``image`` hasil pengecilan; dipakai memotong wajah."""
 
 
 @dataclass(frozen=True)

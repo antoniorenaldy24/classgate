@@ -31,10 +31,13 @@ from classgate_node.vision.models import VisionModels
 from classgate_node.vision.pipeline import VisionPipeline
 from classgate_node.vision.quality import (
     DEFAULT_MIN_FACE_PX,
+    DEFAULT_N_MIN,
     CropQuality,
     QualityGate,
     context_crop,
+    full_view,
 )
+from classgate_node.vision.recognize import align_face
 
 PERSON: Final = "R01"
 KELAS: Final = "uji"
@@ -71,6 +74,12 @@ RESULTS: Final = {
     DecisionKind.UNMATCHED: "TIDAK DIKENALI",
     DecisionKind.PAD_REJECT: "DITOLAK SEBAGAI FOTO",
     DecisionKind.T1_QUALITY: "WAJAH KURANG JELAS",
+}
+SCORE_TEXT: Final = {
+    "skor_kenal": "kenal",
+    "skor_kenal_720p": "kenal 720p",
+    "skor_asli": "asli",
+    "skor_asli_720p": "asli 720p",
 }
 DISTANCES_M: Final = (1.0, 1.5, 2.0, 3.0)
 FIRST_MOVE_S: Final = 12.0
@@ -140,17 +149,63 @@ class Sight:
 
 
 @dataclass
-class _Passage:
-    """Ringkasan wajah yang terlihat sejak keputusan terakhir."""
+class _Trace:
+    """Angka kualitas wajah selama satu lintasan."""
 
-    label: str
-    last_seen: float = 0.0
     frames: int = 0
     eligible: int = 0
     widths: list[float] = field(default_factory=list)
-    pad: list[float] = field(default_factory=list)
-    pad_tight: list[float] = field(default_factory=list)
     reasons: Counter[str] = field(default_factory=Counter)
+
+    def add(self, quality: CropQuality) -> None:
+        self.frames += 1
+        self.eligible += quality.eligible
+        self.widths.append(quality.width_px)
+        self.reasons.update(quality.reasons)
+
+    def numbers(self) -> Record:
+        return {
+            "frame_wajah": self.frames,
+            "frame_layak": self.eligible,
+            "lebar_wajah_px": [round(min(self.widths)), round(max(self.widths))]
+            if self.widths
+            else None,
+            "alasan_tidak_layak": dict(self.reasons),
+        }
+
+    def cause(self) -> str:
+        """Sebab utama wajah kurang jelas."""
+
+        if self.frames < DEFAULT_N_MIN:
+            return "wajah terlihat terlalu singkat"
+        reason = self.reasons.most_common(1)[0][0] if self.reasons else ""
+        return REASONS.get(reason, reason)
+
+
+class TracingGate(QualityGate):
+    """QualityGate node apa adanya, ditambah catatan angka per lintasan pelacak."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.traces: dict[int, _Trace] = {}
+
+    def observe(
+        self, image_or_frame: Frame | np.ndarray, box: FaceBox, *, track_id: int
+    ) -> CropQuality:
+        quality = super().observe(image_or_frame, box, track_id=track_id)
+        self.traces.setdefault(track_id, _Trace()).add(quality)
+        return quality
+
+
+@dataclass
+class _Passage:
+    """Wajah yang terlihat sejak keputusan terakhir, apa pun lintasan pelacaknya."""
+
+    label: str
+    last_seen: float = 0.0
+    seen: int = 0
+    trace: _Trace = field(default_factory=_Trace)
+    pad: list[float] = field(default_factory=list)
 
 
 @dataclass
@@ -162,6 +217,7 @@ class _Ruler:
     measuring: bool = False
     frames: int = 0
     seen: list[CropQuality] = field(default_factory=list)
+    scores: dict[str, list[float]] = field(default_factory=dict)
 
 
 def _median(values: Sequence[float]) -> float | None:
@@ -195,6 +251,7 @@ class FaceTrial:
         self.enroll_check_pad = True
         self._session: EnrollmentSession | None = None
         self._pipeline: VisionPipeline | None = None
+        self._tracing = TracingGate()
         self._passage: _Passage | None = None
         self._ruler: _Ruler | None = None
         self.start_enrollment()
@@ -265,6 +322,7 @@ class FaceTrial:
             "arah_masuk": DIRECTIONS[self.direction],
             "masker": [],
         }
+        self._tracing = TracingGate()
         return VisionPipeline.from_runtime(
             runtime=_Runtime(profile),  # type: ignore[arg-type]
             detector=self.detector,
@@ -273,6 +331,7 @@ class FaceTrial:
             template_store=self.templates,
             emitter=_Silent(),
             indicator=_Silent(),
+            quality_gate=self._tracing,
             on_decision=self._decided,
         )
 
@@ -285,7 +344,24 @@ class FaceTrial:
         self._passage = None
         self._pipeline = None
 
-    def _measure(self, sight: Sight, now: float) -> None:
+    def _scores(self, frame: Frame, box: FaceBox) -> dict[str, float]:
+        """Skor dari gambar asli kamera dan, sebagai pembanding, dari gambar 720p."""
+
+        views = {"": full_view(frame, box)}
+        if frame.full is not None:
+            views["_720p"] = (frame.image, box)
+        templates = self.templates.vectors.get(PERSON)
+        scores: dict[str, float] = {}
+        for suffix, (image, scaled) in views.items():
+            context, _ = context_crop(image, scaled)
+            scores["skor_asli" + suffix] = float(self.models.pad.score([context]))
+            if templates is not None:
+                face = align_face(image, scaled.landmarks)
+                vector = self.models.recognizer.embed([face])[0]
+                scores["skor_kenal" + suffix] = float(np.max(templates @ vector))
+        return scores
+
+    def _measure(self, frame: Frame, sight: Sight, now: float) -> None:
         ruler = self._ruler
         assert ruler is not None
         distance = DISTANCES_M[ruler.step]
@@ -293,6 +369,9 @@ class FaceTrial:
             ruler.frames += 1
             if sight.quality is not None:
                 ruler.seen.append(sight.quality)
+                if not set(sight.quality.reasons) - {"lebar_wajah_kurang"}:
+                    for name, value in self._scores(frame, sight.boxes[0]).items():
+                        ruler.scores.setdefault(name, []).append(value)
             sight.message = f"Mengukur di {distance:g} m. Diam dan lihat ke kamera."
         else:
             sight.message = f"Berdiri di {distance:g} m, tunggu bunyi panjang."
@@ -316,6 +395,7 @@ class FaceTrial:
                     Counter(reason for item in ruler.seen for reason in item.reasons)
                 ),
             }
+            | {name: _median(values) for name, values in sorted(ruler.scores.items())}
         )
         if ruler.step + 1 < len(DISTANCES_M):
             self._ruler = _Ruler(until=now + NEXT_MOVE_S, step=ruler.step + 1)
@@ -333,17 +413,17 @@ class FaceTrial:
         boxes = self.detector.detect(frame)
         sight = Sight(boxes=boxes)
         if len(boxes) == 1:
-            sight.quality = self.gate.assess(frame.image, boxes[0])
-            if sight.quality.eligible:
-                context, _ = context_crop(frame.image, boxes[0])
+            sight.quality = self.gate.assess(frame, boxes[0])
+            if sight.quality.eligible and self._ruler is None:
+                context, _ = context_crop(*full_view(frame, boxes[0]))
                 sight.pad = float(self.models.pad.score([context]))
         if self._ruler is not None:
-            self._measure(sight, now)
+            self._measure(frame, sight, now)
             return sight
         if self._session is not None:
             self._enroll(frame, sight)
             return sight
-        self._observe(frame, sight, now)
+        self._observe(sight, now)
         if self._pipeline is None:
             self._pipeline = self._build_pipeline()
         self._pipeline.process_frame(frame)
@@ -378,41 +458,18 @@ class FaceTrial:
             done = len(POSE_ORDER) - len(missing)
             sight.message = f"Pose {done + 1} dari 3: " + POSE_HINTS[missing[0]]
 
-    def _observe(self, frame: Frame, sight: Sight, now: float) -> None:
+    def _observe(self, sight: Sight, now: float) -> None:
         if not sight.boxes:
             return
         if self._passage is None:
             self._passage = _Passage(self.label)
         passage = self._passage
         passage.last_seen = now
-        passage.frames += 1
-        if sight.quality is None:
-            return
-        passage.widths.append(sight.quality.width_px)
-        passage.reasons.update(sight.quality.reasons)
-        if sight.pad is None:
-            return
-        passage.eligible += 1
-        passage.pad.append(sight.pad)
-        box = sight.boxes[0]
-        tight = frame.image[
-            max(0, int(box.y)) : int(box.y + box.h) + 1, max(0, int(box.x)) : int(box.x + box.w) + 1
-        ]
-        passage.pad_tight.append(float(self.models.pad.score([tight.copy()])))
-
-    def _summary(self) -> Record:
-        passage = self._passage or _Passage(self.label)
-        return {
-            "label": passage.label,
-            "frame_wajah": passage.frames,
-            "frame_layak": passage.eligible,
-            "lebar_wajah_px": [round(min(passage.widths)), round(max(passage.widths))]
-            if passage.widths
-            else None,
-            "alasan_tidak_layak": dict(passage.reasons),
-            "pad_median": _median(passage.pad),
-            "pad_potongan_rapat_median": _median(passage.pad_tight),
-        }
+        passage.seen += 1
+        if sight.quality is not None:
+            passage.trace.add(sight.quality)
+        if sight.pad is not None:
+            passage.pad.append(sight.pad)
 
     def _decided(self, decision: TrackDecision) -> None:
         if decision.kind not in RESULTS:
@@ -421,11 +478,23 @@ class FaceTrial:
             "skor_kenal": decision.skor_match,
             "skor_asli": decision.skor_pad,
         }
+        # Angka lintasan yang diputuskan saja, bukan seluruh waktu berdiri di depan kamera.
+        trace = self._tracing.traces.pop(decision.track_id, _Trace())
+        record: Record = {"jenis": "lintasan", "hasil": RESULTS[decision.kind]}
+        if decision.kind is DecisionKind.T1_QUALITY:
+            record["sebab"] = trace.cause()
         self._record(
-            {"jenis": "lintasan", "hasil": RESULTS[decision.kind]}
+            record
             | {k: None if v is None else round(v, 3) for k, v in scores.items()}
-            | self._summary()
+            | {"label": self._passage.label if self._passage else self.label}
+            | trace.numbers()
+            | {
+                "lintasan_terputus": sum(
+                    t.frames >= DEFAULT_N_MIN for t in self._tracing.traces.values()
+                )
+            }
         )
+        self._tracing.traces.clear()
         self._passage = None
 
     def _close_passage(self, now: float) -> None:
@@ -434,8 +503,13 @@ class FaceTrial:
         passage = self._passage
         if passage is None or now - passage.last_seen < self.idle_s:
             return
-        if passage.frames >= 5:
-            self._record({"jenis": "tidak melewati garis", "hasil": "-"} | self._summary())
+        if passage.seen >= 5:
+            self._record(
+                {"jenis": "tidak melewati garis", "hasil": "-", "label": passage.label}
+                | passage.trace.numbers()
+                | {"skor_asli_median": _median(passage.pad)}
+            )
+        self._tracing.traces.clear()
         self._passage = None
 
     def _record(self, record: Record) -> None:
@@ -472,6 +546,11 @@ def summarize(records: Sequence[Record]) -> list[str]:
         lines.append(
             f"jarak {item['hasil']}: lebar wajah {'-' if width is None else round(width)} px, "
             f"terlihat {item['persen_wajah_terlihat']}%, layak {item['persen_layak']}%"
+            + "".join(
+                f", {text} {item[key]:.2f}"
+                for key, text in SCORE_TEXT.items()
+                if item.get(key) is not None
+            )
         )
     # Lebar wajah berbanding terbalik dengan jarak.
     products = [
@@ -508,6 +587,7 @@ __all__ = [
     "FaceTrial",
     "MemoryTemplates",
     "Sight",
+    "TracingGate",
     "record_line",
     "summarize",
     "write_log",

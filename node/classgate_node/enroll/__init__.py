@@ -44,7 +44,7 @@ from ..interfaces import (
     Recognizer,
     TemplateStore,
 )
-from ..vision.quality import CropQuality, QualityGate, context_crop
+from ..vision.quality import CropQuality, QualityGate, context_crop, full_view
 from ..vision.recognize import align_face
 
 DEFAULT_TAU_PAD = 0.70
@@ -330,18 +330,19 @@ class EnrollmentSession:
             # Jangan menebak wajah ketika ada lebih dari satu orang di frame.
             return None
         box = detections[0]
-        quality = self._mode.quality_gate.assess(frame.image, box)
+        quality = self._mode.quality_gate.assess(frame, box)
         pose = _pose_for_quality(quality, self._mode.pose_tolerance_deg)
         if pose is None or pose in self._vectors:
             return None
 
-        context, _ = context_crop(frame.image, box)
+        image, box = full_view(frame, box)
+        context, _ = context_crop(image, box)
         raw_score = self._mode.pad.score([context])
         skor_pad = _require_number("skor_pad", raw_score, minimum=0.0, maximum=1.0)
         if skor_pad < self._mode.tau_pad:
             return None
 
-        aligned = align_face(frame.image, box.landmarks)
+        aligned = align_face(image, box.landmarks)
         self._vectors[pose] = self._embed(aligned)
         if len(self._vectors) == len(POSE_ORDER):
             return self._finish_enrollment()

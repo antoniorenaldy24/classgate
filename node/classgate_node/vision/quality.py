@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import cv2
 import numpy as np
@@ -155,6 +155,28 @@ def _measure_pose(
     pitch_deg = math.degrees(pitch_rad)
     frontality = max(0.0, min(1.0, math.cos(yaw_rad) * math.cos(pitch_rad)))
     return yaw_deg, pitch_deg, frontality
+
+
+def full_view(frame: Frame, box: FaceBox) -> tuple[np.ndarray, FaceBox]:
+    """Gambar asli kamera beserta kotak dan landmark yang diskalakan kepadanya.
+
+    Deteksi memakai gambar kecil agar ringan; wajah dipotong dari gambar asli agar
+    detailnya tidak hilang. Tanpa gambar asli, masukan dikembalikan apa adanya.
+    """
+
+    landmarks = _parse_landmarks(box.landmarks)
+    if frame.full is None or landmarks is None:
+        return frame.image, box
+    height, width = frame.image.shape[:2]
+    sx, sy = frame.full.shape[1] / width, frame.full.shape[0] / height
+    return frame.full, replace(
+        box,
+        x=box.x * sx,
+        y=box.y * sy,
+        w=box.w * sx,
+        h=box.h * sy,
+        landmarks=tuple((x * sx, y * sy) for x, y in landmarks),
+    )
 
 
 def context_crop(image: np.ndarray, box: FaceBox) -> tuple[np.ndarray, tuple[int, int]]:
@@ -332,9 +354,7 @@ class QualityGate:
     def assess(self, image_or_frame: Frame | np.ndarray, box: FaceBox) -> CropQuality:
         """Nilai satu kotak wajah tanpa menyimpannya ke state lintasan."""
 
-        image = _require_image(image_or_frame)
-        assessment = self._assess(image, box)
-        return assessment.quality
+        return self._assess(*self._source(image_or_frame, box)).quality
 
     def observe(
         self,
@@ -351,8 +371,7 @@ class QualityGate:
         """
 
         track = _require_track_id(track_id)
-        image = _require_image(image_or_frame)
-        assessment = self._assess(image, box)
+        assessment = self._assess(*self._source(image_or_frame, box))
         candidate = assessment.candidate
         if candidate is None or not candidate.quality.eligible:
             return assessment.quality
@@ -383,6 +402,16 @@ class QualityGate:
             k_best=self.k_best,
             selected=selected,
         )
+
+    @staticmethod
+    def _source(value: Frame | np.ndarray, box: FaceBox) -> tuple[np.ndarray, FaceBox]:
+        """Lebar wajah diukur dalam piksel gambar asli kamera (``min_face_px``)."""
+
+        image = _require_image(value)
+        if isinstance(value, Frame) and value.full is not None and isinstance(box, FaceBox):
+            image, box = full_view(value, box)
+            image = _require_image(image)
+        return image, box
 
     def _assess(self, image: np.ndarray, box: FaceBox) -> _Assessment:
         if not isinstance(box, FaceBox):
@@ -510,4 +539,6 @@ __all__ = [
     "DEFAULT_N_MIN",
     "QualityGate",
     "QualityResult",
+    "context_crop",
+    "full_view",
 ]

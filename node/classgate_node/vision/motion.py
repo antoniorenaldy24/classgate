@@ -259,12 +259,15 @@ class PrivacyMasker:
     def mask_image(self, image: np.ndarray) -> np.ndarray:
         """Kembalikan salinan citra dengan seluruh poligon masker ditutup."""
 
-        source = _require_image(image)
-        masked = source.copy()
+        return self._fill(image, (1.0, 1.0))
+
+    def _fill(self, image: np.ndarray, scale: tuple[float, float]) -> np.ndarray:
+        masked = _require_image(image).copy()
         if not self.polygons:
             return masked
         points = [
-            np.rint(np.asarray(poly, dtype=np.float64)).astype(np.int32) for poly in self.polygons
+            np.rint(np.asarray(poly, dtype=np.float64) * scale).astype(np.int32)
+            for poly in self.polygons
         ]
         if masked.ndim == 2:
             color: int | tuple[int, ...] = self.fill_value
@@ -278,7 +281,12 @@ class PrivacyMasker:
 
         if not isinstance(frame, Frame):
             raise TypeError("apply membutuhkan Frame")
-        return replace(frame, image=self.mask_image(frame.image))
+        full = frame.full
+        if full is not None and self.polygons:
+            # Poligon memakai piksel gambar kecil; gambar asli harus ikut tertutup.
+            height, width = frame.image.shape[:2]
+            full = self._fill(full, (full.shape[1] / width, full.shape[0] / height))
+        return replace(frame, image=self.mask_image(frame.image), full=full)
 
 
 def mask_frame(frame: Frame, masker: object) -> Frame:

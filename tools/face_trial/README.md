@@ -19,10 +19,12 @@ uv run --env-file .env --all-packages python -m tools.face_trial
 3. Ganti **Lintasan berikutnya** sebelum memakai masker, foto, dan seterusnya.
 4. **Ukur jarak**: tandai lantai di 1, 1,5, 2, dan 3 m dari kamera, tekan tombolnya, lalu ke
    tanda 1 m. Bunyi panjang: diam dan lihat ke kamera. Dua bunyi pendek: pindah ke tanda
-   berikutnya. Tiga bunyi naik: selesai.
+   berikutnya. Tiga bunyi naik: selesai. Lakukan setelah pendaftaran agar skor pengenalan
+   ikut diukur di tiap jarak.
 5. Tutup jendela; ringkasan ditulis di akhir catatan.
 
-`pad_potongan_rapat_median` di catatan adalah skor dengan cara lama (wajah dipotong rapat),
-untuk membandingkan dengan potongan 2,7 kali yang sekarang dipakai node.
+Lebar wajah dan skor memakai gambar asli kamera (1080p). Angka berakhiran `_720p` memakai
+gambar kecil sebagai pembanding. `sebab` menjelaskan lintasan yang wajahnya kurang jelas;
+`lintasan_terputus` menghitung lintasan lain yang hilang sebelum melewati garis.
 
 Uji: `uv run --all-packages pytest tests/test_face_trial.py -q`

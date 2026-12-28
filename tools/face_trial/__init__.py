@@ -29,7 +29,12 @@ from classgate_node.interfaces import FaceBox, FaceDetector, Frame
 from classgate_node.vision.decide import DecisionKind, TrackDecision
 from classgate_node.vision.models import VisionModels
 from classgate_node.vision.pipeline import VisionPipeline
-from classgate_node.vision.quality import CropQuality, QualityGate, context_crop
+from classgate_node.vision.quality import (
+    DEFAULT_MIN_FACE_PX,
+    CropQuality,
+    QualityGate,
+    context_crop,
+)
 
 PERSON: Final = "R01"
 KELAS: Final = "uji"
@@ -67,6 +72,10 @@ RESULTS: Final = {
     DecisionKind.PAD_REJECT: "DITOLAK SEBAGAI FOTO",
     DecisionKind.T1_QUALITY: "WAJAH KURANG JELAS",
 }
+DISTANCES_M: Final = (1.0, 1.5, 2.0, 3.0)
+FIRST_MOVE_S: Final = 12.0
+NEXT_MOVE_S: Final = 7.0
+MEASURE_S: Final = 4.0
 Record = dict[str, Any]
 
 
@@ -144,6 +153,17 @@ class _Passage:
     reasons: Counter[str] = field(default_factory=Counter)
 
 
+@dataclass
+class _Ruler:
+    """Pengukuran lebar wajah di beberapa jarak, dipandu bunyi."""
+
+    until: float
+    step: int = 0
+    measuring: bool = False
+    frames: int = 0
+    seen: list[CropQuality] = field(default_factory=list)
+
+
 def _median(values: Sequence[float]) -> float | None:
     return round(statistics.median(values), 3) if values else None
 
@@ -157,11 +177,13 @@ class FaceTrial:
         *,
         size: tuple[int, int] = (1280, 720),
         on_record: Callable[[Record], None] = lambda _: None,
+        on_cue: Callable[[str], None] = lambda _: None,
         idle_s: float = 2.5,
     ) -> None:
         self.models = models
         self.size = size
         self.on_record = on_record
+        self.on_cue = on_cue
         self.idle_s = idle_s
         self.detector = CachedDetector(models.detector)
         self.templates = MemoryTemplates()
@@ -174,6 +196,7 @@ class FaceTrial:
         self._session: EnrollmentSession | None = None
         self._pipeline: VisionPipeline | None = None
         self._passage: _Passage | None = None
+        self._ruler: _Ruler | None = None
         self.start_enrollment()
 
     # --- pendaftaran ------------------------------------------------------
@@ -253,6 +276,55 @@ class FaceTrial:
             on_decision=self._decided,
         )
 
+    # --- jarak ------------------------------------------------------------
+
+    def start_distances(self, now: float) -> None:
+        """Ukur lebar wajah di ``DISTANCES_M``; pendaftaran dan lintasan menunggu."""
+
+        self._ruler = _Ruler(until=now + FIRST_MOVE_S)
+        self._passage = None
+        self._pipeline = None
+
+    def _measure(self, sight: Sight, now: float) -> None:
+        ruler = self._ruler
+        assert ruler is not None
+        distance = DISTANCES_M[ruler.step]
+        if ruler.measuring:
+            ruler.frames += 1
+            if sight.quality is not None:
+                ruler.seen.append(sight.quality)
+            sight.message = f"Mengukur di {distance:g} m. Diam dan lihat ke kamera."
+        else:
+            sight.message = f"Berdiri di {distance:g} m, tunggu bunyi panjang."
+        if now < ruler.until:
+            return
+        if not ruler.measuring:
+            ruler.measuring, ruler.until = True, now + MEASURE_S
+            self.on_cue("mulai")
+            return
+        self._record(
+            {
+                "jenis": "jarak",
+                "hasil": f"{distance:g} m",
+                "jarak_m": distance,
+                "lebar_wajah_px": _median([item.width_px for item in ruler.seen]),
+                "persen_wajah_terlihat": round(100 * len(ruler.seen) / ruler.frames),
+                "persen_layak": round(
+                    100 * sum(item.eligible for item in ruler.seen) / ruler.frames
+                ),
+                "alasan_tidak_layak": dict(
+                    Counter(reason for item in ruler.seen for reason in item.reasons)
+                ),
+            }
+        )
+        if ruler.step + 1 < len(DISTANCES_M):
+            self._ruler = _Ruler(until=now + NEXT_MOVE_S, step=ruler.step + 1)
+            self.on_cue("pindah")
+        else:
+            self._ruler = None
+            sight.message = "Pengukuran jarak selesai."
+            self.on_cue("selesai")
+
     # --- per frame --------------------------------------------------------
 
     def feed(self, frame: Frame, now: float) -> Sight:
@@ -265,6 +337,9 @@ class FaceTrial:
             if sight.quality.eligible:
                 context, _ = context_crop(frame.image, boxes[0])
                 sight.pad = float(self.models.pad.score([context]))
+        if self._ruler is not None:
+            self._measure(sight, now)
+            return sight
         if self._session is not None:
             self._enroll(frame, sight)
             return sight
@@ -391,6 +466,20 @@ def summarize(records: Sequence[Record]) -> list[str]:
     missed = sum(item["jenis"] == "tidak melewati garis" for item in records)
     if missed:
         lines.append(f"wajah terlihat tetapi tidak melewati garis: {missed}")
+    measured = [item for item in records if item["jenis"] == "jarak"]
+    for item in measured:
+        width = item["lebar_wajah_px"]
+        lines.append(
+            f"jarak {item['hasil']}: lebar wajah {'-' if width is None else round(width)} px, "
+            f"terlihat {item['persen_wajah_terlihat']}%, layak {item['persen_layak']}%"
+        )
+    # Lebar wajah berbanding terbalik dengan jarak.
+    products = [
+        item["jarak_m"] * item["lebar_wajah_px"] for item in measured if item["lebar_wajah_px"]
+    ]
+    if products:
+        limit = statistics.median(products) / DEFAULT_MIN_FACE_PX
+        lines.append(f"perkiraan jarak terjauh untuk {DEFAULT_MIN_FACE_PX} px: {limit:.1f} m")
     return lines or ["belum ada lintasan"]
 
 
@@ -412,6 +501,7 @@ def write_log(path: Path, line: str) -> None:
 __all__ = [
     "ATTACKS",
     "DIRECTIONS",
+    "DISTANCES_M",
     "LABELS",
     "PERSON",
     "CachedDetector",

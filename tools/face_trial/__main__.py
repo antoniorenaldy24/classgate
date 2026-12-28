@@ -46,6 +46,13 @@ def beep(*tones: tuple[int, int]) -> None:
     ).start()
 
 
+CUES: dict[str, tuple[tuple[int, int], ...]] = {
+    "mulai": ((1000, 800),),
+    "pindah": ((700, 150), (700, 150)),
+    "selesai": ((900, 150), (1200, 150), (1500, 300)),
+}
+
+
 def draw(image: np.ndarray, sight: Sight, trial: FaceTrial) -> bytes:
     """Gambar kotak dan garis pintu, lalu kembalikan PPM di RAM."""
 
@@ -96,6 +103,7 @@ class Window:
         self.root, self.camera, self.trial, self.log = root, camera, camera.trial, log
         self.results: queue.Queue[Record] = queue.Queue()
         self.trial.on_record = self.results.put
+        self.trial.on_cue = lambda cue: beep(*CUES[cue])
         self.last_view = time.monotonic()
         self.photo: tk.PhotoImage | None = None
         root.title("ClassGate — uji wajah satu orang")
@@ -155,6 +163,7 @@ class Window:
             )
         )
         put(ttk.Button(bar, text="Daftar ulang", command=self._enroll_again))
+        put(ttk.Button(bar, text="Ukur jarak", command=self._distances))
         put(
             ttk.Checkbutton(
                 bar,
@@ -180,6 +189,9 @@ class Window:
             self.trial.start_enrollment()
 
         self.camera.actions.put(restart)
+
+    def _distances(self) -> None:
+        self.camera.actions.put(lambda: self.trial.start_distances(time.monotonic()))
 
     def refresh(self) -> None:
         while not self.results.empty():
@@ -217,6 +229,11 @@ class Window:
         if record["jenis"] == "pendaftaran":
             beep((1000, 120)) if result != "SELESAI" else beep((900, 120), (1200, 120), (1500, 250))
             text = f"pendaftaran: {result.lower()}"
+        elif record["jenis"] == "jarak":
+            text = (
+                f"jarak {result}: lebar {record['lebar_wajah_px']} px, "
+                f"layak {record['persen_layak']}%"
+            )
         else:
             good = result == "DIKENALI"
             if record["jenis"] == "lintasan":

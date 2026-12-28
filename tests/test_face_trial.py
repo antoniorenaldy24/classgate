@@ -137,6 +137,24 @@ def test_photo_cannot_enroll_unless_the_check_is_switched_off(rig: Rig) -> None:
     assert not rig.trial.templates.vectors  # daftar ulang menghapus wajah lama
 
 
+def test_distance_measurement_is_guided_by_sound(rig: Rig) -> None:
+    """Tanpa melihat layar: diam saat bunyi panjang, pindah saat dua bunyi pendek."""
+
+    cues: list[str] = []
+    rig.trial.on_cue = cues.append
+    rig.scene.position = (500, 250)
+    rig.trial.start_distances(rig.now)
+    assert "1 m" in rig.step()
+    rig.step(12 * 60)
+    assert cues == ["mulai", "pindah"] * 3 + ["mulai", "selesai"]
+    rows = [item for item in rig.records if item["jenis"] == "jarak"]
+    assert [item["jarak_m"] for item in rows] == [1.0, 1.5, 2.0, 3.0]
+    assert all(item["lebar_wajah_px"] == 120 and item["persen_layak"] == 100 for item in rows)
+    assert rig.trial.enrolling  # pendaftaran dilanjutkan setelah pengukuran
+    # Median 1,75 m x 120 px / 80 px.
+    assert summarize(rig.records)[-1].endswith("80 px: 2.6 m")
+
+
 def test_nothing_is_written_and_log_lines_hold_numbers_only(
     rig: Rig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -17,7 +17,10 @@ uv run --env-file .env --all-packages python -m tools.face_trial
 2. Sesuaikan garis pintu dan arah gerak wajah di gambar, lalu berjalan melewatinya.
    Satu bunyi tinggi: dikenali. Dua bunyi rendah: tidak dikenali, ditolak, atau kurang jelas.
 3. Ganti **Lintasan berikutnya** sebelum memakai masker, foto, dan seterusnya.
-4. Tutup jendela; ringkasan ditulis di akhir catatan.
+4. **Ukur jarak**: tandai lantai di 1, 1,5, 2, dan 3 m dari kamera, tekan tombolnya, lalu ke
+   tanda 1 m. Bunyi panjang: diam dan lihat ke kamera. Dua bunyi pendek: pindah ke tanda
+   berikutnya. Tiga bunyi naik: selesai.
+5. Tutup jendela; ringkasan ditulis di akhir catatan.
 
 `pad_potongan_rapat_median` di catatan adalah skor dengan cara lama (wajah dipotong rapat),
 untuk membandingkan dengan potongan 2,7 kali yang sekarang dipakai node.

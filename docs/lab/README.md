@@ -18,3 +18,5 @@ Berkas:
   selesai J-06.
 - [brief-agen-uji-c100.md](brief-agen-uji-c100.md) — brief agar AI agent memandu pemegang
   kamera menjalankan uji langkah demi langkah.
+- [brief-agen-uji-relawan.md](brief-agen-uji-relawan.md) — brief agar AI agent memandu
+  Hersanda menjalankan uji relawan SC-02 dan membaca laporannya.

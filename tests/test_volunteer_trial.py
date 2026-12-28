@@ -226,6 +226,13 @@ def test_report_measures_right_wrong_and_fake(rig: Rig) -> None:
     assert attacks_csv(data).splitlines()[1].endswith(f"{first},foto_cetak,")
 
 
+def test_report_works_for_the_first_try_with_one_person(rig: Rig) -> None:
+    rig.walk(rig.person())
+    text, summary = report(run(rig.store, rig.models, {}), machine="uji", today="2026-12-29")
+    assert summary["model"]["sface"]["ambang_sekarang"]["benar"] == 1
+    assert "Relawan 1 dari target 15." in text and "Belum ada orang tidak terdaftar." in text
+
+
 def test_evidence_blurs_unless_allowed(rig: Rig, tmp_path: Path) -> None:
     import cv2
 

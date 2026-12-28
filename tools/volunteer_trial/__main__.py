@@ -140,7 +140,7 @@ class Window:
         box = ttk.LabelFrame(side, text="3. Kemajuan", padding=6)
         box.pack(fill="both", expand=True)
         columns = ("kode", "daftar", "masuk", "keluar", "foto")
-        self.table = ttk.Treeview(box, columns=columns, show="headings", height=8)
+        self.table = ttk.Treeview(box, columns=columns, show="headings", height=6)
         for name in columns:
             self.table.heading(name, text=name)
             self.table.column(name, width=62, anchor="center")

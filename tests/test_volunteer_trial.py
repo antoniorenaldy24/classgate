@@ -158,6 +158,17 @@ def test_refuses_what_the_consent_or_the_plan_does_not_allow(rig: Rig) -> None:
     assert not rig.store.clips and not list((rig.store.root / "klip").iterdir())
 
 
+def test_camera_dropout_discards_the_clip(rig: Rig) -> None:
+    code = rig.person(terdaftar=False)
+    rig.trial.start_passage(ENTER, code, "jalan biasa", rig.now)
+    for y in range(80, 200, 20):
+        rig.step([("R03", 500, y)])
+    rig.now += 1.5
+    assert "terputus" in rig.step([("R03", 500, 200)])
+    assert not rig.trial.recording and not rig.store.clips
+    assert not list((rig.store.root / "klip").iterdir())
+
+
 def test_report_measures_right_wrong_and_fake(rig: Rig) -> None:
     first = rig.person(tim=True, boleh_tampil=True)
     second = rig.person(kacamata=True)
@@ -239,3 +250,51 @@ def test_command_explains_a_refused_folder(
     monkeypatch.setattr(command, "load_or_create_key", refuse)
     assert command.main(["--data", "~/uji-ditolak", "--key-file", "~/uji-ditolak/kunci"]) == 2
     assert "Folder rekaman ditolak" in capsys.readouterr().err
+
+
+def test_window_adds_a_volunteer_and_shows_progress(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tk = pytest.importorskip("tkinter", exc_type=ImportError)
+    import tools.volunteer_trial.__main__ as command
+    from tools.face_trial.__main__ import draw
+
+    said: list[str] = []
+    for name in ("showinfo", "showerror", "showwarning"):
+        monkeypatch.setattr(command.messagebox, name, lambda _, text, **__: said.append(text))
+    monkeypatch.setattr(command, "beep", lambda *_: None)
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("tidak ada layar")
+    root.withdraw()
+
+    class Source:
+        def close(self) -> None:
+            return None
+
+    camera = command.Camera(Source(), rig.trial)  # type: ignore[arg-type]
+    window = command.Window(root, camera, rig.trial)
+    window._add_person()
+    assert "ditandatangani" in said[-1] and not rig.store.people
+    window.signed.set(True)
+    window.traits["terdaftar"].set(False)
+    window._add_person()
+    assert "R01" in said[-1] and window.person.get() == "R01"
+    window._toggle()
+    camera.actions.get()()
+    assert rig.trial.recording
+    rig.step([("R03", 500, 200)])
+    frame = Frame(np.zeros((720, 1280, 3), dtype=np.uint8), "2026-12-29T09:00:00+07:00", 1, 0)
+    sight = rig.trial.feed(frame, rig.now)
+    camera.views.put((draw(frame.image, sight, rig.trial), sight))  # type: ignore[arg-type]
+    window.refresh()
+    assert window.toggle.cget("text") == "Selesai (Spasi)"
+    window._toggle()
+    camera.actions.get()()
+    window.refresh()
+    row = window.table.item(window.table.get_children()[0], "values")
+    assert row[:3] == ("R01", "tidak", "1/10")
+    root.update_idletasks()
+    print("ukuran jendela", root.winfo_reqwidth(), root.winfo_reqheight())
+    root.destroy()

@@ -52,6 +52,7 @@ PAIR: Final = "berdua"
 SIZE: Final = (1280, 720)
 JPEG_QUALITY: Final = 95
 GONE_S: Final = 2.0
+BREAK_S: Final = 1.0
 PASSAGE_LIMIT_S: Final = 15.0
 ENROLL_LIMIT_S: Final = 60.0
 MIN_FACE_PX: Final = 80
@@ -287,6 +288,7 @@ class _Recording:
     variation: str
     writer: ClipWriter
     started: float
+    last_frame: float
     first_ts: str = ""
     last_ts: str = ""
     faces: int = 0
@@ -344,7 +346,7 @@ class VolunteerTrial:
         if self.recording:
             raise TrialError("Rekaman lain masih berjalan.")
         writer = ClipWriter(self.store.new_path(people, kind), self.store.key)
-        self._recording = _Recording(kind, people, variation, writer, now)
+        self._recording = _Recording(kind, people, variation, writer, now, now)
         self.good = False
 
     def start_enrollment(self, code: str, now: float) -> None:
@@ -397,6 +399,11 @@ class VolunteerTrial:
         return sight
 
     def _record(self, recording: _Recording, frame: Frame, now: float) -> Frame:
+        if recording.writer.count and now - recording.last_frame > BREAK_S:
+            # Klip yang bolong akan terhitung sebagai kegagalan pengenalan, padahal jaringannya.
+            self._abort("Kamera sempat terputus, rekaman dibuang. Ulangi.")
+            return frame
+        recording.last_frame = now
         boxes = self.detector.detect(frame)
         if recording.kind == ENROLL and len(boxes) != 1:
             # Pendaftaran mengabaikan gambar ini juga, jadi tidak perlu disimpan.
@@ -494,7 +501,7 @@ class VolunteerTrial:
             if not clip.wajah or clip.lebar_maks < MIN_FACE_PX:
                 return f"{text}, tetapi wajah terlalu kecil atau tidak terlihat.", False
             if not clip.melewati_garis:
-                return f"{text}, tetapi wajah tidak melewati garis kuning.", False
+                return f"{text}, tetapi wajah tidak melewati garis biru.", False
         return f"{text}.", True
 
     def _crossed(self, recording: _Recording) -> bool:

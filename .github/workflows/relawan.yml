@@ -1,0 +1,38 @@
+name: Uji relawan (macOS)
+
+# Alat uji relawan dijalankan di Mac; jendela dan perekamannya diuji di sana tanpa kamera.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "tools/volunteer_trial/**"
+      - "tools/face_trial/**"
+      - "tests/test_volunteer_trial.py"
+      - ".github/workflows/relawan.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  relawan:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.11.7"
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --all-packages --frozen
+      - name: Uji alat relawan
+        run: |
+          set -o pipefail
+          uv run --no-sync pytest tests/test_volunteer_trial.py tests/test_face_trial.py -rs -v -s 2>&1 | tee "$RUNNER_TEMP/uji.txt"
+      - name: Ringkasan sebagai anotasi
+        if: always()
+        run: |
+          tail -c 2500 "$RUNNER_TEMP/uji.txt" | python3 -c "
+          import sys
+          print('::notice title=uji relawan::' + sys.stdin.read().replace('%', '%25').replace('\n', '%0A'))"

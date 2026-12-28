@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import os
 import queue
+import subprocess
 import sys
 import threading
 import time
@@ -50,8 +51,12 @@ CONSENT = (
 
 
 def beep(*tones: tuple[int, int]) -> None:
-    """Bunyi singkat supaya hasil terdengar tanpa melihat layar (hanya Windows)."""
+    """Bunyi singkat supaya hasil terdengar tanpa melihat layar (Windows dan macOS)."""
 
+    if sys.platform == "darwin":
+        name = "Basso" if tones[0][0] < 500 else "Glass" if len(tones) > 1 else "Tink"
+        subprocess.Popen(["/usr/bin/afplay", f"/System/Library/Sounds/{name}.aiff"])
+        return
     if sys.platform != "win32":
         return
     import winsound

@@ -55,6 +55,8 @@ from .recognize import FaceMatcher
 from .tracker import ByteTracker, GateLine, Track
 
 DEFAULT_DECISION_TIMEOUT_S = 3.0
+EARLY_RETRY_S = 0.5
+"""Jeda antarpercobaan mengenali wajah yang sudah melintas tetapi masih terlihat."""
 DEFAULT_PRE_SESSION_WINDOW_MIN = 15
 DEFAULT_MAX_AGE_S = 1.0
 DEFAULT_GATE_HYSTERESIS_PX = 10.0
@@ -612,6 +614,7 @@ class _ActiveTrack:
     crossing_epoch: float | None = None
     session: Mapping[str, object] | None = None
     roster: Mapping[str, np.ndarray] | None = None
+    next_try_s: float = 0.0
 
 
 class VisionPipeline:
@@ -794,6 +797,22 @@ class VisionPipeline:
         self._notify(decision)
         return decision
 
+    def _recognized_early(self, state: _ActiveTrack, now_epoch: float) -> bool:
+        """Lampu hijau tidak menunggu siswa keluar dari gambar.
+
+        Hanya hasil DETECTED yang dipercepat; hasil lain tetap menunggu lintasan berakhir.
+        Satu penolakan PAD mematikan jalur ini agar foto tidak mendapat percobaan berulang.
+        """
+
+        if now_epoch < state.next_try_s:
+            return False
+        quality = self.quality_gate.finalize(state.track_id)
+        if quality.t1:
+            return False
+        matched, attack = self.decider.would_detect(quality, state.roster or {})
+        state.next_try_s = math.inf if attack else now_epoch + EARLY_RETRY_S
+        return matched
+
     def _finalize_track(self, state: _ActiveTrack) -> TrackDecision:
         track_id = state.track_id
         crossing_ts = state.crossing_ts
@@ -962,7 +981,8 @@ class VisionPipeline:
             state = self._tracks.get(track_id)
             if state is None or state.crossing_epoch is None:
                 continue
-            if now_epoch >= state.crossing_epoch + self.decision_timeout_s:
+            deadline = state.crossing_epoch + self.decision_timeout_s
+            if now_epoch >= deadline or self._recognized_early(state, now_epoch):
                 decisions.append(self._finalize_track(state))
 
         decisions.extend(self._expire_tracks(now_epoch, seen))
@@ -1008,6 +1028,7 @@ class VisionPipeline:
 
 __all__ = [
     "DEFAULT_DECISION_TIMEOUT_S",
+    "EARLY_RETRY_S",
     "DEFAULT_GATE_HYSTERESIS_PX",
     "DEFAULT_MAX_AGE_S",
     "DEFAULT_PRE_SESSION_WINDOW_MIN",

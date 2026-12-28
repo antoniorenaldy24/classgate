@@ -280,6 +280,17 @@ class TrackDecider:
         aligned = align_candidates(quality.selected)
         return self.matcher.match_crops(self.recognizer, aligned, roster)
 
+    def would_detect(
+        self, quality: QualityResult, roster: Mapping[str, np.ndarray]
+    ) -> tuple[bool, bool]:
+        """(cocok dan asli, PAD menolak) tanpa event atau lampu, untuk keputusan dini."""
+
+        if quality.t1 or not quality.selected or not roster:
+            return False, False
+        if self._score_pad(quality.pad_crops) < self.tau_pad:
+            return False, True
+        return self._match(quality, roster).matched, False
+
     def decide(
         self,
         track_id: int,

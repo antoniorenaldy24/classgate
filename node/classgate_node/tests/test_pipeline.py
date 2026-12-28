@@ -382,13 +382,14 @@ def test_pipeline_detected_green_lamp_and_crops_removed_after_decision() -> None
         decisions = pipeline.process_frame(frame)
         if decisions:
             decisions_at.append((frame.index, decisions))
-        if frame.index == 19:
+        if frame.index == 8:
             active_during_track.append(quality_gate.active_tracks)
         if frame.index == 30:
             active_during_track.append(quality_gate.active_tracks)
 
     assert active_during_track == [1, 0]
-    assert [index for index, _ in decisions_at] == [30]
+    # Lampu hijau menyala saat melintas, bukan setelah siswa hilang dari gambar.
+    assert [index for index, _ in decisions_at] == [11]
     decision = decisions_at[0][1][0]
     assert decision.kind is DecisionKind.DETECTED
     assert decision.event_type == "DETECTED"
@@ -420,14 +421,12 @@ def test_pipeline_detected_green_lamp_and_crops_removed_after_decision() -> None
     assert quality_gate.stored_count(decision.track_id) == 0
     assert gate_line.side_of(decision.track_id) is GateSide.UNKNOWN
     assert tracker.live_track_count == 0
-    # NF-01: keputusan selesai ≤ 1,5 s setelah lintasan terakhir terlihat.
-    last_seen = parse_timestamp(ts_at(1.9)).timestamp()
-    decided_at = parse_timestamp(ts_at(3.0)).timestamp()
-    assert decided_at - last_seen <= 1.5
+    # NF-01: keputusan ≤ 1,5 s, dihitung sejak siswa melintas.
+    decided_at = parse_timestamp(ts_at(1.1)).timestamp()
     assert decision.payload is not None
     assert decision.payload["waktu_lintas"] is not None
     crossing_epoch = parse_timestamp(str(decision.payload["waktu_lintas"])).timestamp()
-    assert decided_at - crossing_epoch <= DEFAULT_DECISION_TIMEOUT_S
+    assert 0 <= decided_at - crossing_epoch <= 1.5
     assert pipeline.stats == PipelineStats(
         frames_seen=31,
         frames_processed=31,
@@ -590,7 +589,7 @@ def test_pipeline_opt_out_student_excluded_from_active_roster() -> None:
 
 
 def test_pipeline_decision_timeout_bound_and_no_repeat_tc27() -> None:
-    """TC-27: lintasan yang tetap terlihat diputuskan tepat pada decision_timeout_s."""
+    """TC-27: lintasan tak cocok yang tetap terlihat diputuskan pada decision_timeout_s."""
 
     schedule: dict[int, list[FaceBox]] = {}
     for index in range(10):
@@ -600,6 +599,7 @@ def test_pipeline_decision_timeout_bound_and_no_repeat_tc27() -> None:
 
     pipeline, _, _, emitter, indicator, quality_gate, _, _ = make_pipeline(
         schedule,
+        vector=[0.0, 0.0, 1.0, 0.0],
         decision_timeout_s=3.0,
     )
     frames = make_frames(61)
@@ -614,17 +614,45 @@ def test_pipeline_decision_timeout_bound_and_no_repeat_tc27() -> None:
     decided_ts, decisions = events_per_frame[0]
     assert len(decisions) == 1
     decision = decisions[0]
-    assert decision.kind is DecisionKind.DETECTED
-    assert decision.payload is not None
-    crossing_ts = str(decision.payload["waktu_lintas"])
+    assert decision.kind is DecisionKind.UNMATCHED
+    crossing_ts = str(decision.waktu_lintas)
     latency = parse_timestamp(decided_ts).timestamp() - parse_timestamp(crossing_ts).timestamp()
     assert latency == pytest.approx(3.0, abs=0.001)
     assert latency <= DEFAULT_DECISION_TIMEOUT_S + 1e-6
+    assert [event[0] for event in emitter.events] == ["UNMATCHED_COUNT"]
+    assert indicator.calls == []
+    assert quality_gate.active_tracks == 0
+    assert pipeline.stats.unmatched == 1
+    assert pipeline.finish().unmatched == 1
+
+
+def test_recognized_student_gets_green_light_while_still_visible() -> None:
+    """Siswa yang cocok tidak menunggu keluar gambar atau decision_timeout_s."""
+
+    schedule = {index: [face_box(320.0, 90.0 + 16.0 * min(index, 11))] for index in range(61)}
+    pipeline, _, _, emitter, indicator, *_ = make_pipeline(schedule)
+    results = run_frames(pipeline, make_frames(61))
+    assert len(results) == 1  # tetap satu keputusan walau wajah masih terlihat
+    frame, (decision,) = results[0]
+    assert decision.kind is DecisionKind.DETECTED
+    crossed = parse_timestamp(str(decision.waktu_lintas)).timestamp()
+    assert parse_timestamp(frame.ts).timestamp() - crossed <= 0.1
     assert emitter.events == [("DETECTED", decision.payload)]
     assert indicator.calls == [("G", 1500)]
-    assert quality_gate.active_tracks == 0
-    assert pipeline.stats.detected == 1
-    assert pipeline.finish().detected == 1
+
+
+def test_photo_gets_no_second_early_chance() -> None:
+    """Setelah satu penolakan PAD, keputusan menunggu akhir lintasan."""
+
+    schedule = {index: [face_box(320.0, 90.0 + 16.0 * min(index, 11))] for index in range(61)}
+    pipeline, _, _, emitter, indicator, *_ = make_pipeline(schedule, pad_score=0.1)
+    calls: list[int] = []
+    score = pipeline.decider.pad.score
+    pipeline.decider.pad.score = lambda crops: calls.append(1) or score(crops)  # type: ignore
+    results = run_frames(pipeline, make_frames(61))
+    assert [item.kind for _, items in results for item in items] == [DecisionKind.PAD_REJECT]
+    assert len(calls) == 2  # satu percobaan dini dan satu keputusan akhir
+    assert indicator.calls == [("R", 1500)]
 
 
 @pytest.mark.parametrize(

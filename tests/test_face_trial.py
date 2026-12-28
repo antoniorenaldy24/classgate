@@ -77,7 +77,7 @@ class Rig:
         self.scene.position = (500, 250)
         for turn in (0.0, -0.27, 0.27):
             self.scene.turn = turn
-            self.step(2)
+            self.step(6)
         self.scene.turn, self.scene.position = 0.0, None
         self.step(20)
 
@@ -185,6 +185,49 @@ def test_unclear_passage_names_its_own_cause(rig: Rig) -> None:
     assert failed["hasil"] == "WAJAH KURANG JELAS"
     assert failed["sebab"] == "terlalu menoleh"
     assert failed["frame_layak"] == 0 and failed["lintasan_terputus"] == 1
+
+
+def test_live_recognition_needs_no_line_and_counts_each_appearance_once(rig: Rig) -> None:
+    rig.trial.set_live(True)
+    rig.enroll()
+    rig.records.clear()
+    rig.scene.position = (300, 100)
+    rig.step(3)
+    for x in range(300, 700, 40):  # berjalan menyamping, tidak melewati garis apa pun
+        rig.scene.position = (x, 100)
+        message = rig.step()
+    assert message.startswith("DIKENALI dalam 0.")
+    rig.step(40)
+    assert len(rig.records) == 1  # tetap berdiri tidak menghasilkan hasil baru
+    row = rig.records[0]
+    assert (row["jenis"], row["hasil"]) == ("langsung", "DIKENALI")
+    assert 0 < row["detik_sejak_jelas"] <= 0.5 and row["skor_kenal"] == pytest.approx(1.0)
+    rig.scene.position = None
+    rig.step(15)
+    rig.trial.set_label("orang lain")
+    rig.embedder.vector = np.array([0.2, 0.98], dtype=np.float32)
+    rig.scene.position = (300, 100)
+    assert "skor 0.20, perlu 0.65" in rig.step(20)
+    rig.scene.position = None
+    rig.step(15)
+    assert (rig.records[-1]["hasil"], rig.records[-1]["skor_kenal"]) == ("TIDAK DIKENALI", 0.2)
+    text = "\n".join(summarize(rig.records))
+    assert "uji langsung biasa: dikenali 1 dari 1, median 0." in text
+    assert "uji langsung orang lain: dikenali 0 dari 1; skor 0.20-0.20" in text
+
+
+def test_live_test_rejects_a_photo_and_names_an_unclear_face(rig: Rig) -> None:
+    rig.trial.set_live(True)
+    rig.enroll()
+    rig.liveness.value = 0.1
+    for turn in (0.0, 1.2):
+        rig.scene.turn, rig.scene.position = turn, (400, 200)
+        rig.step(12)
+        rig.scene.position = None
+        rig.step(15)
+    photo, turned = rig.records[-2:]
+    assert photo["hasil"] == "DITOLAK SEBAGAI FOTO"
+    assert (turned["hasil"], turned["sebab"]) == ("WAJAH KURANG JELAS", "terlalu menoleh")
 
 
 def test_nothing_is_written_and_log_lines_hold_numbers_only(

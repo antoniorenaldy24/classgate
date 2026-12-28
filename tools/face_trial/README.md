@@ -14,14 +14,21 @@ uv run --env-file .env --all-packages python -m tools.face_trial
 ```
 
 1. Tekan **Saya setuju, mulai**, lalu ikuti tiga pose. Tiap pose yang tertangkap berbunyi.
-2. Sesuaikan garis pintu dan arah gerak wajah di gambar, lalu berjalan melewatinya.
+2. **Uji pengenalan** (langsung aktif setelah pendaftaran): lewat di depan kamera tanpa
+   berhenti. Tiap kali wajah muncul dinilai satu kali; keluar dari gambar ±1 detik untuk
+   mengulang. Garis pintu tidak dipakai.
+3. **Uji garis pintu** memakai aturan node yang sebenarnya. Sesuaikan garis pintu dan arah gerak wajah di gambar, lalu berjalan melewatinya.
    Satu bunyi tinggi: dikenali. Dua bunyi rendah: tidak dikenali, ditolak, atau kurang jelas.
-3. Ganti **Lintasan berikutnya** sebelum memakai masker, foto, dan seterusnya.
-4. **Ukur jarak**: tandai lantai di 1, 1,5, 2, dan 3 m dari kamera, tekan tombolnya, lalu ke
+4. Ganti **Lintasan berikutnya** sebelum memakai masker, foto, dan seterusnya.
+5. **Ukur jarak**: tandai lantai di 1, 1,5, 2, dan 3 m dari kamera, tekan tombolnya, lalu ke
    tanda 1 m. Bunyi panjang: diam dan lihat ke kamera. Dua bunyi pendek: pindah ke tanda
    berikutnya. Tiga bunyi naik: selesai. Lakukan setelah pendaftaran agar skor pengenalan
    ikut diukur di tiap jarak.
-5. Tutup jendela; ringkasan ditulis di akhir catatan.
+6. Tutup jendela; ringkasan ditulis di akhir catatan.
+
+`skor_kenal` memakai template rata-rata lima gambar per pose; `skor_kenal_1_gambar` memakai
+cara daftar lama pada wajah yang sama. `detik_sejak_jelas` dihitung dari gambar layak pertama,
+`kecepatan_wajah` dalam lebar wajah per detik (0 berarti diam).
 
 Lebar wajah dan skor memakai gambar asli kamera (1080p). Angka berakhiran `_720p` memakai
 gambar kecil sebagai pembanding. `sebab` menjelaskan lintasan yang wajahnya kurang jelas;

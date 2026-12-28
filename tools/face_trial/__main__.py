@@ -63,7 +63,7 @@ def draw(image: np.ndarray, sight: Sight, trial: FaceTrial) -> bytes:
         corner = (int(box.x * scale), int(box.y * scale))
         end = (int((box.x + box.w) * scale), int((box.y + box.h) * scale))
         cv2.rectangle(view, corner, end, (90, 220, 90) if good else (60, 140, 255), 2)
-    if not trial.enrolling:
+    if not trial.enrolling and not trial.live:
         first, second = trial.gate_line()
         cv2.line(
             view,
@@ -162,6 +162,8 @@ class Window:
                 command=self._set_line,
             )
         )
+        put(ttk.Button(bar, text="Uji pengenalan", command=lambda: self._set_live(True)))
+        put(ttk.Button(bar, text="Uji garis pintu", command=lambda: self._set_live(False)))
         put(ttk.Button(bar, text="Daftar ulang", command=self._enroll_again))
         put(ttk.Button(bar, text="Ukur jarak", command=self._distances))
         put(
@@ -176,6 +178,9 @@ class Window:
     def _set_label(self) -> None:
         value = self.label.get()
         self.camera.actions.put(lambda: self.trial.set_label(value))
+
+    def _set_live(self, live: bool) -> None:
+        self.camera.actions.put(lambda: self.trial.set_live(live))
 
     def _set_line(self) -> None:
         fraction, direction = self.line.get() / 100, self.direction.get()
@@ -212,7 +217,7 @@ class Window:
 
     def _show_sight(self, sight: Sight) -> None:
         if sight.message:
-            self.message.configure(text=sight.message, fg="white")
+            self.message.configure(text=sight.message, fg=GOOD if sight.good else "white")
         parts = [f"wajah terlihat: {len(sight.boxes)}"]
         if sight.quality is not None:
             parts.append(f"lebar {sight.quality.width_px:.0f} px (minimal 80)")
@@ -236,13 +241,14 @@ class Window:
             )
         else:
             good = result == "DIKENALI"
-            if record["jenis"] == "lintasan":
+            if record["jenis"] in ("lintasan", "langsung"):
                 beep((1400, 300)) if good else beep((400, 200), (400, 200))
                 self.message.configure(text=result, fg=GOOD if good else BAD)
             cause = f" ({record['sebab']})" if record.get("sebab") else ""
             text = (
                 f"{record['label']}: {result if result != '-' else record['jenis']}{cause}"
                 f"  kenal={record.get('skor_kenal')}  asli={record.get('skor_asli')}"
+                f"  detik={record.get('detik_sejak_jelas')}"
                 f"  frame layak={record['frame_layak']}  lebar={record['lebar_wajah_px']}"
             )
         self.history.insert(0, f"{now_wib():%H:%M:%S}  {text}")
@@ -318,7 +324,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     log = args.out_dir / f"wajah-{now_wib():%Y%m%d-%H%M%S}.log"
     write_log(log, "MULAI uji wajah satu orang; hanya angka, tanpa gambar")
-    camera = Camera(OpenCVFrameSource(source), FaceTrial(models))
+    camera = Camera(OpenCVFrameSource(source), FaceTrial(models, live=True))
     window = Window(root, camera, log)
     camera.start()
     root.mainloop()

@@ -4,7 +4,8 @@ Pemilik: SC — SC-11.
 Rujukan: SSOT §5.2, §8.4, §8.5, §8.7, §9.1, §13, §14.2 (TC-02, TC-36).
 
 Modul ini menangani perintah ``ENROLL_START {siswa_id}`` dari ConfigSync.
-Selama sesi enrolmen, node menangkap satu crop terbaik untuk setiap pose:
+Selama sesi enrolmen, node menangkap ``frames_per_pose`` gambar untuk setiap pose dan
+merata-ratakan vektornya, agar satu gambar yang kabur tidak menjadi acuan:
 
 - frontal (yaw 0°),
 - yaw kiri (−15°),
@@ -52,6 +53,8 @@ DEFAULT_POSE_TOLERANCE_DEG = 5.0
 TARGET_YAW_DEG = 15.0
 EVENT_ENROLLED = "ENROLLED"
 COMMAND_ENROLL_START = "ENROLL_START"
+DEFAULT_FRAMES_PER_POSE = 5
+"""Template tiap pose adalah rata-rata sebanyak ini gambar, bukan satu gambar pertama."""
 _EPS = 1e-12
 
 
@@ -221,6 +224,16 @@ def _pose_for_quality(quality: CropQuality, tolerance: float) -> Pose | None:
     return None
 
 
+def _average(vectors: Sequence[np.ndarray]) -> np.ndarray:
+    """Satu template per pose dari beberapa gambar, dinormalisasi L2."""
+
+    mean = np.mean(np.stack(vectors), axis=0, dtype=np.float64)
+    norm = float(np.linalg.norm(mean))
+    if norm <= _EPS:
+        raise ValueError("rata-rata embedding bernorma nol")
+    return (mean / norm).astype(np.float32)
+
+
 class EnrollmentSession:
     """Satu sesi enrolmen untuk satu siswa; hanya menyimpan vektor di RAM."""
 
@@ -228,7 +241,7 @@ class EnrollmentSession:
         self._mode = mode
         self.siswa_id = siswa_id
         self.model_version = mode.model_version
-        self._vectors: dict[Pose, np.ndarray] = {}
+        self._samples: dict[Pose, list[np.ndarray]] = {}
         self._frames_seen = 0
         self._result: EnrollmentResult | None = None
         self._closed = False
@@ -243,13 +256,21 @@ class EnrollmentSession:
     def captured_poses(self) -> tuple[Pose, ...]:
         """Pose yang sudah berhasil ditangkap, dalam urutan kanonik."""
 
-        return tuple(pose for pose in POSE_ORDER if pose in self._vectors)
+        return tuple(pose for pose in POSE_ORDER if self._complete(pose))
 
     @property
     def missing_poses(self) -> tuple[Pose, ...]:
         """Pose yang belum berhasil ditangkap."""
 
-        return tuple(pose for pose in POSE_ORDER if pose not in self._vectors)
+        return tuple(pose for pose in POSE_ORDER if not self._complete(pose))
+
+    def _complete(self, pose: Pose) -> bool:
+        return len(self._samples.get(pose, ())) >= self._mode.frames_per_pose
+
+    def progress(self, pose: Pose) -> float:
+        """Bagian gambar yang sudah terkumpul untuk satu pose, 0..1."""
+
+        return min(1.0, len(self._samples.get(pose, ())) / self._mode.frames_per_pose)
 
     @property
     def done(self) -> bool:
@@ -283,7 +304,7 @@ class EnrollmentSession:
 
     def _finish_enrollment(self) -> EnrollmentResult:
         vectors = np.stack(
-            [self._vectors[pose] for pose in POSE_ORDER],
+            [_average(self._samples[pose]) for pose in POSE_ORDER],
             axis=0,
         ).astype(np.float32)
         self._mode.template_store.put(
@@ -309,7 +330,7 @@ class EnrollmentSession:
             payload=dict(payload),
         )
         # Vektor tidak perlu ditahan lagi di RAM setelah disimpan terenkripsi.
-        self._vectors.clear()
+        self._samples.clear()
         self._result = result
         self._closed = True
         return result
@@ -332,7 +353,7 @@ class EnrollmentSession:
         box = detections[0]
         quality = self._mode.quality_gate.assess(frame, box)
         pose = _pose_for_quality(quality, self._mode.pose_tolerance_deg)
-        if pose is None or pose in self._vectors:
+        if pose is None or self._complete(pose):
             return None
 
         image, box = full_view(frame, box)
@@ -343,8 +364,8 @@ class EnrollmentSession:
             return None
 
         aligned = align_face(image, box.landmarks)
-        self._vectors[pose] = self._embed(aligned)
-        if len(self._vectors) == len(POSE_ORDER):
+        self._samples.setdefault(pose, []).append(self._embed(aligned))
+        if not self.missing_poses:
             return self._finish_enrollment()
         return None
 
@@ -355,7 +376,7 @@ class EnrollmentSession:
             return self._result
         captured = self.captured_poses
         missing = self.missing_poses
-        self._vectors.clear()
+        self._samples.clear()
         result = EnrollmentResult(
             siswa_id=self.siswa_id,
             status=EnrollmentStatus.INCOMPLETE,
@@ -385,6 +406,7 @@ class EnrollmentMode:
         quality_gate: QualityGate | None = None,
         tau_pad: object = DEFAULT_TAU_PAD,
         pose_tolerance_deg: object = DEFAULT_POSE_TOLERANCE_DEG,
+        frames_per_pose: int = DEFAULT_FRAMES_PER_POSE,
     ) -> None:
         if not hasattr(detector, "detect") or not callable(detector.detect):
             raise TypeError("detector harus memiliki metode detect(frame)")
@@ -413,6 +435,13 @@ class EnrollmentMode:
             pose_tolerance_deg,
             minimum=0.0,
         )
+        if (
+            isinstance(frames_per_pose, bool)
+            or not isinstance(frames_per_pose, int)
+            or frames_per_pose < 1
+        ):
+            raise ValueError("frames_per_pose harus bilangan bulat >= 1")
+        self.frames_per_pose = frames_per_pose
 
     @classmethod
     def from_config(
@@ -427,6 +456,7 @@ class EnrollmentMode:
         quality_gate: QualityGate | None = None,
         tau_pad: object = None,
         pose_tolerance_deg: object = DEFAULT_POSE_TOLERANCE_DEG,
+        frames_per_pose: int = DEFAULT_FRAMES_PER_POSE,
     ) -> EnrollmentMode:
         """Buat mode enrolmen dari dokumen konfigurasi ConfigSync."""
 
@@ -453,6 +483,7 @@ class EnrollmentMode:
             quality_gate=resolved_gate,
             tau_pad=resolved_tau,
             pose_tolerance_deg=pose_tolerance_deg,
+            frames_per_pose=frames_per_pose,
         )
 
     def is_eligible(self, siswa_id: str) -> bool:

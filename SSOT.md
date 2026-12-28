@@ -2,7 +2,7 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.15.0 |
+| Versi SSOT | 1.16.0 |
 | Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
@@ -572,7 +572,9 @@ OpenAPI dihasilkan otomatis di `/api/v1/openapi.json`; salinannya di-commit ke `
 
 PAD menerima potongan **2,7 kali kotak wajah** (tepi kertas/layar ikut terlihat), dan wajah diselaraskan dari potongan itu, bukan dari crop rapat. Deteksi berjalan pada gambar `proc_width` × `proc_height`, tetapi wajah dipotong dari gambar asli kamera (1080p) dan masker privasi menutup keduanya. Node hanya memuat model berstatus `terkunci` di `models/manifest.yaml`; status `uji` khusus alat lab.
 
-Pencocokan hanya terhadap **roster sesi aktif** (siswa opt-in kelas itu). Bila tidak ada sesi berjalan, roster = sesi berikutnya dalam 15 menit; bila tidak ada, lintasan diabaikan. Batas keputusan 3 s setelah melintas; crop dihapus dari memori setelah keputusan (INV-01).
+Pendaftaran memakai tiga pose; template tiap pose adalah rata-rata lima gambar.
+
+Pencocokan hanya terhadap **roster sesi aktif** (siswa opt-in kelas itu). Bila tidak ada sesi berjalan, roster = sesi berikutnya dalam 15 menit; bila tidak ada, lintasan diabaikan. Bila crop layak sudah ≥ `n_min` dan hasilnya `DETECTED`, lampu hijau menyala saat siswa melintas tanpa menunggu lintasan berakhir; node mencoba lagi tiap 0,5 s, dan satu penolakan PAD mematikan jalur cepat ini. Hasil lain diputuskan saat lintasan berakhir, paling lama 3 s setelah melintas; crop dihapus dari memori setelah keputusan (INV-01).
 
 ### 9.2 Derivasi status per sesi (hub, StatusDeriver)
 
@@ -1035,6 +1037,7 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.4.1 | 23-12-2026 | RPL | §9.7: pilihan tindak lanjut W-03, batas baca catatan privat, dan penayangan kartu DITAHAN (dari C300 §8.2 dan C200 UC-08) |
 | 1.12.0 | 23-12-2026 | RPL | §9.10: istilah tambahan, ukuran sasaran, dan kontras layar; §10.1: arti `sesi_ids` kosong pada izin |
 | 1.15.0 | 28-12-2026 | ST + SC (diambil alih) | §9.1, §13: wajah dipotong dari gambar asli kamera; `min_face_px` memakai piksel gambar asli |
+| 1.16.0 | 28-12-2026 | ST + SC (diambil alih) | §9.1: keputusan `DETECTED` saat melintas; template rata-rata lima gambar per pose |
 | 1.14.0 | 28-12-2026 | ST + SC (diambil alih) | §9.1: potongan masukan PAD dan penyelarasan; manifest model memakai `status`, node hanya memuat model `terkunci` |
 | 1.13.0 | 28-12-2026 | ST (diambil alih) | §13: gambar kamera yang terlambat > 1,5 s dilaporkan `DEGRADED` dan sambungan diulang |
 | 1.12.1 | 27-12-2026 | RPL | §4.3: latensi kamera boleh diukur lewat TCP 554 karena C100 dapat mengabaikan ICMP |

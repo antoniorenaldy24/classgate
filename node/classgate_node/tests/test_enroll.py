@@ -195,6 +195,7 @@ def make_mode(
     tau_pad: float = 0.70,
     quality_gate: QualityGate | None = None,
     template_store: FakeTemplateStore | None = None,
+    frames_per_pose: int = 1,
 ) -> tuple[
     EnrollmentMode, FakeDetector, FakeTemplateStore, RecordingEmitter, FakePad, SequenceBackend
 ]:
@@ -229,6 +230,7 @@ def make_mode(
             max_crops_per_track=10,
         ),
         tau_pad=tau_pad,
+        frames_per_pose=frames_per_pose,
     )
     return mode, detector, store, emitter, pad, backend
 
@@ -306,6 +308,28 @@ def test_enroll_three_poses_stores_templates_emits_enrolled_and_clears_state() -
     assert session.finish().status is EnrollmentStatus.INCOMPLETE
     assert session.done is True
     assert session.finish().status is EnrollmentStatus.INCOMPLETE
+
+
+def test_enroll_averages_several_frames_per_pose() -> None:
+    """Satu gambar buruk tidak menjadi acuan; tiap pose menunggu gambarnya cukup."""
+
+    boxes = [[face_box(yaw)] for yaw in (0.0, 0.0, 0.0, -15.0, -15.0, 15.0, 15.0)]
+    good, bad = [1.0, 0.0], [0.6, 0.8]
+    mode, _, store, _, _, backend = make_mode(
+        boxes, vectors=[good, bad, good, good, good, good], frames_per_pose=2
+    )
+    session = mode.begin(command())
+    frames = make_frames(len(boxes))
+    assert session.process_frame(frames[0]) is None
+    assert session.missing_poses == POSE_ORDER and session.progress(Pose.FRONTAL) == 0.5
+    for frame in frames[1:]:
+        result = session.process_frame(frame)
+    assert result is not None and result.enrolled
+    assert backend.calls == 6  # gambar frontal ketiga tidak dipakai lagi
+    vectors = store.puts[0][2]
+    assert vectors.shape == (3, 2)
+    np.testing.assert_allclose(np.linalg.norm(vectors, axis=1), 1.0, atol=1e-6)
+    np.testing.assert_allclose(vectors[0], np.array([0.8, 0.4]) / np.hypot(0.8, 0.4), atol=1e-6)
 
 
 def test_enroll_out_of_order_poses_written_in_canonical_order() -> None:
@@ -538,6 +562,7 @@ def test_enroll_from_config_and_parameters() -> None:
         pad=pad,
         template_store=store,
         emitter=emitter,
+        frames_per_pose=1,
     )
 
     assert mode.tau_pad == pytest.approx(0.80)
@@ -562,6 +587,7 @@ def test_enroll_from_config_and_parameters() -> None:
         pad=pad_fail,
         template_store=FakeTemplateStore(),
         emitter=RecordingEmitter(),
+        frames_per_pose=1,
     )
     failed = mode_fail.enroll(command(), make_frames(3))
     assert failed.status is EnrollmentStatus.INCOMPLETE

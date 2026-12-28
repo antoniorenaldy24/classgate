@@ -52,6 +52,32 @@ Pembaca kamera dan HealthMonitor node dijalankan di PC ber-LAN; Wi-Fi 2,4 GHz ro
 Dijalankan tanpa model wajah, hub, dan VM. Uji ini juga menemukan pembatas fps yang hanya meloloskan ±8 dari 12 fps, sehingga
 status sempat `DEGRADED`; setelah diperbaiki, kamera yang sama terukur 11,98 fps.
 
+## Batas jaringan (28-12-2026)
+
+C100 asli lewat proxy TCP lokal yang membatasi laju atau menahan aliran; pembaca kamera node dengan batas 12 fps. Tiap laju diuji
+sekali, 40 detik, dengan pemandangan hampir diam. Pemakaian normal ±1,2 Mbps.
+
+| Laju maksimum | FPS node | Gambar terlambat di akhir uji |
+|---:|---:|---:|
+| tanpa batas | 12,0 | 0,4 s (galat ukur) |
+| 2,0 Mbps | 11,0 | 0,4 s |
+| 1,5 Mbps | 10,0 | 0,4 s |
+| 1,2 Mbps | 8,9 | 1,0 s |
+| 1,0 Mbps | 8,6 | 5,8 s |
+| 0,8 Mbps | 8,2 | 5,6 s |
+| 0,6 Mbps | 7,3 | 9,1 s |
+| 0,4 Mbps | 4,6 | 12,3 s |
+
+| Aliran ditahan | Akibat |
+|---:|---|
+| 1–4 s | Tidak menyambung ulang; frame tertunda tetap sampai |
+| 6, 10, 20 s | Menyambung ulang; gambar kembali 1,2–2,1 s setelah jaringan kembali |
+
+- Di bawah ±1,2 Mbps gambar tertinggal dan keterlambatannya menumpuk.
+- **Celah:** pada 0,8–1,0 Mbps fps masih di atas batas `DEGRADED` (8), jadi HealthMonitor tidak melihat gambar yang terlambat ±6 s.
+  Cap waktu frame diambil saat gambar tiba, sehingga waktu lintas ikut terlambat.
+- Belum diuji: sinyal lemah, Wi-Fi ramai, dan pemandangan dengan banyak gerakan (laju video akan naik).
+
 ## Cara mengisolasi: ubah satu hal per uji
 
 Colok charger, layar Mac terbuka, tutup aplikasi Tapo di semua HP. Tiap uji 5 menit.

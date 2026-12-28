@@ -15,6 +15,9 @@ Pemilik: ST. ID tugas: ST-09. Rujukan: SSOT §4.3, §4.5; [ADR-0002](../adr/0002
 - [ ] Sandi akun TP-Link dan *Camera Account* (RTSP) kuat dan berbeda. Sandi RTSP hanya ada di `/etc/classgate/node.env`.
 - [ ] Tidak ada kartu microSD.
 - [ ] Perekaman awan, deteksi gerak, notifikasi, dan mikrofon dimatikan.
+- [ ] Resolusi 1080p dan mode malam disetel ke **Siang**, bukan otomatis. Pada C100 lab (28 Desember 2026), mode otomatis
+      membuat gambar ungu di ruangan siang hari; mode Siang mengembalikannya. Bila kamera pernah ungu, daftar ulang wajah
+      yang direkam saat itu.
 - [ ] Firmware diperbarui sekali, lalu pembaruan otomatis dimatikan.
 - [ ] Reservasi DHCP untuk MAC kamera.
 - [ ] Dudukan tanpa bor, tali pengaman terpasang, di luar jangkauan siswa.

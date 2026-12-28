@@ -2,7 +2,7 @@
 
 ID tugas: J-06, SC-01. Rujukan: SSOT §4.3, §15.1; [catatan 27-12-2026](percakapan-kamera-relay-2026-12-27.md).
 
-> Uji 60 menit dengan C100 asli **lulus** pada 28-12-2026 dari PC ber-LAN. Dari VM Ubuntu dan di sekolah belum diuji.
+> Uji 60 menit dengan C100 asli **lulus** pada 28-12-2026 dari PC ber-LAN, di Windows dan Ubuntu (WSL2). Di sekolah belum diuji.
 
 ## Yang sudah diketahui
 
@@ -29,6 +29,11 @@ Susunan ini mirip sekolah (PC TU juga ber-LAN). Jaringan ke port 554: p95 26 ms,
 | 5 menit | 0 | 0,467% | 0% | 15,1 | ya |
 | 30 menit | 0 | 0,070% | 0% | 15,0 | ya |
 | 60 menit | 0 | 0,037% | 0% | 15,0 | ya |
+| 60 menit, Ubuntu 22.04 di WSL2 | 0 | 1,981% (nyata ±0,04%) | 1,923% | 14,7 (nyata 14,99) | ya |
+
+Angka WSL2 dilaporkan alat apa adanya. Jam `monotonic` WSL2 di PC itu terukur ±2,5% terlalu cepat terhadap Windows
+(`monotonic_raw` tepat), sehingga uji "3600 s" selesai dalam 3530 s dan 52.930 frame tampak kurang. WSL2 juga memakai NAT
+dan Ubuntu 22.04, sedangkan VM sekolah memakai *bridged* dan 24.04.
 
 Kamera dan pembaca RTSP terbukti sanggup 60 menit. Penyebab putus di lokasi pertama kuat mengarah ke jaringannya, tetapi
 laptop, relay, dan jenis sambungan juga berbeda, jadi router di sana belum terbukti sebagai satu-satunya sebab.

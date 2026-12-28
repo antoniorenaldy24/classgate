@@ -16,7 +16,7 @@ Langkah hari instalasi: [instalasi.md](instalasi.md). VM: [infra/vm/README.md](.
 Kunci, sertifikat hub, dan kelas diatur dari kode itu. Gambar kamera diperiksa di akhir. Jalankan lagi bila IP atau sandi kamera
 berubah; tekan Enter untuk isian yang tetap. Lampu ESP32 diisi manual: `LED_URL` dan `LED_TOKEN` di `/etc/classgate/node.env`.
 
-Sampai model terdaftar (SC-17) dan profil penempatan lulus PQT, node melapor `DEGRADED` dan tidak mencatat kehadiran. Itu disengaja.
+Sampai model berstatus `terkunci` di `models/manifest.yaml` (SC-17) dan profil penempatan lulus PQT, node melapor `DEGRADED` dan tidak mencatat kehadiran. Itu disengaja.
 
 ## Verifikasi saat hub mati
 

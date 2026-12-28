@@ -37,7 +37,6 @@ import numpy as np
 
 from ..interfaces import (
     Emitter,
-    FaceBox,
     FaceDetector,
     Frame,
     FrameSource,
@@ -45,7 +44,7 @@ from ..interfaces import (
     Recognizer,
     TemplateStore,
 )
-from ..vision.quality import CropQuality, QualityGate
+from ..vision.quality import CropQuality, QualityGate, context_crop
 from ..vision.recognize import align_face
 
 DEFAULT_TAU_PAD = 0.70
@@ -222,29 +221,6 @@ def _pose_for_quality(quality: CropQuality, tolerance: float) -> Pose | None:
     return None
 
 
-def _extract_crop_and_landmarks(
-    image: np.ndarray,
-    box: FaceBox,
-) -> tuple[np.ndarray, tuple[tuple[float, float], ...]]:
-    """Ambil crop mentah dan landmark relatif di RAM untuk satu kotak layak."""
-
-    height, width = image.shape[:2]
-    x1 = max(0, int(math.floor(float(box.x))))
-    y1 = max(0, int(math.floor(float(box.y))))
-    x2 = min(width, int(math.ceil(float(box.x) + float(box.w))))
-    y2 = min(height, int(math.ceil(float(box.y) + float(box.h))))
-    if x2 <= x1 or y2 <= y1:
-        raise ValueError("crop wajah kosong")
-    crop = image[y1:y2, x1:x2].copy()
-    relative: list[tuple[float, float]] = []
-    for point in box.landmarks:
-        coords = point.tolist() if isinstance(point, np.ndarray) else point
-        if isinstance(coords, (str, bytes)) or not isinstance(coords, Sequence) or len(coords) != 2:
-            raise ValueError("landmark wajah harus berupa lima titik [x, y]")
-        relative.append((float(coords[0]) - x1, float(coords[1]) - y1))
-    return crop, tuple(relative)
-
-
 class EnrollmentSession:
     """Satu sesi enrolmen untuk satu siswa; hanya menyimpan vektor di RAM."""
 
@@ -359,13 +335,13 @@ class EnrollmentSession:
         if pose is None or pose in self._vectors:
             return None
 
-        crop, landmarks = _extract_crop_and_landmarks(frame.image, box)
-        raw_score = self._mode.pad.score([crop])
+        context, _ = context_crop(frame.image, box)
+        raw_score = self._mode.pad.score([context])
         skor_pad = _require_number("skor_pad", raw_score, minimum=0.0, maximum=1.0)
         if skor_pad < self._mode.tau_pad:
             return None
 
-        aligned = align_face(crop, landmarks)
+        aligned = align_face(frame.image, box.landmarks)
         self._vectors[pose] = self._embed(aligned)
         if len(self._vectors) == len(POSE_ORDER):
             return self._finish_enrollment()

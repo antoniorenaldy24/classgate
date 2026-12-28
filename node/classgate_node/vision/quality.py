@@ -40,6 +40,8 @@ DEFAULT_MIN_SHARPNESS = 0.0
 DEFAULT_N_MIN = 5
 DEFAULT_K_BEST = 3
 DEFAULT_MAX_CROPS_PER_TRACK = 10
+CONTEXT_SCALE = 2.7
+"""Lebar potongan konteks terhadap kotak wajah; MiniFASNet ``2.7_80x80`` dilatih begitu."""
 
 Point = tuple[float, float]
 _EPS = 1e-9
@@ -155,6 +157,26 @@ def _measure_pose(
     return yaw_deg, pitch_deg, frontality
 
 
+def context_crop(image: np.ndarray, box: FaceBox) -> tuple[np.ndarray, tuple[int, int]]:
+    """Potong wajah beserta sekelilingnya; kembalikan salinan RAM dan titik kiri atasnya.
+
+    Mengikuti pemotongan rujukan Silent-Face-Anti-Spoofing: 2,7 kali kotak wajah,
+    digeser agar tetap di dalam gambar.
+    """
+
+    height, width = image.shape[:2]
+    w, h = float(box.w), float(box.h)
+    if w <= 0.0 or h <= 0.0:
+        raise ValueError("kotak wajah kosong")
+    scale = min((height - 1) / h, (width - 1) / w, CONTEXT_SCALE)
+    half_w, half_h = w * scale / 2.0, h * scale / 2.0
+    center_x = min(max(float(box.x) + w / 2.0, half_w), width - 1 - half_w)
+    center_y = min(max(float(box.y) + h / 2.0, half_h), height - 1 - half_h)
+    x1, y1 = max(0, int(center_x - half_w)), max(0, int(center_y - half_h))
+    x2, y2 = int(center_x + half_w) + 1, int(center_y + half_h) + 1
+    return image[y1:y2, x1:x2].copy(), (x1, y1)
+
+
 def _laplacian_variance(crop: np.ndarray) -> float:
     gray = crop if crop.ndim == 2 else cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
     response = cv2.Laplacian(gray, cv2.CV_64F)
@@ -186,6 +208,9 @@ class CropCandidate:
     image: np.ndarray
     landmarks: tuple[Point, ...]
     quality: CropQuality
+    context: np.ndarray | None = None
+    """Potongan 2,7 kali kotak wajah untuk PAD dan penyelarasan."""
+    context_landmarks: tuple[Point, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -210,6 +235,12 @@ class QualityResult:
         """Citra crop terpilih (hanya di RAM)."""
 
         return tuple(item.image for item in self.selected)
+
+    @property
+    def pad_crops(self) -> tuple[np.ndarray, ...]:
+        """Potongan dengan konteks sekitar wajah untuk PAD (hanya di RAM)."""
+
+        return tuple(item.image if item.context is None else item.context for item in self.selected)
 
     @property
     def landmarks(self) -> tuple[tuple[Point, ...], ...]:
@@ -428,10 +459,13 @@ class QualityGate:
         candidate: CropCandidate | None = None
         if eligible:
             relative_landmarks = tuple((point[0] - x1, point[1] - y1) for point in landmarks)
+            context, (left, top) = context_crop(image, box)
             candidate = CropCandidate(
                 image=crop,
                 landmarks=relative_landmarks,
                 quality=quality,
+                context=context,
+                context_landmarks=tuple((point[0] - left, point[1] - top) for point in landmarks),
             )
         return _Assessment(quality=quality, candidate=candidate)
 
@@ -464,6 +498,7 @@ def _invalid_assessment(
 
 
 __all__ = [
+    "CONTEXT_SCALE",
     "CropCandidate",
     "CropQuality",
     "DEFAULT_K_BEST",

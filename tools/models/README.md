@@ -56,7 +56,8 @@ Setiap entri wajib memuat:
 | `lisensi` | Lisensi kode/bobot beserta batasannya |
 | `sumber_unduh` | URL HTTPS resmi tanpa kredensial |
 
-Field opsional: `arsip_anggota` (path relatif di dalam zip), `sha256_arsip`
+Field opsional: `status` (`kandidat` bawaan, `uji` hanya untuk alat lab,
+`terkunci` dipakai node; paling banyak satu per peran), `arsip_anggota` (path relatif di dalam zip), `sha256_arsip`
 (wajib bila `arsip_anggota` diisi), dan `catatan` (bukti/rujukan singkat).
 Manifest ditolak bila ada field tidak dikenal, nama/berkas/`model_version`
 duplikat, URL selain HTTPS, URL berkredensial, `berkas` memuat direktori atau

@@ -59,6 +59,7 @@ class Recognizer(Protocol):
 class PresentationAttackDetector(Protocol):
     """Skor keaslian wajah 0..1; makin tinggi makin asli."""
 
+    # crops: potongan 2,7 kali kotak wajah (vision.quality.context_crop), bukan wajah rapat.
     def score(self, crops: Sequence[np.ndarray]) -> float: ...
 
 

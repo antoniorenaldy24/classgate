@@ -38,6 +38,10 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 FIXTURE_ROSTER = REPO_ROOT / "contracts" / "fixtures" / "roster.json"
 
 
+# Wajah 120x156 di gambar 170x220: konteks 2,7 kali dibatasi ukuran gambar.
+PAD_CROP_SHAPE = (220, 170, 3)
+
+
 def ts_at(seconds: float) -> str:
     return format_timestamp(BASE + timedelta(seconds=seconds))
 
@@ -269,8 +273,8 @@ def test_enroll_three_poses_stores_templates_emits_enrolled_and_clears_state() -
 
     assert len(detector.frames) == 5
     assert backend.calls == 3
-    # PAD menerima tepat satu crop mentah untuk setiap pose yang lolos kualitas.
-    assert pad.calls == [((156, 120, 3),), ((156, 120, 3),), ((156, 120, 3),)]
+    # PAD menerima tepat satu potongan konteks untuk setiap pose yang lolos kualitas.
+    assert pad.calls == [(PAD_CROP_SHAPE,), (PAD_CROP_SHAPE,), (PAD_CROP_SHAPE,)]
     assert len(store.puts) == 1
     siswa_id, model_version, vectors = store.puts[0]
     assert siswa_id == "sis-0101"
@@ -414,7 +418,7 @@ def test_enroll_pad_failure_per_pose_retries_and_incomplete_emits_nothing() -> N
 
     assert result.enrolled is True
     assert len(detector.frames) == 4
-    assert pad.calls == [((156, 120, 3),)] * 4
+    assert pad.calls == [(PAD_CROP_SHAPE,)] * 4
     assert backend.calls == 3  # percobaan PAD gagal tidak sampai embedding
     assert len(store.puts) == 1
     stored = store.puts[0][2]
@@ -497,7 +501,7 @@ def test_enroll_quality_gate_and_pose_window_filter_frames() -> None:
     assert result.poses == (Pose.FRONTAL,)
     assert result.missing_poses == (Pose.YAW_KIRI, Pose.YAW_KANAN)
     assert backend.calls == 1
-    assert pad.calls == [((156, 120, 3),)]
+    assert pad.calls == [(PAD_CROP_SHAPE,)]
     assert store.puts == []
     assert emitter.events == []
     assert pytest.approx(5.0) == DEFAULT_POSE_TOLERANCE_DEG

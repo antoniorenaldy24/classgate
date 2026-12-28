@@ -263,13 +263,19 @@ def test_model_files_must_match_manifest(tmp_path: Path) -> None:
     assert "detector, recognizer, pad" in attempt("models: []")
     digest = hashlib.sha256(b"isi").hexdigest()
 
-    def rows(detector: str, sha: str = digest) -> str:
+    def rows(detector: str, sha: str = digest, status: str = "terkunci") -> str:
         names = {"detector": detector, "recognizer": "r.onnx", "pad": "p.onnx"}
         return "models:\n" + "".join(
-            f"  - {{nama: x, versi: v1, peran: {role}, berkas: '{name}', sha256: '{sha}'}}\n"
+            f"  - {{nama: x, versi: v1, peran: {role}, status: {status}, berkas: '{name}',"
+            f" sha256: '{sha}'}}\n"
             for role, name in names.items()
         )
 
+    # Model yang belum dikunci tidak boleh dipakai untuk mendaftarkan wajah siswa.
+    for status in ("kandidat", "uji"):
+        assert "belum dikunci" in attempt(rows("d.onnx", status=status))
+    double = rows("d.onnx") + rows("e.onnx").removeprefix("models:\n")
+    assert "dua model detector" in attempt(double)
     assert "tidak valid" in attempt(rows("../d.onnx"))
     assert "belum ada" in attempt(rows("d.onnx"))
     for name in ("d.onnx", "r.onnx", "p.onnx"):

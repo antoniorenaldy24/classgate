@@ -180,6 +180,7 @@ def test_node_loader_uses_manifest_model_version(
                 "nama": f"contoh-{role}",
                 "versi": "tampilan-v1",
                 "peran": role,
+                "status": "terkunci",
                 "berkas": filename,
                 "sha256": sha256(payload),
             }
@@ -201,6 +202,32 @@ def test_node_loader_uses_manifest_model_version(
     assert loaded.detector == "detector"
     assert loaded.recognizer == "recognizer"
     assert loaded.pad == "pad"
+
+
+def test_repository_manifest_can_be_loaded_by_the_node(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Manifest asli memuat beberapa kandidat per peran; alat lab memakai yang ``uji``."""
+
+    from classgate_node.vision import models as vision_models
+
+    monkeypatch.setattr(vision_models, "_entry_path", lambda root, entry: entry["berkas"])
+    monkeypatch.setattr(
+        vision_models, "create_detector", lambda name, *, model_path: (name, model_path)
+    )
+    monkeypatch.setattr(vision_models, "create_recognizer", lambda name, path: (name, path))
+    monkeypatch.setattr(vision_models, "MiniFASNetPad", lambda path, **_: path)
+
+    loaded = vision_models.load_models(DEFAULT_MANIFEST, tau_pad=0.7, allow_trial=True)
+    assert loaded.detector == ("yunet", "yunet.onnx")
+    assert loaded.recognizer == ("sface-w600k", "sface.onnx")
+    assert loaded.pad == "minifasnet.onnx"
+
+    text = DEFAULT_MANIFEST.read_text(encoding="utf-8").replace("status: uji", "status: aneh", 1)
+    broken = tmp_path / "manifest.yaml"
+    broken.write_text(text, encoding="utf-8")
+    with pytest.raises(ModelRegistryError, match="status"):
+        load_manifest(broken)
 
 
 def test_hash_file_matches_hashlib(tmp_path: Path) -> None:

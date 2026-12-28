@@ -326,7 +326,7 @@ class TrackDecider:
         # kandidat_siswa_id untuk keperluan audit (PAD_ALERT). Urutan keputusan
         # tetap mengikuti SSOT §9.1: PAD diperiksa sebelum DETECTED.
         match = self._match(quality, roster)
-        skor_pad = self._score_pad(quality.crops)
+        skor_pad = self._score_pad(quality.pad_crops)
 
         if skor_pad < self.tau_pad:
             kandidat = match.siswa_id

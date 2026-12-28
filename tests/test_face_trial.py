@@ -1,0 +1,151 @@
+"""Uji alat ``tools.face_trial`` dengan model tiruan dan gambar sintetis."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from pathlib import Path
+
+import numpy as np
+import pytest
+from classgate_node.interfaces import FaceBox, Frame
+from classgate_node.vision.models import VisionModels
+
+from tools.face_trial import PERSON, FaceTrial, Record, record_line, summarize
+
+
+class Scene:
+    """Satu wajah tiruan yang letak dan arahnya diatur uji."""
+
+    def __init__(self) -> None:
+        self.index = 0
+        self.position: tuple[float, float] | None = None
+        self.turn = 0.0
+
+    def detect(self, frame: Frame) -> list[FaceBox]:
+        if self.position is None:
+            return []
+        x, y = self.position
+        nose = 60 + self.turn * 50
+        points = ((35, 50), (85, 50), (nose, 78), (42, 105), (78, 105))
+        return [FaceBox(x, y, 120, 150, 0.95, tuple((x + a, y + b) for a, b in points))]
+
+
+class Embedder:
+    model_version = "tiruan"
+
+    def __init__(self) -> None:
+        self.vector = np.array([1.0, 0.0], dtype=np.float32)
+
+    def embed(self, crops: Sequence[np.ndarray]) -> np.ndarray:
+        return np.stack([self.vector] * len(crops))
+
+
+class Liveness:
+    value = 0.9
+
+    def score(self, crops: Sequence[np.ndarray]) -> float:
+        return self.value
+
+
+class Rig:
+    def __init__(self) -> None:
+        self.scene, self.embedder, self.liveness = Scene(), Embedder(), Liveness()
+        self.now = 0.0
+        self.image = np.random.default_rng(5).integers(0, 255, (720, 1280, 3), dtype=np.uint8)
+        self.records: list[Record] = []
+        self.trial = FaceTrial(
+            VisionModels(self.scene, self.embedder, self.liveness),  # type: ignore[arg-type]
+            on_record=self.records.append,
+        )
+
+    def step(self, count: int = 1) -> str:
+        message = ""
+        for _ in range(count):
+            self.scene.index += 1
+            self.now += 1 / 12
+            minutes, seconds = divmod(self.now, 60)
+            ts = f"2026-12-28T09:{int(minutes):02d}:{seconds:06.3f}+07:00"
+            # MotionGate melewati gambar diam, jadi isinya digeser tiap frame.
+            image = np.roll(self.image, self.scene.index * 40, axis=1)
+            frame = Frame(image, ts, self.scene.index, 0)
+            message = self.trial.feed(frame, self.now).message
+        return message
+
+    def enroll(self) -> None:
+        self.scene.position = (500, 250)
+        for turn in (0.0, -0.27, 0.27):
+            self.scene.turn = turn
+            self.step(2)
+        self.scene.turn, self.scene.position = 0.0, None
+        self.step(20)
+
+    def walk(self, start: int = 80, stop: int = 560) -> None:
+        for y in range(start, stop, 20):
+            self.scene.position = (500, y)
+            self.step()
+        self.scene.position = None
+        self.step(50)
+
+
+@pytest.fixture
+def rig() -> Rig:
+    return Rig()
+
+
+def test_enrolls_three_poses_then_recognizes_a_passage(rig: Rig) -> None:
+    assert "Wajah belum terlihat" in rig.step()
+    rig.enroll()
+    assert not rig.trial.enrolling
+    assert rig.trial.templates.vectors[PERSON].shape == (3, 2)
+    rig.walk()
+    passage = rig.records[-1]
+    assert (passage["jenis"], passage["hasil"]) == ("lintasan", "DIKENALI")
+    assert passage["skor_kenal"] == pytest.approx(1.0)
+    assert passage["frame_layak"] >= 5 and passage["pad_potongan_rapat_median"] == 0.9
+
+
+def test_other_person_photo_and_stopping_short(rig: Rig) -> None:
+    rig.enroll()
+    rig.trial.set_label("orang lain")
+    rig.embedder.vector = np.array([0.2, 0.98], dtype=np.float32)
+    rig.walk()
+    rig.trial.set_label("foto cetak")
+    rig.liveness.value = 0.1
+    rig.walk()
+    rig.walk(stop=240)
+    assert [item["hasil"] for item in rig.records[-3:]] == [
+        "TIDAK DIKENALI",
+        "DITOLAK SEBAGAI FOTO",
+        "-",
+    ]
+    text = "\n".join(summarize(rig.records))
+    assert "orang lain: 1 lintasan; tidak dikenali 1; skor kenal 0.20-0.20" in text
+    assert "tidak melewati garis: 1" in text
+
+
+def test_photo_cannot_enroll_unless_the_check_is_switched_off(rig: Rig) -> None:
+    rig.liveness.value = 0.2
+    rig.scene.position = (500, 250)
+    assert "Dikira foto" in rig.step(5)
+    rig.enroll()
+    assert rig.trial.enrolling and not rig.trial.templates.vectors
+    rig.trial.enroll_check_pad = False
+    rig.trial.start_enrollment()
+    rig.enroll()
+    assert not rig.trial.enrolling
+    rig.trial.start_enrollment()
+    assert not rig.trial.templates.vectors  # daftar ulang menghapus wajah lama
+
+
+def test_nothing_is_written_and_log_lines_hold_numbers_only(
+    rig: Rig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """INV-01: tidak ada citra atau vektor yang keluar dari RAM."""
+
+    monkeypatch.chdir(tmp_path)
+    rig.enroll()
+    rig.walk()
+    assert list(tmp_path.iterdir()) == []
+    assert all(len(record_line(item)) < 600 for item in rig.records)
+    with pytest.raises(ValueError, match="angka"):
+        record_line({"gambar": "x" * 2000})

@@ -2,7 +2,7 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.13.0 |
+| Versi SSOT | 1.14.0 |
 | Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
@@ -570,6 +570,8 @@ OpenAPI dihasilkan otomatis di `/api/v1/openapi.json`; salinannya di-commit ke `
 | top-1 ≥ `tau_match` **dan** (top-1 − top-2) ≥ `delta_margin` | `DETECTED` | Hijau 1,5 s |
 | Selain itu | dihitung ke `UNMATCHED_COUNT` | Tanpa lampu |
 
+PAD menerima potongan **2,7 kali kotak wajah** (tepi kertas/layar ikut terlihat), dan wajah diselaraskan dari potongan itu, bukan dari crop rapat. Node hanya memuat model berstatus `terkunci` di `models/manifest.yaml`; status `uji` khusus alat lab.
+
 Pencocokan hanya terhadap **roster sesi aktif** (siswa opt-in kelas itu). Bila tidak ada sesi berjalan, roster = sesi berikutnya dalam 15 menit; bila tidak ada, lintasan diabaikan. Batas keputusan 3 s setelah melintas; crop dihapus dari memori setelah keputusan (INV-01).
 
 ### 9.2 Derivasi status per sesi (hub, StatusDeriver)
@@ -1032,6 +1034,7 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.4.0 | 16-12-2026 | Kelompok 11 | Alur kerja dilonggarkan: langsung di `develop`, tanpa PR/review/ruleset/`contract-change` wajib; review opsional; rilis `develop → main` tanpa PR |
 | 1.4.1 | 23-12-2026 | RPL | §9.7: pilihan tindak lanjut W-03, batas baca catatan privat, dan penayangan kartu DITAHAN (dari C300 §8.2 dan C200 UC-08) |
 | 1.12.0 | 23-12-2026 | RPL | §9.10: istilah tambahan, ukuran sasaran, dan kontras layar; §10.1: arti `sesi_ids` kosong pada izin |
+| 1.14.0 | 28-12-2026 | ST + SC (diambil alih) | §9.1: potongan masukan PAD dan penyelarasan; manifest model memakai `status`, node hanya memuat model `terkunci` |
 | 1.13.0 | 28-12-2026 | ST (diambil alih) | §13: gambar kamera yang terlambat > 1,5 s dilaporkan `DEGRADED` dan sambungan diulang |
 | 1.12.1 | 27-12-2026 | RPL | §4.3: latensi kamera boleh diukur lewat TCP 554 karena C100 dapat mengabaikan ICMP |
 | 1.11.0 | 23-12-2026 | RPL + ST (diambil alih) | §8.8: pemasangan node dengan kode, akun dari CSV, konsol Admin TI, persetujuan, dan aturan laporan; §10.3: penghapusan ESS dan lampiran |

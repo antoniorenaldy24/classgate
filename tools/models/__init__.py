@@ -41,7 +41,8 @@ _REQUIRED_FIELDS = frozenset(
         "sumber_unduh",
     }
 )
-_OPTIONAL_FIELDS = frozenset({"arsip_anggota", "sha256_arsip", "catatan"})
+_OPTIONAL_FIELDS = frozenset({"arsip_anggota", "sha256_arsip", "status", "catatan"})
+_ALLOWED_STATUS = frozenset({"kandidat", "uji", "terkunci"})
 _ALLOWED_FIELDS = _REQUIRED_FIELDS | _OPTIONAL_FIELDS
 _ALLOWED_ROLES = frozenset({"detector", "recognizer", "pad"})
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -66,6 +67,7 @@ class ModelEntry:
     sumber_unduh: str
     arsip_anggota: str | None = None
     sha256_arsip: str | None = None
+    status: str = "kandidat"
     catatan: str | None = None
 
     def target_path(self, dest_dir: Path = DEFAULT_DEST) -> Path:
@@ -211,6 +213,13 @@ def _parse_entry(item: object, index: int) -> ModelEntry:
             )
         sha256_arsip = _validate_sha256(sha256_arsip, "sha256_arsip", index)
 
+    status = _optional_text(item, "status", index) or "kandidat"
+    if status not in _ALLOWED_STATUS:
+        raise ModelRegistryError(
+            f"entri model ke-{index + 1}: 'status' harus salah satu dari "
+            + ", ".join(sorted(_ALLOWED_STATUS))
+        )
+
     return ModelEntry(
         nama=nama,
         versi=versi,
@@ -222,6 +231,7 @@ def _parse_entry(item: object, index: int) -> ModelEntry:
         sumber_unduh=sumber_unduh,
         arsip_anggota=arsip_anggota,
         sha256_arsip=sha256_arsip,
+        status=status,
         catatan=_optional_text(item, "catatan", index),
     )
 
@@ -248,6 +258,7 @@ def load_manifest(path: Path = DEFAULT_MANIFEST) -> tuple[ModelEntry, ...]:
     seen_names: set[str] = set()
     seen_versions: set[str] = set()
     seen_files: set[str] = set()
+    seen_chosen: set[tuple[str, str]] = set()
     for index, item in enumerate(raw_models):
         entry = _parse_entry(item, index)
         if entry.nama in seen_names:
@@ -256,6 +267,10 @@ def load_manifest(path: Path = DEFAULT_MANIFEST) -> tuple[ModelEntry, ...]:
             raise ModelRegistryError(f"model_version duplikat: {entry.model_version}")
         if entry.berkas in seen_files:
             raise ModelRegistryError(f"berkas model duplikat: {entry.berkas}")
+        if entry.status != "kandidat":
+            if (entry.peran, entry.status) in seen_chosen:
+                raise ModelRegistryError(f"dua model {entry.peran} berstatus {entry.status}")
+            seen_chosen.add((entry.peran, entry.status))
         seen_names.add(entry.nama)
         seen_versions.add(entry.model_version)
         seen_files.add(entry.berkas)

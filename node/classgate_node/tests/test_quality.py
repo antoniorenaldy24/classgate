@@ -19,7 +19,9 @@ from classgate_node.vision.quality import (
     CropQuality,
     QualityGate,
     QualityResult,
+    context_crop,
 )
+from classgate_node.vision.recognize import align_candidates, align_face
 
 TS = "2026-12-16T08:00:00.000+07:00"
 
@@ -391,3 +393,45 @@ def test_quality_gate_from_parameters_reads_ssot_defaults_and_overrides() -> Non
         QualityGate.from_parameters("bukan-mapping")  # type: ignore[arg-type]
     with pytest.raises(ValueError):
         QualityGate.from_parameters({"n_min": True})
+
+
+# --- potongan konteks -------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("box", "size", "origin"),
+    [
+        ((500, 300, 100, 120), (271, 325), (415, 198)),  # di tengah: 2,7 kali
+        ((0, 0, 100, 120), (270, 324), (0, 0)),  # di sudut: digeser, bukan dipotong
+        ((300, 100, 400, 500), (576, 720), (212, 0)),  # besar: dibatasi tinggi gambar
+    ],
+)
+def test_context_crop_surrounds_the_face(
+    box: tuple[int, int, int, int], size: tuple[int, int], origin: tuple[int, int]
+) -> None:
+    image = np.zeros((720, 1280, 3), dtype=np.uint8)
+    x, y, w, h = box
+    image[y : y + h, x : x + w] = 255
+    crop, (left, top) = context_crop(image, FaceBox(x, y, w, h, 0.9, ()))
+    assert abs(crop.shape[1] - size[0]) <= 1 and abs(crop.shape[0] - size[1]) <= 1
+    assert abs(left - origin[0]) <= 1 and abs(top - origin[1]) <= 1
+    inside = crop[y - top : y - top + h, x - left : x - left + w]
+    assert inside.min() == 255 and int((crop[..., 0] == 255).sum()) == w * h
+
+
+def test_pad_sees_context_and_alignment_has_no_black_border() -> None:
+    """Crop rapat membuat PAD menolak wajah asli dan pengenal melihat tepi hitam."""
+
+    image = np.random.default_rng(3).integers(60, 255, (720, 1280, 3), dtype=np.uint8)
+    points = ((570.0, 350.0), (630.0, 350.0), (600.0, 385.0), (578.0, 420.0), (622.0, 420.0))
+    box = FaceBox(535.0, 290.0, 130.0, 170.0, 0.95, points)
+    gate = QualityGate(n_min=1)
+    assert gate.observe(image, box, track_id=1).eligible
+    result = gate.finalize(1)
+    assert result.crops[0].shape[:2] == (170, 130)
+    assert result.pad_crops[0].shape[1] == pytest.approx(130 * 2.7, abs=1)
+    aligned = align_candidates(result.selected)[0]
+    # Pembulatan warpAffine boleh berbeda tipis karena titik asalnya digeser.
+    difference = np.abs(aligned.astype(int) - align_face(image, points).astype(int))
+    assert difference.mean() < 2
+    assert aligned.min() > 0

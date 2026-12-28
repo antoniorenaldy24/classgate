@@ -201,13 +201,20 @@ def align_face(image: object, landmarks: object) -> np.ndarray:
 
 
 def align_candidates(candidates: Sequence[CropCandidate]) -> list[np.ndarray]:
-    """Selaraskan crop hasil QualityGate memakai landmark relatif crop-nya."""
+    """Selaraskan crop hasil QualityGate memakai landmark relatif crop-nya.
+
+    Potongan konteks diutamakan: template ArcFace lebih lebar dari kotak wajah,
+    sehingga crop rapat menghasilkan tepi hitam yang tidak dikenal model.
+    """
 
     aligned: list[np.ndarray] = []
     for candidate in candidates:
         if not isinstance(candidate, CropCandidate):
             raise TypeError("kandidat harus berupa CropCandidate")
-        aligned.append(align_face(candidate.image, candidate.landmarks))
+        if candidate.context is None:
+            aligned.append(align_face(candidate.image, candidate.landmarks))
+        else:
+            aligned.append(align_face(candidate.context, candidate.context_landmarks))
     return aligned
 
 

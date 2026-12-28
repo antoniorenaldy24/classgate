@@ -21,6 +21,8 @@ from .pad import MiniFASNetPad
 from .recognize import create_recognizer
 
 ROLES: Final = ("detector", "recognizer", "pad")
+LOCKED: Final = "terkunci"
+TRIAL: Final = "uji"
 
 
 class ModelsUnavailable(Exception):
@@ -50,8 +52,13 @@ def _entry_path(root: Path, entry: Mapping[str, Any]) -> Path:
     return path
 
 
-def load_models(manifest: str | Path, *, tau_pad: float) -> VisionModels:
-    """Muat detector, recognizer, dan PAD; ``ModelsUnavailable`` bila belum lengkap."""
+def load_models(manifest: str | Path, *, tau_pad: float, allow_trial: bool = False) -> VisionModels:
+    """Muat detector, recognizer, dan PAD; ``ModelsUnavailable`` bila belum lengkap.
+
+    Manifest memuat beberapa kandidat per peran. Node hanya memakai yang berstatus
+    ``terkunci``; ``allow_trial`` (alat uji lab) juga menerima ``uji``, supaya wajah
+    siswa tidak pernah didaftarkan dengan model yang masih bisa berubah.
+    """
 
     path = Path(manifest)
     try:
@@ -60,13 +67,19 @@ def load_models(manifest: str | Path, *, tau_pad: float) -> VisionModels:
         raise ModelsUnavailable("manifest model tidak dapat dibaca") from exc
     entries: dict[str, Mapping[str, Any]] = {}
     for entry in document.get("models") or []:
-        if isinstance(entry, Mapping) and entry.get("peran") in ROLES:
-            if entry["peran"] in entries:
-                raise ModelsUnavailable(f"manifest memuat dua model {entry['peran']}")
-            entries[str(entry["peran"])] = entry
+        if not isinstance(entry, Mapping) or entry.get("peran") not in ROLES:
+            continue
+        role, status = str(entry["peran"]), entry.get("status")
+        if status != LOCKED and not (allow_trial and status == TRIAL):
+            continue
+        current = entries.get(role)
+        if current is not None and current.get("status") == status:
+            raise ModelsUnavailable(f"manifest memuat dua model {role} berstatus {status}")
+        if current is None or status == LOCKED:
+            entries[role] = entry
     missing = [role for role in ROLES if role not in entries]
     if missing:
-        raise ModelsUnavailable("model belum terdaftar: " + ", ".join(missing))
+        raise ModelsUnavailable("model belum dikunci di manifest: " + ", ".join(missing))
     paths = {role: _entry_path(path.parent, entry) for role, entry in entries.items()}
     try:
         return VisionModels(

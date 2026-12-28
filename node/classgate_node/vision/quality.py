@@ -120,10 +120,8 @@ def _parse_landmarks(landmarks: object) -> tuple[Point, ...] | None:
     return tuple(parsed)
 
 
-def _measure_pose(
-    landmarks: Sequence[Point],
-) -> tuple[float, float, float] | None:
-    """Kembalikan (yaw_deg, pitch_deg, frontality) atau None bila geometri rusak."""
+def _measure_pose(landmarks: Sequence[Point]) -> tuple[float, float] | None:
+    """Kembalikan (yaw_deg, pitch_deg) atau None bila geometri rusak."""
 
     eye_a = np.asarray(landmarks[0], dtype=np.float64)
     eye_b = np.asarray(landmarks[1], dtype=np.float64)
@@ -151,10 +149,19 @@ def _measure_pose(
     vertical_offset = float(np.dot(nose - (eye_mid + mouth_mid) / 2.0, face_unit))
     pitch_rad = math.atan2(vertical_offset, axis_len / 2.0)
 
-    yaw_deg = math.degrees(yaw_rad)
-    pitch_deg = math.degrees(pitch_rad)
-    frontality = max(0.0, min(1.0, math.cos(yaw_rad) * math.cos(pitch_rad)))
-    return yaw_deg, pitch_deg, frontality
+    return math.degrees(yaw_rad), math.degrees(pitch_rad)
+
+
+def _frontality(angle_deg: float, limit_deg: float) -> float:
+    """1 untuk wajah lurus, turun lurus sampai 0 di batas sudut.
+
+    Cosinus hampir datar (0,91 pada 25 derajat), sehingga wajah menyamping yang tajam
+    dulu memenuhi simpanan dan menahan gambar lurus yang datang belakangan.
+    """
+
+    if limit_deg <= 0.0:
+        return 1.0 if angle_deg == 0.0 else 0.0
+    return max(0.0, 1.0 - abs(angle_deg) / limit_deg)
 
 
 def full_view(frame: Frame, box: FaceBox) -> tuple[np.ndarray, FaceBox]:
@@ -460,7 +467,10 @@ class QualityGate:
                 height_px=crop_h,
                 sharpness=sharpness,
             )
-        yaw_deg, pitch_deg, frontality = pose
+        yaw_deg, pitch_deg = pose
+        frontality = _frontality(yaw_deg, self.max_yaw_deg) * _frontality(
+            pitch_deg, self.max_pitch_deg
+        )
         score = crop_w * sharpness * frontality
 
         reasons: list[str] = []

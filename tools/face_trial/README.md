@@ -30,6 +30,9 @@ uv run --env-file .env --all-packages python -m tools.face_trial
 cara daftar lama pada wajah yang sama. `detik_sejak_jelas` dihitung dari gambar layak pertama,
 `kecepatan_wajah` dalam lebar wajah per detik (0 berarti diam).
 
+`wajah-*-gambar.csv` berisi angka tiap gambar pada uji pengenalan (sudut, ketajaman, skor),
+untuk membandingkan cara memilih gambar. Tidak ada citra atau vektor di dalamnya.
+
 Lebar wajah dan skor memakai gambar asli kamera (1080p). Angka berakhiran `_720p` memakai
 gambar kecil sebagai pembanding. `sebab` menjelaskan lintasan yang wajahnya kurang jelas;
 `lintasan_terputus` menghitung lintasan lain yang hilang sebelum melewati garis.

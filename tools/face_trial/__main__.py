@@ -21,7 +21,17 @@ from classgate_node.vision.source import OpenCVFrameSource
 
 from tools.models import DEFAULT_MANIFEST
 
-from . import DIRECTIONS, LABELS, FaceTrial, Record, Sight, record_line, summarize, write_log
+from . import (
+    DIRECTIONS,
+    FRAME_COLUMNS,
+    LABELS,
+    FaceTrial,
+    Record,
+    Sight,
+    record_line,
+    summarize,
+    write_log,
+)
 
 VIEW = (960, 540)
 DARK, GOOD, BAD = "#101418", "#7ee2a8", "#ffb4a9"
@@ -103,6 +113,9 @@ class Window:
         self.root, self.camera, self.trial, self.log = root, camera, camera.trial, log
         self.results: queue.Queue[Record] = queue.Queue()
         self.trial.on_record = self.results.put
+        self.frames: queue.Queue[str] = queue.Queue()
+        self.trial.on_frame = self.frames.put
+        self.frame_log = log.with_name(log.stem + "-gambar.csv")
         self.trial.on_cue = lambda cue: beep(*CUES[cue])
         self.last_view = time.monotonic()
         self.photo: tk.PhotoImage | None = None
@@ -201,6 +214,7 @@ class Window:
     def refresh(self) -> None:
         while not self.results.empty():
             self._show_record(self.results.get())
+        self._write_frames()
         try:
             data, sight = self.camera.views.get_nowait()
         except queue.Empty:
@@ -255,6 +269,7 @@ class Window:
 
     def close(self) -> None:
         self.camera.source.close()
+        self._write_frames()
         lines = summarize(self.trial.records)
         for line in lines:
             self._write("RINGKASAN " + line)
@@ -262,6 +277,17 @@ class Window:
         self.root.destroy()
         print("\n".join(lines))
         print(f"Catatan (tanpa gambar): {self.log}")
+
+    def _write_frames(self) -> None:
+        lines = [self.frames.get() for _ in range(self.frames.qsize())]
+        if not lines:
+            return
+        if not self.frame_log.exists():
+            lines.insert(0, FRAME_COLUMNS)
+        try:
+            write_log(self.frame_log, "\n".join(lines))
+        except OSError as exc:
+            print(f"Angka per gambar gagal ditulis ({type(exc).__name__})", file=sys.stderr)
 
     def _write(self, line: str) -> None:
         """Catatan yang gagal ditulis tidak boleh menahan jendela tetap terbuka."""

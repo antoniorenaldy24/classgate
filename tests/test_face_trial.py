@@ -10,7 +10,7 @@ import pytest
 from classgate_node.interfaces import FaceBox, Frame
 from classgate_node.vision.models import VisionModels
 
-from tools.face_trial import PERSON, FaceTrial, Record, record_line, summarize
+from tools.face_trial import FRAME_COLUMNS, PERSON, FaceTrial, Record, record_line, summarize
 
 
 class Scene:
@@ -54,9 +54,11 @@ class Rig:
         self.full = False
         self.image = np.random.default_rng(5).integers(0, 255, (720, 1280, 3), dtype=np.uint8)
         self.records: list[Record] = []
+        self.frames: list[str] = []
         self.trial = FaceTrial(
             VisionModels(self.scene, self.embedder, self.liveness),  # type: ignore[arg-type]
             on_record=self.records.append,
+            on_frame=self.frames.append,
         )
 
     def step(self, count: int = 1) -> str:
@@ -198,6 +200,9 @@ def test_live_recognition_needs_no_line_and_counts_each_appearance_once(rig: Rig
         message = rig.step()
     assert message.startswith("DIKENALI dalam 0.")
     rig.step(40)
+    values = rig.frames[-1].split(",")
+    assert len(values) == len(FRAME_COLUMNS.split(",")) == 12  # angka saja, tanpa vektor
+    assert values[1:3] == ["biasa", "1"] and float(values[-1]) == pytest.approx(1.0)
     assert len(rig.records) == 1  # tetap berdiri tidak menghasilkan hasil baru
     row = rig.records[0]
     assert (row["jenis"], row["hasil"]) == ("langsung", "DIKENALI")

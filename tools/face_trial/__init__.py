@@ -87,6 +87,10 @@ DISTANCES_M: Final = (1.0, 1.5, 2.0, 3.0)
 FIRST_MOVE_S: Final = 12.0
 NEXT_MOVE_S: Final = 7.0
 MEASURE_S: Final = 4.0
+FRAME_COLUMNS: Final = (
+    "kemunculan,jenis,layak,detik,lebar_px,menoleh,menunduk,ketajaman,asli,"
+    "kenal_depan,kenal_kiri,kenal_kanan"
+)
 LIVE_GAP_S: Final = 0.8
 TAU_PAD: Final = 0.70
 Record = dict[str, Any]
@@ -218,6 +222,7 @@ class _Passage:
 class _Appearance:
     """Satu kemunculan wajah pada uji langsung, dari terlihat sampai hilang."""
 
+    number: int
     label: str
     started: float
     last_seen: float
@@ -266,6 +271,7 @@ class FaceTrial:
         size: tuple[int, int] = (1280, 720),
         on_record: Callable[[Record], None] = lambda _: None,
         on_cue: Callable[[str], None] = lambda _: None,
+        on_frame: Callable[[str], None] = lambda _: None,
         idle_s: float = 2.5,
         live: bool = False,
     ) -> None:
@@ -273,6 +279,8 @@ class FaceTrial:
         self.size = size
         self.on_record = on_record
         self.on_cue = on_cue
+        self.on_frame = on_frame
+        self._appearances = 0
         self.idle_s = idle_s
         self.live = live
         self.matcher = FaceMatcher()
@@ -500,9 +508,11 @@ class FaceTrial:
                 sight.message = "Siap. Silakan lewat di depan kamera."
             return
         if seen is None:
-            seen = self._appearance = _Appearance(self.label, now, now)
+            self._appearances += 1
+            seen = self._appearance = _Appearance(self._appearances, self.label, now, now)
         box = sight.boxes[0]
         seen.move(box, now)
+        self._log_frame(frame, box, sight, seen, now)
         if seen.recognized_s is None:
             seen.trace.add(seen.gate.observe(frame, box, track_id=0))
             if seen.clear_at is None and sight.quality.eligible:
@@ -513,7 +523,7 @@ class FaceTrial:
         if seen.recognized_s is not None:
             sight.good = True
             sight.message = f"DIKENALI dalam {seen.recognized_s:.1f} detik (skor {score:.2f})"
-        elif score is not None:
+        elif sight.quality.eligible and score is not None:
             sight.message = f"Belum dikenali: skor {score:.2f}, perlu {self.matcher.tau_match:.2f}"
         elif not sight.quality.eligible:
             sight.message = "Belum jelas: " + ", ".join(
@@ -521,6 +531,31 @@ class FaceTrial:
             )
         else:
             sight.message = "Mengenali..."
+
+    def _log_frame(
+        self, frame: Frame, box: FaceBox, sight: Sight, seen: _Appearance, now: float
+    ) -> None:
+        """Angka per gambar, untuk membandingkan cara memilih gambar tanpa menyimpan wajah."""
+
+        quality = sight.quality
+        assert quality is not None
+        if quality.yaw_deg is None or quality.pitch_deg is None:
+            return
+        image, scaled = full_view(frame, box)
+        vector = self.models.recognizer.embed([align_face(image, scaled.landmarks)])[0]
+        numbers = (
+            now - seen.started,
+            quality.width_px,
+            quality.yaw_deg,
+            quality.pitch_deg,
+            quality.sharpness,
+            -1.0 if sight.pad is None else sight.pad,
+            *(templates @ vector for templates in self.templates.vectors[PERSON]),
+        )
+        self.on_frame(
+            f"{seen.number},{seen.label},{int(quality.eligible)},"
+            + ",".join(f"{float(value):.3f}" for value in numbers)
+        )
 
     def _try(self, seen: _Appearance, now: float) -> None:
         quality = seen.gate.finalize(0)
@@ -736,6 +771,7 @@ __all__ = [
     "ATTACKS",
     "DIRECTIONS",
     "DISTANCES_M",
+    "FRAME_COLUMNS",
     "LABELS",
     "PERSON",
     "CachedDetector",

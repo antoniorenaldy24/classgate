@@ -148,9 +148,9 @@ def test_quality_pose_angles_and_reasons() -> None:
     assert "yaw_berlebih" in q_yaw.reasons
     assert q_yaw.yaw_deg is not None and q_yaw.yaw_deg > 25.0
     assert q_yaw.pitch_deg == pytest.approx(0.0, abs=1e-9)
-    assert q_yaw.frontality == pytest.approx(
-        math.cos(math.radians(q_yaw.yaw_deg)) * math.cos(math.radians(q_yaw.pitch_deg))
-    )
+    assert q_yaw.frontality == 0.0
+    half = gate.assess(image, frontal_box(nose_dx=48.0 * math.tan(math.radians(12.5))))
+    assert half.eligible and half.frontality == pytest.approx(0.5)
     assert gate.stored_count(1) == 0
 
     tilted = frontal_box(nose_dy=22.0)
@@ -176,6 +176,20 @@ def test_quality_pose_angles_and_reasons() -> None:
     q_blur = blunt_gate.observe(image, frontal_box(), track_id=4)
     assert q_blur.eligible is False
     assert "kurang_tajam" in q_blur.reasons
+
+
+def test_frontal_faces_replace_stored_side_faces() -> None:
+    """Siswa yang lama menyamping lalu menghadap kamera dinilai dari wajah lurusnya."""
+
+    image = synthetic_face_image()
+    soft = cv2.addWeighted(image, 0.75, np.full_like(image, 128), 0.25, 0)  # kurang tajam
+    gate = QualityGate(min_sharpness=1.0)
+    side = frontal_box(nose_dx=48.0 * math.tan(math.radians(20)))
+    for _ in range(30):
+        assert gate.observe(image, side, track_id=1).eligible
+    for _ in range(3):
+        assert gate.observe(soft, frontal_box(), track_id=1).eligible
+    assert [round(item.quality.yaw_deg or 0) for item in gate.finalize(1).selected] == [0, 0, 0]
 
 
 def test_looking_down_scenario_produces_t1_quality() -> None:

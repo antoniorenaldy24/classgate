@@ -401,6 +401,13 @@ def main(argv: list[str] | None = None) -> int:
         if not key_file.exists() and (folder / "data.json").exists():
             raise Sc02Error("kunci rekaman tidak ditemukan; jangan membuat kunci baru")
         store = Store(folder, load_or_create_key(key_file))
+    except PermissionError:
+        print(
+            f"GAGAL: Windows menolak program ini menulis ke {args.data}.\n"
+            "Lihat 'Folder rekaman ditolak' di tools/volunteer_trial/README.md.",
+            file=sys.stderr,
+        )
+        return 2
     except (OSError, ValueError) as exc:
         reason = str(exc) if isinstance(exc, Sc02Error) else type(exc).__name__
         print(f"GAGAL: folder rekaman tidak bisa dipakai ({reason}).", file=sys.stderr)

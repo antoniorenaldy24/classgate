@@ -52,5 +52,22 @@ menyetujui bagian C. Gambar ini tidak terenkripsi: hapus setelah masuk ke lapora
 | Klip, daftar relawan, label | `~/classgate-data/sc02/` |
 | Kunci pembuka | `~/classgate-data/kunci/sc02.key` |
 
+### Folder rekaman ditolak
+
+Bila muncul "Windows menolak program ini menulis", periksa label foldernya:
+
+```powershell
+icacls . | Select-String "Mandatory Label"
+```
+
+Bila tertulis `Low Mandatory Level`, Python di folder repo hanya boleh menulis di dalam repo.
+Buka satu folder rekaman saja untuknya; label repo tidak perlu diubah:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\classgate-data" | Out-Null; icacls "$HOME\classgate-data" /setintegritylevel "(OI)(CI)L"
+```
+
+Akibatnya, program lain yang berlabel Low juga bisa menulis atau menghapus isi folder itu.
+
 Tanpa kunci, rekaman tidak bisa dibuka lagi; simpan salinannya terpisah dari rekaman. Hapus
 keduanya setelah C500 selesai (SSOT §17).

@@ -225,3 +225,17 @@ def test_command_refuses_a_folder_inside_the_repo(capsys: pytest.CaptureFixture[
     assert main(["laporan", "--data", "var/uji-relawan"]) == 2
     assert "di luar repo" in capsys.readouterr().err
     assert not Path("var/uji-relawan").exists()
+
+
+def test_command_explains_a_refused_folder(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("tkinter", exc_type=ImportError)
+    import tools.volunteer_trial.__main__ as command
+
+    def refuse(path: Path) -> bytes:
+        raise PermissionError(5, "ditolak")
+
+    monkeypatch.setattr(command, "load_or_create_key", refuse)
+    assert command.main(["--data", "~/uji-ditolak", "--key-file", "~/uji-ditolak/kunci"]) == 2
+    assert "Folder rekaman ditolak" in capsys.readouterr().err

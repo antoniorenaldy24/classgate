@@ -92,6 +92,9 @@ FRAME_COLUMNS: Final = (
     "kenal_depan,kenal_kiri,kenal_kanan"
 )
 LIVE_GAP_S: Final = 0.8
+# Percobaan berikutnya mulai sendiri, jadi wajah atau kamera tidak perlu ditutup.
+LIVE_LIMIT_S: Final = 5.0
+LIVE_PAUSE_S: Final = 3.0
 TAU_PAD: Final = 0.70
 Record = dict[str, Any]
 
@@ -220,7 +223,7 @@ class _Passage:
 
 @dataclass
 class _Appearance:
-    """Satu kemunculan wajah pada uji langsung, dari terlihat sampai hilang."""
+    """Satu percobaan uji langsung: sampai ada hasil, atau sampai wajah hilang."""
 
     number: int
     label: str
@@ -232,6 +235,8 @@ class _Appearance:
     next_try: float = 0.0
     scores: Record = field(default_factory=dict)
     recognized_s: float | None = None
+    done_at: float | None = None
+    outcome: str = ""
     center: tuple[float, float] | None = None
     speeds: list[float] = field(default_factory=list)
 
@@ -495,12 +500,14 @@ class FaceTrial:
     # --- uji langsung -----------------------------------------------------
 
     def _recognize(self, frame: Frame, sight: Sight, now: float) -> None:
-        """Nilai wajah secepat node, tanpa garis pintu; satu hasil per kemunculan."""
+        """Nilai wajah secepat node, tanpa garis pintu; diulang sendiri setelah tiap hasil."""
 
         seen = self._appearance
         if seen is not None and now - seen.last_seen > LIVE_GAP_S:
             self._close_appearance(seen)
             seen = None
+        if seen is not None and seen.done_at is not None and now - seen.done_at >= LIVE_PAUSE_S:
+            seen = self._appearance = None
         if sight.quality is None:
             if len(sight.boxes) > 1:
                 sight.message = "Lebih dari satu wajah. Uji satu orang dulu."
@@ -513,16 +520,23 @@ class FaceTrial:
         box = sight.boxes[0]
         seen.move(box, now)
         self._log_frame(frame, box, sight, seen, now)
-        if seen.recognized_s is None:
+        if seen.done_at is None:
             seen.trace.add(seen.gate.observe(frame, box, track_id=0))
             if seen.clear_at is None and sight.quality.eligible:
                 seen.clear_at = now
             if now >= seen.next_try:
                 self._try(seen, now)
+            if (
+                seen.done_at is None
+                and seen.clear_at is not None
+                and now - seen.clear_at >= LIVE_LIMIT_S
+            ):
+                self._conclude(seen, now)
         score = seen.scores.get("skor_kenal")
-        if seen.recognized_s is not None:
-            sight.good = True
-            sight.message = f"DIKENALI dalam {seen.recognized_s:.1f} detik (skor {score:.2f})"
+        if seen.done_at is not None:
+            wait = max(0.0, LIVE_PAUSE_S - (now - seen.done_at))
+            sight.good = seen.recognized_s is not None
+            sight.message = f"{seen.outcome}. Ulang dalam {np.ceil(wait):.0f} detik"
         elif sight.quality.eligible and score is not None:
             sight.message = f"Belum dikenali: skor {score:.2f}, perlu {self.matcher.tau_match:.2f}"
         elif not sight.quality.eligible:
@@ -575,17 +589,27 @@ class FaceTrial:
         if match.matched and real >= TAU_PAD:
             assert seen.clear_at is not None
             seen.recognized_s = now - seen.clear_at
-            self._record_appearance(seen, "DIKENALI")
+            self._conclude(seen, now)
 
     def _close_appearance(self, seen: _Appearance) -> None:
         self._appearance = None
-        if seen.recognized_s is not None or seen.trace.frames < DEFAULT_N_MIN:
-            return
-        if not seen.scores:
+        if seen.done_at is None and seen.trace.frames >= DEFAULT_N_MIN:
+            self._conclude(seen, seen.last_seen)
+
+    def _conclude(self, seen: _Appearance, now: float) -> None:
+        seen.done_at = now
+        score = seen.scores.get("skor_kenal", 0.0)
+        if seen.recognized_s is not None:
+            seen.outcome = f"DIKENALI dalam {seen.recognized_s:.1f} detik (skor {score:.2f})"
+            self._record_appearance(seen, "DIKENALI")
+        elif not seen.scores:
+            seen.outcome = f"Wajah kurang jelas: {seen.trace.cause()}"
             self._record_appearance(seen, "WAJAH KURANG JELAS")
         elif seen.scores["skor_asli"] < TAU_PAD:
+            seen.outcome = f"Dikira foto (skor asli {seen.scores['skor_asli']:.2f})"
             self._record_appearance(seen, "DITOLAK SEBAGAI FOTO")
         else:
+            seen.outcome = f"Tidak dikenali (skor {score:.2f})"
             self._record_appearance(seen, "TIDAK DIKENALI")
 
     def _record_appearance(self, seen: _Appearance, result: str) -> None:

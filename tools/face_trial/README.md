@@ -15,8 +15,9 @@ uv run --env-file .env --all-packages python -m tools.face_trial
 
 1. Tekan **Saya setuju, mulai**, lalu ikuti tiga pose. Tiap pose yang tertangkap berbunyi.
 2. **Uji pengenalan** (langsung aktif setelah pendaftaran): lewat di depan kamera tanpa
-   berhenti. Tiap kali wajah muncul dinilai satu kali; keluar dari gambar ±1 detik untuk
-   mengulang. Garis pintu tidak dipakai.
+   berhenti. Satu percobaan paling lama 5 detik sejak wajah jelas, lalu diulang sendiri
+   setelah jeda 3 detik. Jangan menutup kamera: gambarnya berbintik saat dibuka lagi dan
+   lebih sering dikira foto. Garis pintu tidak dipakai.
 3. **Uji garis pintu** memakai aturan node yang sebenarnya. Sesuaikan garis pintu dan arah gerak wajah di gambar, lalu berjalan melewatinya.
    Satu bunyi tinggi: dikenali. Dua bunyi rendah: tidak dikenali, ditolak, atau kurang jelas.
 4. Ganti **Lintasan berikutnya** sebelum memakai masker, foto, dan seterusnya.

@@ -83,6 +83,7 @@ class HealthMonitor:
         self._stream_start = self._last_frame = monotonic()
         self._arrivals: deque[float] = deque()
         self._last_sample = self._last_edge = float("-inf")
+        self._late_at: float | None = None
         self._dark_since: float | None = None
         self._moved_hits = 0
         self._moved = False
@@ -131,6 +132,8 @@ class HealthMonitor:
                 self._stream_start = now
             self._last_frame = now
             self._arrivals.append(now)
+            if frame.late:
+                self._late_at = now
             while self._arrivals and self._arrivals[0] < now - FPS_WINDOW_S:
                 self._arrivals.popleft()
             settings, reference = self._settings, self._reference
@@ -197,6 +200,8 @@ class HealthMonitor:
                 return StatusKamera.MOVED, "tepi gambar berbeda dari referensi PQT"
             if self._fault is not None:
                 return StatusKamera.DEGRADED, self._fault
+            if self._late_at is not None and now - self._late_at < FPS_WINDOW_S:
+                return StatusKamera.DEGRADED, "gambar terlambat, jaringan kamera lambat"
             if now - self._stream_start >= FPS_WINDOW_S and fps < MIN_FPS:
                 return StatusKamera.DEGRADED, f"fps {fps:.1f}"
         return StatusKamera.OK, None

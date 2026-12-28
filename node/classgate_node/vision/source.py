@@ -6,6 +6,7 @@ Rujukan: SSOT §5.2.
 
 from __future__ import annotations
 
+import logging
 import os
 import threading
 import time
@@ -18,6 +19,9 @@ import numpy as np
 from classgate_common.timeutil import format_timestamp, now_wib
 
 from ..interfaces import Frame
+from .lag import LagMeter, steady_clock
+
+logger = logging.getLogger("classgate_node.source")
 
 
 class Capture(Protocol):
@@ -41,6 +45,13 @@ REMOTE_PREFIXES = ("rtsp://", "rtmp://", "http://", "https://")
 
 def _is_remote(source: str) -> bool:
     return source.lower().startswith(REMOTE_PREFIXES)
+
+
+def _position_s(capture: Capture) -> float:
+    """Jam putar video; 0 bila sumber tidak menyediakannya."""
+
+    getter = getattr(capture, "get", None)
+    return 0.0 if getter is None else float(getter(cv2.CAP_PROP_POS_MSEC)) / 1000.0
 
 
 def _open_capture(source: str | int) -> Capture:
@@ -81,8 +92,7 @@ class OpenCVFrameSource:
         reconnect_max_s: float = 5.0,
         loop_file: bool = False,
         capture_factory: CaptureFactory | None = None,
-        # perf_counter: time.monotonic di Windows hanya berganti tiap ±15 ms.
-        monotonic: Callable[[], float] = time.perf_counter,
+        monotonic: Callable[[], float] = steady_clock,
         sleep: Callable[[float], None] = time.sleep,
         now: Callable[[], datetime] = now_wib,
     ) -> None:
@@ -129,6 +139,7 @@ class OpenCVFrameSource:
         next_due: float | None = None
         backoff = self.reconnect_initial_s
         emit_interval = 1.0 / self.proc_fps
+        meter = LagMeter()
 
         try:
             while not self._stop.is_set():
@@ -145,6 +156,7 @@ class OpenCVFrameSource:
                         backoff = min(backoff * 2.0, self.reconnect_max_s)
                         continue
                     backoff = self.reconnect_initial_s
+                    meter = LagMeter()
                     with self._lock:
                         self._capture = capture
 
@@ -167,7 +179,8 @@ class OpenCVFrameSource:
                 with self._lock:
                     self._last_frame_at = read_at
 
-                if next_due is not None and read_at < next_due:
+                late = not self._is_file and meter.update(read_at, _position_s(capture))
+                if not late and next_due is not None and read_at < next_due:
                     dropped += 1
                     continue
 
@@ -181,6 +194,7 @@ class OpenCVFrameSource:
                     ts=format_timestamp(self._now()),
                     index=index,
                     dropped_before=dropped,
+                    late=late,
                 )
                 index += 1
                 dropped = 0
@@ -189,6 +203,13 @@ class OpenCVFrameSource:
                 due = read_at if next_due is None else next_due
                 next_due = max(due + emit_interval, read_at - emit_interval)
                 backoff = self.reconnect_initial_s
+                if late:
+                    # Gambar lama masih menumpuk di kamera; sambungan baru mulai dari sekarang.
+                    logger.warning("gambar terlambat %.1f s; menyambung ulang", meter.lag_s)
+                    capture.release()
+                    capture = None
+                    with self._lock:
+                        self._capture = None
         finally:
             with self._lock:
                 self._capture = None

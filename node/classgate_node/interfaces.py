@@ -18,6 +18,8 @@ class Frame:
     ts: str
     index: int
     dropped_before: int
+    late: bool = False
+    """Gambar terlambat terus-menerus; sumber akan menyambung ulang."""
 
 
 @dataclass(frozen=True)

@@ -2,7 +2,7 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.12.1 |
+| Versi SSOT | 1.13.0 |
 | Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
@@ -806,6 +806,7 @@ Hanya hostname portal dengan path `/portal/*`, `/api/v1/portal/*`, `/static/*`, 
 | Kunci | Nilai awal | Dikalibrasi di |
 |---|---|---|
 | `proc_fps` | 12 | Benchmark G-1 |
+| Keterlambatan gambar (`MAX_LAG_S`) | > 1,5 s selama 5 s → node menyambung ulang dan melapor `DEGRADED` 60 s | NF-01; stress test C100 28-12-2026 |
 | `proc_width` × `proc_height` | 1280 × 720 | G-1 |
 | `min_face_px` | 80 | PQT |
 | `max_yaw_deg` / `max_pitch_deg` | 25 / 20 | PQT |
@@ -1031,6 +1032,7 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.4.0 | 16-12-2026 | Kelompok 11 | Alur kerja dilonggarkan: langsung di `develop`, tanpa PR/review/ruleset/`contract-change` wajib; review opsional; rilis `develop → main` tanpa PR |
 | 1.4.1 | 23-12-2026 | RPL | §9.7: pilihan tindak lanjut W-03, batas baca catatan privat, dan penayangan kartu DITAHAN (dari C300 §8.2 dan C200 UC-08) |
 | 1.12.0 | 23-12-2026 | RPL | §9.10: istilah tambahan, ukuran sasaran, dan kontras layar; §10.1: arti `sesi_ids` kosong pada izin |
+| 1.13.0 | 28-12-2026 | ST (diambil alih) | §13: gambar kamera yang terlambat > 1,5 s dilaporkan `DEGRADED` dan sambungan diulang |
 | 1.12.1 | 27-12-2026 | RPL | §4.3: latensi kamera boleh diukur lewat TCP 554 karena C100 dapat mengabaikan ICMP |
 | 1.11.0 | 23-12-2026 | RPL + ST (diambil alih) | §8.8: pemasangan node dengan kode, akun dari CSV, konsol Admin TI, persetujuan, dan aturan laporan; §10.3: penghapusan ESS dan lampiran |
 | 1.10.0 | 23-12-2026 | ST (diambil alih) | §11.1, §12.3: path webhook lengkap dan sertifikat hub; `/api/v1/portal/izin` untuk wali murid lewat tunnel; hash `log_audit` memuat waktu |

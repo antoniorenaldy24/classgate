@@ -130,6 +130,18 @@ def test_person_at_door_once_is_not_moved() -> None:
     assert rig.statuses() == ["OK"]
 
 
+def test_late_pictures_are_degraded_for_a_minute() -> None:
+    """Fps masih wajar, tetapi sumber menandai gambarnya terlambat."""
+
+    rig = Rig()
+    rig.play(scene(), 70)
+    rig.monitor.observe(Frame(scene(), "", 0, 0, late=True))
+    rig.play(scene(), 50)
+    assert rig.monitor.status is StatusKamera.DEGRADED
+    rig.play(scene(), 15)
+    assert rig.statuses() == ["OK", "DEGRADED", "OK"]
+
+
 def test_low_fps_is_degraded_after_60_seconds() -> None:
     rig = Rig()
     rig.play(scene(), 59, fps=5)

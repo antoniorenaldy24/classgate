@@ -74,8 +74,17 @@ sekali, 40 detik, dengan pemandangan hampir diam. Pemakaian normal ±1,2 Mbps.
 | 6, 10, 20 s | Menyambung ulang; gambar kembali 1,2–2,1 s setelah jaringan kembali |
 
 - Di bawah ±1,2 Mbps gambar tertinggal dan keterlambatannya menumpuk.
-- **Celah:** pada 0,8–1,0 Mbps fps masih di atas batas `DEGRADED` (8), jadi HealthMonitor tidak melihat gambar yang terlambat ±6 s.
-  Cap waktu frame diambil saat gambar tiba, sehingga waktu lintas ikut terlambat.
+- Pada 0,8–1,0 Mbps fps masih di atas batas `DEGRADED` (8), jadi dulu HealthMonitor tidak melihat gambar yang terlambat ±6 s.
+  Sejak SSOT 1.13.0 node mengukur keterlambatan: > 1,5 s selama 5 s → `DEGRADED` dan menyambung ulang.
+
+| Setelah perbaikan | Ditandai terlambat | Status |
+|---|---|---|
+| 0,8 Mbps, 75 s | tiap ±13 s; paling terlambat 4,5 s | `DEGRADED` |
+| 1,2 dan 2,0 Mbps, 75 s | tidak | `OK` |
+| Ditahan 4 s | tidak | `OK` |
+| Tanpa batas, 15 menit di Windows | tidak | `OK` |
+| Tanpa batas, 10 menit di Ubuntu WSL2 | tidak | `OK` |
+
 - Belum diuji: sinyal lemah, Wi-Fi ramai, dan pemandangan dengan banyak gerakan (laju video akan naik).
 
 ## Cara mengisolasi: ubah satu hal per uji

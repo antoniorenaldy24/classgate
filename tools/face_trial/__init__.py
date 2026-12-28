@@ -13,6 +13,7 @@ import json
 import statistics
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import Executor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final
@@ -26,7 +27,7 @@ from classgate_node.enroll import (
     EnrollmentSession,
     Pose,
 )
-from classgate_node.interfaces import FaceBox, FaceDetector, Frame
+from classgate_node.interfaces import FaceBox, FaceDetector, Frame, Recognizer
 from classgate_node.vision.decide import DecisionKind, TrackDecision
 from classgate_node.vision.models import VisionModels
 from classgate_node.vision.pipeline import EARLY_RETRY_S, VisionPipeline
@@ -38,7 +39,12 @@ from classgate_node.vision.quality import (
     context_crop,
     full_view,
 )
-from classgate_node.vision.recognize import FaceMatcher, align_candidates, align_face
+from classgate_node.vision.recognize import (
+    FaceMatcher,
+    aggregate_embeddings,
+    align_candidates,
+    align_face,
+)
 
 PERSON: Final = "R01"
 KELAS: Final = "uji"
@@ -93,6 +99,8 @@ FRAME_COLUMNS: Final = (
 )
 LIVE_GAP_S: Final = 0.8
 # Percobaan berikutnya mulai sendiri, jadi wajah atau kamera tidak perlu ditutup.
+MAIN_MODEL: Final = "sface"
+TRY_COLUMNS: Final = "percobaan,jenis,model,detik,kenal,asli"
 LIVE_LIMIT_S: Final = 5.0
 LIVE_PAUSE_S: Final = 3.0
 TAU_PAD: Final = 0.70
@@ -222,6 +230,16 @@ class _Passage:
 
 
 @dataclass
+class _Try:
+    """Satu kali penilaian: potongan wajah (hanya di RAM), waktu, dan skornya."""
+
+    faces: list[np.ndarray]
+    seconds: float
+    score: float
+    real: float
+
+
+@dataclass
 class _Appearance:
     """Satu percobaan uji langsung: sampai ada hasil, atau sampai wajah hilang."""
 
@@ -239,6 +257,7 @@ class _Appearance:
     outcome: str = ""
     center: tuple[float, float] | None = None
     speeds: list[float] = field(default_factory=list)
+    tries: list[_Try] = field(default_factory=list)
 
     def move(self, box: FaceBox, now: float) -> None:
         """Kecepatan wajah dalam lebar wajah per detik; 0 berarti diam."""
@@ -279,12 +298,21 @@ class FaceTrial:
         on_frame: Callable[[str], None] = lambda _: None,
         idle_s: float = 2.5,
         live: bool = False,
+        compare: Mapping[str, Recognizer] | None = None,
+        on_try: Callable[[str], None] = lambda _: None,
+        background: Executor | None = None,
     ) -> None:
         self.models = models
         self.size = size
         self.on_record = on_record
         self.on_cue = on_cue
         self.on_frame = on_frame
+        # Model pembanding menilai potongan wajah yang sama; keputusan tetap dari model utama.
+        self.compare = dict(compare or {})
+        self.on_try = on_try
+        self.background = background
+        self.others = {name: MemoryTemplates() for name in self.compare}
+        self._other_sessions: list[EnrollmentSession] = []
         self._appearances = 0
         self.idle_s = idle_s
         self.live = live
@@ -323,13 +351,19 @@ class FaceTrial:
         self._reset_passages()
         self._session = self._begin(self.templates, DEFAULT_FRAMES_PER_POSE)
         self._single_session = self._begin(self.single, 1)
+        self._other_sessions = [
+            self._begin(self.others[name], DEFAULT_FRAMES_PER_POSE, recognizer)
+            for name, recognizer in self.compare.items()
+        ]
 
-    def _begin(self, store: MemoryTemplates, frames_per_pose: int) -> EnrollmentSession:
+    def _begin(
+        self, store: MemoryTemplates, frames_per_pose: int, recognizer: Recognizer | None = None
+    ) -> EnrollmentSession:
         store.delete(PERSON)
         mode = EnrollmentMode(
             roster={PERSON: True},
             detector=self.detector,
-            recognizer=self.models.recognizer,
+            recognizer=recognizer or self.models.recognizer,
             pad=self.models.pad,
             template_store=store,
             emitter=_Silent(),
@@ -507,6 +541,7 @@ class FaceTrial:
             self._close_appearance(seen)
             seen = None
         if seen is not None and seen.done_at is not None and now - seen.done_at >= LIVE_PAUSE_S:
+            self._compare_models(seen)
             seen = self._appearance = None
         if sight.quality is None:
             if len(sight.boxes) > 1:
@@ -520,6 +555,11 @@ class FaceTrial:
         box = sight.boxes[0]
         seen.move(box, now)
         self._log_frame(frame, box, sight, seen, now)
+        if seen.done_at is not None and self.compare and seen.clear_at is not None:
+            # Model lain dinilai dari seluruh lintasan, bukan hanya sampai SFace berhasil.
+            seen.gate.observe(frame, box, track_id=0)
+            if seen.next_try <= now < seen.clear_at + LIVE_LIMIT_S:
+                self._score(seen, now)
         if seen.done_at is None:
             seen.trace.add(seen.gate.observe(frame, box, track_id=0))
             if seen.clear_at is None and sight.quality.eligible:
@@ -571,22 +611,76 @@ class FaceTrial:
             + ",".join(f"{float(value):.3f}" for value in numbers)
         )
 
-    def _try(self, seen: _Appearance, now: float) -> None:
+    def _score(self, seen: _Appearance, now: float) -> _Try | None:
+        """Nilai potongan terbaik saat ini dengan model utama; None bila belum cukup jelas."""
+
         quality = seen.gate.finalize(0)
         if quality.t1:
-            return
+            return None
+        assert seen.clear_at is not None
         seen.next_try = now + EARLY_RETRY_S
         faces = align_candidates(quality.selected)
         match = self.matcher.match_crops(self.models.recognizer, faces, self.templates.vectors)
-        single = self.matcher.match_crops(self.models.recognizer, faces, self.single.vectors)
         real = float(self.models.pad.score(quality.pad_crops))
-        if match.skor_match >= seen.scores.get("skor_kenal", -1.0):
+        attempt = _Try(faces, now - seen.clear_at, match.skor_match, real)
+        if self.compare:
+            seen.tries.append(attempt)
+        return attempt
+
+    def _compare_models(self, seen: _Appearance) -> None:
+        """Serahkan potongan satu kemunculan ke model pembanding, lalu lupakan."""
+
+        tries, seen.tries = seen.tries, []
+        if not tries:
+            return
+        rosters = {name: dict(store.vectors) for name, store in self.others.items()}
+        if self.background is None:
+            self._score_others(seen.number, seen.label, tries, rosters)
+        else:
+            self.background.submit(self._score_others, seen.number, seen.label, tries, rosters)
+
+    def _score_others(
+        self,
+        number: int,
+        label: str,
+        tries: list[_Try],
+        rosters: Mapping[str, Mapping[str, np.ndarray]],
+    ) -> None:
+        # Model utama tidak dipanggil di sini: objek OpenCV tidak aman dipakai dua utas.
+        scores = {MAIN_MODEL: [attempt.score for attempt in tries]}
+        for name, recognizer in self.compare.items():
+            known: dict[bytes, np.ndarray] = {}
+            rows = scores[name] = []
+            for attempt in tries:
+                for face in attempt.faces:
+                    if face.tobytes() not in known:
+                        known[face.tobytes()] = recognizer.embed([face])[0]
+                mean = aggregate_embeddings([known[face.tobytes()] for face in attempt.faces])
+                rows.append(self.matcher.match_embedding(mean, rosters[name]).skor_match)
+        for name, values in scores.items():
+            for attempt, value in zip(tries, values, strict=True):
+                self.on_try(
+                    f"{number},{label},{name},{attempt.seconds:.3f},{value:.3f},{attempt.real:.3f}"
+                )
+        best = {name: round(max(values), 3) for name, values in scores.items()}
+        self._record({"jenis": "perbandingan", "hasil": "-", "label": label, "skor": best})
+
+    def _try(self, seen: _Appearance, now: float) -> None:
+        attempt = self._score(seen, now)
+        if attempt is None:
+            return
+        real = attempt.real
+        single = self.matcher.match_crops(
+            self.models.recognizer, attempt.faces, self.single.vectors
+        )
+        if attempt.score >= seen.scores.get("skor_kenal", -1.0):
             seen.scores = {
-                "skor_kenal": round(match.skor_match, 3),
+                "skor_kenal": round(attempt.score, 3),
                 "skor_kenal_1_gambar": round(single.skor_match, 3),
                 "skor_asli": round(real, 3),
             }
-        if match.matched and real >= TAU_PAD:
+        # Hanya satu orang terdaftar, jadi selisih ke orang kedua tidak berlaku.
+        if attempt.score >= self.matcher.tau_match and real >= TAU_PAD:
             assert seen.clear_at is not None
             seen.recognized_s = now - seen.clear_at
             self._conclude(seen, now)
@@ -595,6 +689,7 @@ class FaceTrial:
         self._appearance = None
         if seen.done_at is None and seen.trace.frames >= DEFAULT_N_MIN:
             self._conclude(seen, seen.last_seen)
+        self._compare_models(seen)
 
     def _conclude(self, seen: _Appearance, now: float) -> None:
         seen.done_at = now
@@ -626,6 +721,9 @@ class FaceTrial:
         assert self._session is not None
         if self._single_session is not None and not self._single_session.done:
             self._single_session.process_frame(frame)
+        for session in self._other_sessions:
+            if not session.done:
+                session.process_frame(frame)
         before = len(self._session.missing_poses)
         result = self._session.process_frame(frame)
         missing = self._session.missing_poses
@@ -751,6 +849,17 @@ def summarize(records: Sequence[Record]) -> list[str]:
                 text += f"; {name} {min(values):.2f}-{max(values):.2f}"
                 text += f" (median {statistics.median(values):.2f})"
         lines.append(text)
+    compared = [item for item in records if item["jenis"] == "perbandingan"]
+    for name in compared[0]["skor"] if compared else ():
+        parts = []
+        for label in LABELS:
+            values = [item["skor"][name] for item in compared if item["label"] == label]
+            if values:
+                parts.append(
+                    f"{label} {min(values):.2f}-{max(values):.2f}"
+                    f" (median {statistics.median(values):.2f}, n={len(values)})"
+                )
+        lines.append(f"model {name}: " + "; ".join(parts))
     missed = sum(item["jenis"] == "tidak melewati garis" for item in records)
     if missed:
         lines.append(f"wajah terlihat tetapi tidak melewati garis: {missed}")
@@ -797,7 +906,9 @@ __all__ = [
     "DISTANCES_M",
     "FRAME_COLUMNS",
     "LABELS",
+    "MAIN_MODEL",
     "PERSON",
+    "TRY_COLUMNS",
     "CachedDetector",
     "FaceTrial",
     "MemoryTemplates",

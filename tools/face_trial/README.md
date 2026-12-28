@@ -31,6 +31,10 @@ uv run --env-file .env --all-packages python -m tools.face_trial
 cara daftar lama pada wajah yang sama. `detik_sejak_jelas` dihitung dari gambar layak pertama,
 `kecepatan_wajah` dalam lebar wajah per detik (0 berarti diam).
 
+Bila `mobilefacenet.onnx` dan `iresnet50.onnx` sudah diunduh, keduanya menilai potongan wajah
+yang sama dan skornya ditulis ke `wajah-*-model.csv`. Keputusan di layar tetap dari SFace.
+Lisensi keduanya hanya untuk riset non-komersial.
+
 `wajah-*-gambar.csv` berisi angka tiap gambar pada uji pengenalan (sudut, ketajaman, skor),
 untuk membandingkan cara memilih gambar. Tidak ada citra atau vektor di dalamnya.
 

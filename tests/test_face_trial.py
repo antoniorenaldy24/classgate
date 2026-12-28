@@ -4,13 +4,22 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
 from classgate_node.interfaces import FaceBox, Frame
 from classgate_node.vision.models import VisionModels
 
-from tools.face_trial import FRAME_COLUMNS, PERSON, FaceTrial, Record, record_line, summarize
+from tools.face_trial import (
+    FRAME_COLUMNS,
+    PERSON,
+    TRY_COLUMNS,
+    FaceTrial,
+    Record,
+    record_line,
+    summarize,
+)
 
 
 class Scene:
@@ -48,7 +57,7 @@ class Liveness:
 
 
 class Rig:
-    def __init__(self) -> None:
+    def __init__(self, **options: Any) -> None:
         self.scene, self.embedder, self.liveness = Scene(), Embedder(), Liveness()
         self.now = 0.0
         self.full = False
@@ -59,6 +68,7 @@ class Rig:
             VisionModels(self.scene, self.embedder, self.liveness),  # type: ignore[arg-type]
             on_record=self.records.append,
             on_frame=self.frames.append,
+            **options,
         )
 
     def step(self, count: int = 1) -> str:
@@ -224,6 +234,29 @@ def test_live_recognition_needs_no_line_and_repeats_by_itself(rig: Rig) -> None:
     text = "\n".join(summarize(rig.records))
     assert "uji langsung biasa: dikenali 2 dari 2, median 0." in text
     assert "uji langsung orang lain: dikenali 0 dari 1; skor 0.20-0.20" in text
+
+
+def test_compared_models_score_the_same_faces_without_changing_the_result() -> None:
+    other = Embedder()
+    tries: list[str] = []
+    rig = Rig(compare={"lain": other}, on_try=tries.append)
+    rig.trial.set_live(True)
+    rig.enroll()
+    assert rig.trial.others["lain"].vectors[PERSON].shape == (3, 2)
+    rig.records.clear()
+    other.vector = np.array([0.6, 0.8], dtype=np.float32)
+    rig.scene.position = (300, 100)
+    rig.step(20)
+    rig.scene.position = None
+    rig.step(15)
+    assert [item["jenis"] for item in rig.records] == ["langsung", "perbandingan"]
+    assert rig.records[0]["hasil"] == "DIKENALI"
+    assert rig.records[1]["skor"] == {"sface": 1.0, "lain": 0.6}
+    rows = [line.split(",") for line in tries]
+    assert all(len(row) == len(TRY_COLUMNS.split(",")) for row in rows)
+    # Penilaian berlanjut setelah model utama berhasil, sama banyak untuk tiap model.
+    assert [row[2] for row in rows].count("lain") == len(rows) / 2 >= 2
+    assert "model lain: biasa 0.60-0.60 (median 0.60, n=1)" in summarize(rig.records)
 
 
 def test_live_test_rejects_a_photo_and_names_an_unclear_face(rig: Rig) -> None:

@@ -10,21 +10,25 @@ import threading
 import time
 import tkinter as tk
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tkinter import ttk
 
 import cv2
 import numpy as np
 from classgate_common.timeutil import now_wib
+from classgate_node.interfaces import Recognizer
 from classgate_node.vision.models import ModelsUnavailable, load_models
+from classgate_node.vision.recognize import create_recognizer
 from classgate_node.vision.source import OpenCVFrameSource
 
-from tools.models import DEFAULT_MANIFEST
+from tools.models import DEFAULT_MANIFEST, load_manifest, sha256_file
 
 from . import (
     DIRECTIONS,
     FRAME_COLUMNS,
     LABELS,
+    TRY_COLUMNS,
     FaceTrial,
     Record,
     Sight,
@@ -116,6 +120,9 @@ class Window:
         self.frames: queue.Queue[str] = queue.Queue()
         self.trial.on_frame = self.frames.put
         self.frame_log = log.with_name(log.stem + "-gambar.csv")
+        self.tries: queue.Queue[str] = queue.Queue()
+        self.trial.on_try = self.tries.put
+        self.try_log = log.with_name(log.stem + "-model.csv")
         self.trial.on_cue = lambda cue: beep(*CUES[cue])
         self.last_view = time.monotonic()
         self.photo: tk.PhotoImage | None = None
@@ -248,6 +255,10 @@ class Window:
         if record["jenis"] == "pendaftaran":
             beep((1000, 120)) if result != "SELESAI" else beep((900, 120), (1200, 120), (1500, 250))
             text = f"pendaftaran: {result.lower()}"
+        elif record["jenis"] == "perbandingan":
+            text = f"{record['label']}: skor per model " + "  ".join(
+                f"{name}={value:.2f}" for name, value in record["skor"].items()
+            )
         elif record["jenis"] == "jarak":
             text = (
                 f"jarak {result}: lebar {record['lebar_wajah_px']} px, "
@@ -269,6 +280,12 @@ class Window:
 
     def close(self) -> None:
         self.camera.source.close()
+        if self.trial.background is not None:
+            # Percobaan terakhir masih dihitung; tunggu supaya angkanya ikut tercatat.
+            self.camera.join(3)
+            self.trial.background.shutdown(wait=True)
+        while not self.results.empty():
+            self._show_record(self.results.get())
         self._write_frames()
         lines = summarize(self.trial.records)
         for line in lines:
@@ -279,13 +296,17 @@ class Window:
         print(f"Catatan (tanpa gambar): {self.log}")
 
     def _write_frames(self) -> None:
-        lines = [self.frames.get() for _ in range(self.frames.qsize())]
+        self._write_rows(self.frames, self.frame_log, FRAME_COLUMNS)
+        self._write_rows(self.tries, self.try_log, TRY_COLUMNS)
+
+    def _write_rows(self, rows: queue.Queue[str], path: Path, header: str) -> None:
+        lines = [rows.get() for _ in range(rows.qsize())]
         if not lines:
             return
-        if not self.frame_log.exists():
-            lines.insert(0, FRAME_COLUMNS)
+        if not path.exists():
+            lines.insert(0, header)
         try:
-            write_log(self.frame_log, "\n".join(lines))
+            write_log(path, "\n".join(lines))
         except OSError as exc:
             print(f"Angka per gambar gagal ditulis ({type(exc).__name__})", file=sys.stderr)
 
@@ -324,6 +345,20 @@ def ask_consent(root: tk.Tk) -> bool:
     return bool(answer.get())
 
 
+COMPARED = ("mobilefacenet-w600k", "iresnet50-w600k")
+
+
+def load_compared(manifest: Path) -> dict[str, Recognizer]:
+    """Model pembanding yang sudah diunduh dan cocok sidik jarinya; yang lain dilewati."""
+
+    found: dict[str, Recognizer] = {}
+    for entry in load_manifest(manifest):
+        path = entry.target_path(manifest.parent)
+        if entry.nama in COMPARED and path.is_file() and sha256_file(path) == entry.sha256:
+            found[entry.nama.removesuffix("-w600k")] = create_recognizer(entry.nama, path)
+    return found
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tools.face_trial", description=__doc__)
     parser.add_argument("--source", default="env:LAB_CAMERA_RTSP_URL", help="env:NAMA atau 0")
@@ -350,7 +385,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     log = args.out_dir / f"wajah-{now_wib():%Y%m%d-%H%M%S}.log"
     write_log(log, "MULAI uji wajah satu orang; hanya angka, tanpa gambar")
-    camera = Camera(OpenCVFrameSource(source), FaceTrial(models, live=True))
+    background = ThreadPoolExecutor(1, thread_name_prefix="pembanding")
+    trial = FaceTrial(
+        models, live=True, compare=load_compared(args.manifest), background=background
+    )
+    print("Model pembanding: " + (", ".join(trial.compare) or "tidak ada"))
+    camera = Camera(OpenCVFrameSource(source), trial)
     window = Window(root, camera, log)
     camera.start()
     root.mainloop()

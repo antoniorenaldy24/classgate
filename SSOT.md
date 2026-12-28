@@ -2,7 +2,7 @@
 
 | Butir | Nilai |
 |---|---|
-| Versi SSOT | 1.18.0 |
+| Versi SSOT | 1.19.0 |
 | Tanggal | 23 Desember 2026 |
 | Dokumen acuan | C100 (proposal), C200.01 (spesifikasi, rev 01), C300 (perancangan) |
 | Pemilik dokumen | Ketiga anggota tim (perubahan dicatat, lihat §16.6) |
@@ -919,6 +919,8 @@ Aturan L2:
 - **Uji kumpulan terbuka.** Hanya ±2/3 relawan didaftarkan; sisanya berperan sebagai orang tak terdaftar (guru/tamu) untuk mengukur salah identitas.
 - **Aturan tiga.** Klaim "FMR < 1%" butuh ≥ 300 perbandingan impostor tanpa salah terima. Contoh: 10 terdaftar × 10 lintasan × 9 impostor = 900 perbandingan.
 - **Margin latensi.** Di laptop, targetkan ≤ 0,75 s per siswa (separuh batas G-2) agar tetap aman di Xeon. Angka final hanya dari PC TU.
+- **Data bertahap.** Pengukuran boleh dimulai dengan ±10 relawan untuk ambang sementara; laporan wajib menulis kekurangannya terhadap target 15.
+- **Label dari operator.** Identitas dan arah dipilih operator sebelum orangnya berjalan (`tools/volunteer_trial`), bukan diambil dari hasil pengenalan.
 - Hasil L2 masuk `docs/c500/akurasi-internal.md` dan diberi label "internal, bukan lapangan".
 
 ---
@@ -984,7 +986,7 @@ Semua kolaborator boleh mengambil alih tugas siapa pun. Catat di kartu Trello, l
 ## 17. Kebijakan data uji
 
 1. **Repo dan CI hanya memakai data fiktif** (`contracts/fixtures/`): nama, NISN, nomor WA buatan.
-2. Rekaman wajah untuk pengembangan hanya dari **anggota tim dan relawan dewasa** (mahasiswa) yang menandatangani persetujuan tertulis (`docs/templates/persetujuan-relawan.md`), disimpan terenkripsi di folder bersama tim di luar Git, dan dihapus setelah C500. Relawan boleh menarik diri kapan saja; rekamannya dihapus dalam 7 hari. Dataset wajah publik hanya dipakai bila lisensinya mengizinkan, dan dicatat di `docs/datasets.md`. Path `tools/**/recordings/`, `*.mp4`, `*.avi`, `*.jpg`, `*.png` (kecuali `docs/` dan `hub/static/`) ada di `.gitignore`.
+2. Rekaman wajah untuk pengembangan hanya dari **anggota tim dan relawan dewasa** (mahasiswa) yang menandatangani persetujuan tertulis (`docs/templates/persetujuan-relawan.md`), disimpan terenkripsi di folder bersama tim di luar Git, dan dihapus setelah C500. Relawan boleh menarik diri kapan saja; rekamannya dihapus dalam 7 hari. Wajah relawan di laporan diburamkan kecuali ia menyetujui bagian C formulir; gambarnya tetap tidak masuk Git. Dataset wajah publik hanya dipakai bila lisensinya mengizinkan, dan dicatat di `docs/datasets.md`. Path `tools/**/recordings/`, `*.mp4`, `*.avi`, `*.jpg`, `*.png` (kecuali `docs/` dan `hub/static/`) ada di `.gitignore`.
 3. Data siswa asli hanya ada di hub dan node di sekolah. Tidak pernah diekspor ke laptop pribadi, Trello, chat, atau prompt AI.
 4. Rekaman PQT relawan (bila diizinkan) diperlakukan seperti butir 2 dan memerlukan persetujuan tertulis relawan.
 5. Uji WhatsApp nyata hanya ke nomor anggota tim, dan hanya setelah persetujuan sekolah; selain itu SHADOW.
@@ -1040,6 +1042,7 @@ Sistem dibangun dengan nilai bawaan; isu ditutup dengan memperbarui SSOT langsun
 | 1.16.0 | 28-12-2026 | ST + SC (diambil alih) | §9.1: keputusan `DETECTED` saat melintas; template rata-rata lima gambar per pose |
 | 1.17.0 | 28-12-2026 | ST + SC (diambil alih) | §9.1: frontalitas linier agar wajah lurus menggantikan wajah menyamping |
 | 1.18.0 | 28-12-2026 | ST + SC (diambil alih) | §9.1: pendaftaran memilih 5 dari 10 gambar per pose dan mengulang pose yang lemah |
+| 1.19.0 | 28-12-2026 | SC (diambil alih) | §15.1: uji relawan bertahap dan label dari operator; §17: gambar relawan di laporan hanya dengan izin terpisah |
 | 1.14.0 | 28-12-2026 | ST + SC (diambil alih) | §9.1: potongan masukan PAD dan penyelarasan; manifest model memakai `status`, node hanya memuat model `terkunci` |
 | 1.13.0 | 28-12-2026 | ST (diambil alih) | §13: gambar kamera yang terlambat > 1,5 s dilaporkan `DEGRADED` dan sambungan diulang |
 | 1.12.1 | 27-12-2026 | RPL | §4.3: latensi kamera boleh diukur lewat TCP 554 karena C100 dapat mengabaikan ICMP |

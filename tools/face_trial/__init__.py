@@ -140,6 +140,11 @@ class CachedDetector:
             self._last = (frame.index, list(self._detector.detect(frame)))
         return self._last[1]
 
+    def forget(self) -> None:
+        """Gambar dengan indeks yang sama sudah diganti isinya."""
+
+        self._last = None
+
 
 class MemoryTemplates:
     """Template hanya di RAM; hilang saat program ditutup."""

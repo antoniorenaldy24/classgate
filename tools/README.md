@@ -12,6 +12,8 @@ Subfolder:
 - `calibrate/` — kalibrasi ambang (SC-12); lihat `tools/calibrate/README.md`.
 - `face_trial/` — uji wajah satu orang tanpa menyimpan gambar; lihat
   `tools/face_trial/README.md`.
+- `volunteer_trial/` — uji relawan: rekaman terenkripsi, label, dan laporan akurasi; lihat
+  `tools/volunteer_trial/README.md`.
 - `field_accuracy/` — laporan akurasi lapangan C500 (SC-16); lihat
   `tools/field_accuracy/README.md`.
 - `lab/` — relay MediaMTX lab L1/L2 (J-06); lihat `tools/lab/README.md`.

@@ -30,6 +30,10 @@ Centang bagian yang disetujui:
   saya digunakan pada uji serangan foto cetak dan layar HP untuk menguji deteksi
   serangan PAD. Saya dapat memilih tidak ikut bagian B tanpa memengaruhi bagian
   A.
+- [ ] **C. Wajah tampil di laporan (opsional).** Saya mengizinkan gambar uji yang
+  memperlihatkan wajah saya dimuat di laporan dan presentasi capstone. Bila tidak
+  dicentang, wajah saya diburamkan. Laporan yang sudah dikumpulkan atau dibagikan
+  tidak selalu bisa ditarik kembali.
 
 ## Data yang dikumpulkan dan cara penggunaannya
 
@@ -46,7 +50,9 @@ Centang bagian yang disetujui:
 - **Penyimpanan:** rekaman dan foto uji disimpan dalam bentuk terenkripsi
   (AES-256-GCM) di folder bersama tim **di luar repo Git**. Kunci enkripsi
   disimpan terpisah dan hanya dapat diakses tim. Data tidak diunggah ke GitHub,
-  Trello, layanan cloud, atau dibagikan ke publik. Kamera tidak memakai
+  Trello, layanan cloud, atau dibagikan ke publik, kecuali gambar laporan yang
+  saya izinkan di bagian C. Rekaman dinilai oleh program di komputer tim dan tidak
+  dikirim ke layanan AI. Kamera tidak memakai
   microSD, penyimpanan awan Tapo Care, deteksi gerak, atau notifikasi.
 - **Retensi:** data disimpan sampai pengujian C500 selesai, lalu dihapus. Saya
   dapat menarik persetujuan kapan saja dengan menghubungi tim ClassGate; data

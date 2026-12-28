@@ -27,6 +27,18 @@ Kode pembantu ada di `tools/sc02/` (validasi label/serangan, pembuatan kunci,
 enkripsi/dekripsi, dan perekam RTSP terenkripsi). Lihat README alat untuk
 perintahnya.
 
+## Cara termudah: satu jendela
+
+[tools/volunteer_trial](../../tools/volunteer_trial/README.md) mengerjakan langkah 3 dan 5–8 di
+bawah sekaligus: mengisi data relawan, mendaftarkan wajah, merekam tiap lintasan terenkripsi,
+memberi label, lalu membuat laporan SC-19. Persetujuan (langkah 1), nama asli di formulir
+kertas (langkah 2), dan pintu tiruan (langkah 4) tetap dikerjakan manusia.
+
+**Bila baru ada ±10 relawan**, daftarkan 7 dan biarkan 3 tidak terdaftar. Dengan 10 lintasan
+masuk per orang ada 7×10×6 + 3×10×7 = 630 perbandingan orang lain, cukup untuk aturan tiga pada
+FMR < 1%. Itu cukup untuk ambang **sementara**. Karena orangnya sedikit, target 15 relawan tetap
+berlaku untuk angka akhir; tambahkan sisanya ke data yang sama kapan saja.
+
 ## Alur kerja (manusia)
 
 1. **Persetujuan.** Cetak [docs/templates/persetujuan-relawan.md](../templates/persetujuan-relawan.md),

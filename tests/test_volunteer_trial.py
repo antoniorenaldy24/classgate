@@ -1,0 +1,227 @@
+"""Uji alat ``tools.volunteer_trial`` dengan wajah tiruan; tidak ada gambar orang."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from pathlib import Path
+
+import numpy as np
+import pytest
+from classgate_node.interfaces import FaceBox, Frame
+from classgate_node.vision.models import VisionModels
+from classgate_node.vision.pipeline import parse_labels_csv
+from cryptography.exceptions import InvalidTag
+
+from tools.volunteer_trial import ENTER, LEAVE, Store, TrialError, VolunteerTrial, read_clip
+from tools.volunteer_trial.analyze import (
+    FACE,
+    PHOTO,
+    UNKNOWN,
+    attacks_csv,
+    clip_outcome,
+    evidence,
+    labels_csv,
+    match_samples,
+    report,
+    run,
+    tally,
+)
+
+KEY = bytes(range(32))
+# Terang gambar wajah membedakan orang; setelah JPEG nilainya tetap.
+LEVELS = {"R01": 90, "R02": 200, "R03": 145, "foto": 40}
+
+
+class Scene:
+    """Kotak wajah per waktu, jadi putar ulang memberi deteksi yang sama."""
+
+    def __init__(self) -> None:
+        self.faces: dict[str, list[FaceBox]] = {}
+
+    def detect(self, frame: Frame) -> list[FaceBox]:
+        return self.faces.get(frame.ts, [])
+
+
+class Embedder:
+    model_version = "tiruan"
+    vectors = {90: (1.0, 0.0, 0.0), 200: (0.0, 1.0, 0.0), 145: (0.4, 0.3, 0.87), 40: (1, 0, 0)}
+
+    def embed(self, crops: Sequence[np.ndarray]) -> np.ndarray:
+        levels = [min(self.vectors, key=lambda v, c=crop: abs(v - c.mean())) for crop in crops]
+        return np.array([self.vectors[level] for level in levels], dtype=np.float32)
+
+
+class Liveness:
+    def score(self, crops: Sequence[np.ndarray]) -> float:
+        return 0.1 if np.mean([crop.mean() for crop in crops]) < 65 else 0.95
+
+
+class Rig:
+    def __init__(self, folder: Path) -> None:
+        self.scene = Scene()
+        self.models = VisionModels(self.scene, Embedder(), Liveness())  # type: ignore[arg-type]
+        self.store = Store(folder, KEY)
+        self.trial = VolunteerTrial(self.models, self.store)
+        self.index, self.now = 0, 0.0
+        noise = np.random.default_rng(3).integers(-35, 36, (360, 640, 1), dtype=np.int16)
+        self.noise = np.repeat(np.repeat(noise, 2, axis=0), 2, axis=1)
+
+    def step(self, faces: Sequence[tuple[str, int, int]] = (), turn: float = 0.0) -> str:
+        self.index += 1
+        self.now += 1 / 12
+        minutes, seconds = divmod(self.now, 60)
+        ts = f"2026-12-29T09:{int(minutes):02d}:{seconds:06.3f}+07:00"
+        noise = np.roll(self.noise, self.index * 40, axis=1)
+        image = np.full((720, 1280, 1), 128, dtype=np.int16)
+        boxes = []
+        for look, x, y in faces:
+            image[max(0, y - 130) : y + 290, max(0, x - 130) : x + 260] = LEVELS[look]
+            points = ((35, 50), (85, 50), (60 + turn * 50, 78), (42, 105), (78, 105))
+            places = tuple((x + a, y + b) for a, b in points)
+            boxes.append(FaceBox(x, y, 120, 150, 0.95, places))
+        self.scene.faces[ts] = boxes
+        pixels = np.clip(image + noise, 0, 255).astype(np.uint8)
+        frame = Frame(np.repeat(pixels, 3, axis=2), ts, self.index, 0)
+        return self.trial.feed(frame, self.now).message
+
+    def person(self, look: str = "", **traits: bool) -> str:
+        code = self.store.add_person(signed=True, **{"terdaftar": True, **traits}).kode
+        if self.store.people[code].terdaftar:
+            self.trial.start_enrollment(code, self.now)
+            for turn in (0.0, -0.27, 0.27):
+                for _ in range(20):
+                    self.step([(look or code, 500, 250)], turn)
+        return code
+
+    def walk(
+        self,
+        code: str,
+        *,
+        kind: str = ENTER,
+        look: str = "",
+        variation: str = "jalan biasa",
+        partner: str = "",
+    ) -> None:
+        self.trial.start_passage(kind, code, variation, self.now, partner)
+        path = range(80, 560, 20) if kind != LEAVE else range(540, 60, -20)
+        for y in path:
+            faces = [(look or code, 300 if partner else 500, y)]
+            if partner:
+                faces.append((partner, 800, y))
+            self.step(faces)
+        for _ in range(30):
+            self.step()
+        assert not self.trial.recording
+
+
+@pytest.fixture
+def rig(tmp_path: Path) -> Rig:
+    return Rig(tmp_path / "sc02")
+
+
+def test_one_encrypted_clip_per_passage_and_withdrawal(rig: Rig) -> None:
+    code = rig.person()
+    assert rig.store.enrolled(code), rig.trial.message
+    rig.walk(code)
+    clip = rig.store.clips[-1]
+    assert (clip.jenis, clip.orang, clip.melewati_garis) == (ENTER, ("R01",), True)
+    assert "R01 masuk 1/10 tersimpan." in rig.trial.message
+    data = rig.store.path(clip).read_bytes()
+    assert b"\xff\xd8\xff\xe0\x00\x10JFIF" not in data
+    assert len(list(read_clip(rig.store.path(clip), KEY))) == clip.gambar
+    with pytest.raises((InvalidTag, ValueError)):
+        list(read_clip(rig.store.path(clip), bytes(32)))
+
+    again = Store(rig.store.root, KEY)
+    assert again.people == rig.store.people and again.clips == rig.store.clips
+    assert again.withdraw(code) == 2
+    assert not list((rig.store.root / "klip").iterdir())
+    assert not Store(rig.store.root, KEY).people
+
+
+def test_refuses_what_the_consent_or_the_plan_does_not_allow(rig: Rig) -> None:
+    with pytest.raises(TrialError, match="ditandatangani"):
+        rig.store.add_person(signed=False, terdaftar=True)
+    known = rig.store.add_person(signed=True, terdaftar=True).kode
+    stranger = rig.store.add_person(signed=True, terdaftar=False).kode
+    with pytest.raises(TrialError, match="Daftarkan wajah"):
+        rig.trial.start_passage(ENTER, known, "jalan biasa", 0.0)
+    with pytest.raises(TrialError, match="sengaja tidak"):
+        rig.trial.start_enrollment(stranger, 0.0)
+    with pytest.raises(TrialError, match="anggota tim"):
+        rig.trial.start_passage("foto cetak", stranger, "jalan biasa", 0.0)
+    with pytest.raises(TrialError, match="relawan kedua"):
+        rig.trial.start_passage(ENTER, stranger, "berdua", 0.0, stranger)
+    rig.trial.start_enrollment(known, rig.now)
+    rig.step([("R01", 500, 250)])
+    rig.trial.stop()
+    assert not rig.store.clips and not list((rig.store.root / "klip").iterdir())
+
+
+def test_report_measures_right_wrong_and_fake(rig: Rig) -> None:
+    first = rig.person(tim=True, boleh_tampil=True)
+    second = rig.person(kacamata=True)
+    stranger = rig.person(terdaftar=False)
+    for code in (first, second, stranger):
+        rig.walk(code)
+        rig.walk(code, kind=LEAVE)
+    rig.walk(first, variation="berdua", partner=second)
+    rig.walk(first, kind="foto cetak", look="foto")
+    # Label operator menang: wajah R02 yang dilabeli R01 harus terhitung tertukar.
+    rig.walk(first, look="R02")
+
+    data = run(rig.store, rig.models, {"pembanding": Embedder()})  # type: ignore[dict-item]
+    results = [clip_outcome(result, "sface") for result in data.results]
+    assert (results[0].result, results[0].person) == (FACE, first)
+    assert results[1].result != FACE  # keluar
+    assert (results[2].result, results[2].person) == (FACE, second)
+    assert results[4].result == UNKNOWN
+    assert results[7].result == PHOTO
+    pair = {
+        track.final and max(track.final.scores["sface"].items(), key=lambda i: i[1])[0]
+        for track in data.results[6].tracks
+    }
+    assert pair == {first, second}
+    assert tally(data, "sface") == {
+        "terdaftar": 3,
+        "benar": 2,
+        "salah_orang": 1,
+        "gagal": 0,
+        "tak_terdaftar": 1,
+        "asing_dikenali": 0,
+    }
+    # Ambang yang terlalu rendah menerima orang tak terdaftar (skor 0,4).
+    assert tally(data, "sface", tau_match=0.36)["asing_dikenali"] == 1
+    assert {sample.source for sample in match_samples(data, "sface")} == {first, second, stranger}
+
+    text, summary = report(data, machine="uji", today="2026-12-29")
+    assert "Internal, bukan lapangan" in text and "Relawan 3 dari target 15." in text
+    assert "relawan berkacamata" in text and "foto cetak | 1 | 0/1" in text
+    assert set(summary["model"]) == {"sface", "pembanding"}
+
+    labels = parse_labels_csv(labels_csv(data))
+    assert len(labels) == 9 and {label.identitas for label in labels} == {"R01", "R02", "R03"}
+    assert attacks_csv(data).splitlines()[1].endswith(f"{first},foto_cetak,")
+
+
+def test_evidence_blurs_unless_allowed(rig: Rig, tmp_path: Path) -> None:
+    import cv2
+
+    for allowed in (True, False):
+        rig.walk(rig.person(boleh_tampil=allowed))
+    spread = {}
+    for path in evidence(rig.store, rig.models, rig.store.root / "bukti"):
+        image = cv2.imread(str(path))
+        spread[path.stem] = float(image[130:180, 535:585].std())
+    assert spread["R01"] > 10 > spread["R02"]
+    rig.store.withdraw("R01")
+    assert not (rig.store.root / "bukti" / "R01.jpg").exists()
+
+
+def test_command_refuses_a_folder_inside_the_repo(capsys: pytest.CaptureFixture[str]) -> None:
+    pytest.importorskip("tkinter", exc_type=ImportError)
+    from tools.volunteer_trial.__main__ import main
+
+    assert main(["laporan", "--data", "var/uji-relawan"]) == 2
+    assert "di luar repo" in capsys.readouterr().err
+    assert not Path("var/uji-relawan").exists()

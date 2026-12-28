@@ -29,14 +29,15 @@ class Scene:
         self.index = 0
         self.position: tuple[float, float] | None = None
         self.turn = 0.0
+        self.second: tuple[float, float] | None = None
 
     def detect(self, frame: Frame) -> list[FaceBox]:
-        if self.position is None:
-            return []
-        x, y = self.position
         nose = 60 + self.turn * 50
         points = ((35, 50), (85, 50), (nose, 78), (42, 105), (78, 105))
-        return [FaceBox(x, y, 120, 150, 0.95, tuple((x + a, y + b) for a, b in points))]
+        return [
+            FaceBox(x, y, 120, 150, 0.95, tuple((x + a, y + b) for a, b in points))
+            for x, y in filter(None, (self.position, self.second))
+        ]
 
 
 class Embedder:
@@ -44,9 +45,11 @@ class Embedder:
 
     def __init__(self) -> None:
         self.vector = np.array([1.0, 0.0], dtype=np.float32)
+        self.bright = np.array([0.0, 1.0], dtype=np.float32)
 
     def embed(self, crops: Sequence[np.ndarray]) -> np.ndarray:
-        return np.stack([self.vector] * len(crops))
+        # Wajah kedua digambar lebih terang, jadi vektornya bisa dibedakan.
+        return np.stack([self.bright if crop.mean() > 170 else self.vector for crop in crops])
 
 
 class Liveness:
@@ -80,6 +83,10 @@ class Rig:
             ts = f"2026-12-28T09:{int(minutes):02d}:{seconds:06.3f}+07:00"
             # MotionGate melewati gambar diam, jadi isinya digeser tiap frame.
             image = np.roll(self.image, self.scene.index * 40, axis=1)
+            if self.scene.second is not None:
+                x, y = (int(value) for value in self.scene.second)
+                patch = image[max(0, y - 100) : y + 260, max(0, x - 100) : x + 230]
+                patch[:] = 155 + patch // 3
             full = np.repeat(np.repeat(image, 2, axis=0), 2, axis=1) if self.full else None
             frame = Frame(image, ts, self.scene.index, 0, full=full)
             message = self.trial.feed(frame, self.now).message
@@ -208,13 +215,14 @@ def test_live_recognition_needs_no_line_and_repeats_by_itself(rig: Rig) -> None:
     for x in range(300, 700, 40):  # berjalan menyamping, tidak melewati garis apa pun
         rig.scene.position = (x, 100)
         message = rig.step()
-    assert message.startswith("DIKENALI dalam 0.")
+    assert message.startswith("Orang 1 DIKENALI dalam 0.")
     assert "Ulang dalam" in rig.step(20)
     assert len(rig.records) == 1  # jeda: belum ada percobaan baru
     rig.step(30)  # tetap berdiri, tanpa menutup wajah atau kamera
     values = rig.frames[-1].split(",")
-    assert len(values) == len(FRAME_COLUMNS.split(",")) == 12  # angka saja, tanpa vektor
-    assert values[1:3] == ["biasa", "1"] and float(values[-1]) == pytest.approx(1.0)
+    assert len(values) == len(FRAME_COLUMNS.split(",")) == 13  # angka saja, tanpa vektor
+    assert values[1:3] == ["biasa", "1"] and float(values[-3]) == pytest.approx(1.0)
+    assert values[-1] == PERSON
     assert [item["hasil"] for item in rig.records] == ["DIKENALI"] * 2
     row = rig.records[0]
     assert (row["jenis"], row["hasil"]) == ("langsung", "DIKENALI")
@@ -285,3 +293,62 @@ def test_nothing_is_written_and_log_lines_hold_numbers_only(
     assert all(len(record_line(item)) < 600 for item in rig.records)
     with pytest.raises(ValueError, match="angka"):
         record_line({"gambar": "x" * 2000})
+
+
+def enroll_two(rig: Rig) -> None:
+    rig.enroll()
+    embedders = [rig.embedder, *rig.trial.compare.values()]
+    first = [item.vector for item in embedders]
+    for item in embedders:
+        item.vector = item.bright
+    rig.trial.start_enrollment(add=True)
+    rig.enroll()
+    for item, vector in zip(embedders, first, strict=True):
+        item.vector = vector
+    rig.records.clear()
+
+
+def test_adding_a_person_keeps_the_first_and_restarting_clears_all(rig: Rig) -> None:
+    enroll_two(rig)
+    assert set(rig.trial.templates.vectors) == {"R01", "R02"}
+    rig.trial.start_enrollment()
+    assert rig.trial.templates.vectors == {}
+
+
+def test_two_people_in_one_picture_are_each_recognized() -> None:
+    rig = Rig(compare={"lain": Embedder()})
+    rig.trial.set_live(True)
+    enroll_two(rig)
+    rig.scene.position, rig.scene.second = (200, 250), (800, 250)
+    message = rig.step(14)
+    assert "2 wajah" in message and "Orang 1" in message and "Orang 2" in message
+    rig.scene.position = rig.scene.second = None
+    rig.step(15)
+    live = [item for item in rig.records if item["jenis"] == "langsung"]
+    assert sorted((item["hasil"], item["orang"]) for item in live) == [
+        ("DIKENALI", "Orang 1"),
+        ("DIKENALI", "Orang 2"),
+    ]
+    assert all(item["skor_orang_lain"] == 0.0 for item in live)
+    assert "model lain: skor ke orang terdaftar lain 0.00-0.00" in "\n".join(summarize(rig.records))
+
+
+def test_a_stranger_beside_a_registered_person_stays_unknown() -> None:
+    rig = Rig()
+    rig.trial.set_live(True)
+    rig.enroll()
+    rig.records.clear()
+    rig.scene.position, rig.scene.second = (200, 250), (800, 250)
+    rig.step(75)
+    results = {item.get("orang", "-"): item["hasil"] for item in rig.records}
+    assert results == {"Orang 1": "DIKENALI", "-": "TIDAK DIKENALI"}
+
+
+def test_faces_too_alike_are_not_given_a_name() -> None:
+    rig = Rig()
+    rig.trial.set_live(True)
+    rig.embedder.bright = np.array([0.999, 0.04], dtype=np.float32)
+    enroll_two(rig)
+    rig.scene.position = (200, 250)
+    rig.step(75)
+    assert {item["hasil"] for item in rig.records} == {"TIDAK DIKENALI"}

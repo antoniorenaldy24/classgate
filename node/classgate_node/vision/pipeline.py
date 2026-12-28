@@ -561,7 +561,7 @@ def _box_iou(track: Track, box: FaceBox) -> float:
     return float(inter / union)
 
 
-def _associate_detections(
+def associate_detections(
     tracks: Sequence[Track],
     detections: Sequence[FaceBox],
 ) -> dict[int, FaceBox]:
@@ -943,7 +943,7 @@ class VisionPipeline:
         detections = list(self.detector.detect(working))
         self.stats.detections += len(detections)
         tracks = list(self.tracker.update(detections, ts=frame.ts))
-        associated = _associate_detections(tracks, detections)
+        associated = associate_detections(tracks, detections)
 
         seen: set[int] = set()
         for track in tracks:

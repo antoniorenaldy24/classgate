@@ -20,6 +20,10 @@ uv run --env-file .env --all-packages python -m tools.face_trial
    lebih sering dikira foto. Garis pintu tidak dipakai.
 3. **Uji garis pintu** memakai aturan node yang sebenarnya. Sesuaikan garis pintu dan arah gerak wajah di gambar, lalu berjalan melewatinya.
    Satu bunyi tinggi: dikenali. Dua bunyi rendah: tidak dikenali, ditolak, atau kurang jelas.
+   Beberapa orang boleh tampil bersamaan; tiap wajah dilacak dan dinilai sendiri seperti di
+   node, dan hasilnya ditulis di atas kotaknya. **Tambah orang** mendaftarkan orang berikutnya
+   (paling banyak lima) setelah ia menyetujui sendiri; saat mendaftar hanya satu wajah boleh
+   terlihat. `skor_orang_lain` adalah skor wajah itu ke orang terdaftar lain.
 4. Ganti **Lintasan berikutnya** sebelum memakai masker, foto, dan seterusnya.
 5. **Ukur jarak**: tandai lantai di 1, 1,5, 2, dan 3 m dari kamera, tekan tombolnya, lalu ke
    tanda 1 m. Bunyi panjang: diam dan lihat ke kamera. Dua bunyi pendek: pindah ke tanda

@@ -30,7 +30,7 @@ from classgate_node.enroll import (
 from classgate_node.interfaces import FaceBox, FaceDetector, Frame, Recognizer
 from classgate_node.vision.decide import DecisionKind, TrackDecision
 from classgate_node.vision.models import VisionModels
-from classgate_node.vision.pipeline import EARLY_RETRY_S, VisionPipeline
+from classgate_node.vision.pipeline import EARLY_RETRY_S, VisionPipeline, associate_detections
 from classgate_node.vision.quality import (
     DEFAULT_MIN_FACE_PX,
     DEFAULT_N_MIN,
@@ -41,12 +41,15 @@ from classgate_node.vision.quality import (
 )
 from classgate_node.vision.recognize import (
     FaceMatcher,
+    MatchResult,
     aggregate_embeddings,
     align_candidates,
     align_face,
 )
+from classgate_node.vision.tracker import ByteTracker
 
 PERSON: Final = "R01"
+MAX_PEOPLE: Final = 5
 KELAS: Final = "uji"
 LABELS: Final = (
     "biasa",
@@ -57,6 +60,8 @@ LABELS: Final = (
     "foto cetak",
     "layar HP",
     "orang lain",
+    "tanpa kacamata",
+    "tanpa hijab",
 )
 ATTACKS: Final = frozenset({"foto cetak", "layar HP"})
 DIRECTIONS: Final = {
@@ -95,16 +100,28 @@ NEXT_MOVE_S: Final = 7.0
 MEASURE_S: Final = 4.0
 FRAME_COLUMNS: Final = (
     "kemunculan,jenis,layak,detik,lebar_px,menoleh,menunduk,ketajaman,asli,"
-    "kenal_depan,kenal_kiri,kenal_kanan"
+    "kenal_depan,kenal_kiri,kenal_kanan,orang"
 )
 LIVE_GAP_S: Final = 0.8
 # Percobaan berikutnya mulai sendiri, jadi wajah atau kamera tidak perlu ditutup.
 MAIN_MODEL: Final = "sface"
-TRY_COLUMNS: Final = "percobaan,jenis,model,detik,kenal,asli"
+TRY_COLUMNS: Final = "percobaan,jenis,model,detik,kenal,asli,orang,kenal_orang_lain"
 LIVE_LIMIT_S: Final = 5.0
 LIVE_PAUSE_S: Final = 3.0
 TAU_PAD: Final = 0.70
 Record = dict[str, Any]
+
+
+def person_name(person: str | None) -> str:
+    """``R02`` menjadi ``Orang 2``; nama asli tidak pernah dipakai."""
+
+    return "-" if person is None else f"Orang {int(person[1:])}"
+
+
+def runner_up(match: MatchResult) -> float | None:
+    """Skor orang terdaftar lain untuk wajah yang sama; None bila hanya satu yang terdaftar."""
+
+    return match.peringkat[1][1] if len(match.peringkat) > 1 else None
 
 
 class CachedDetector:
@@ -166,6 +183,7 @@ class Sight:
     pad: float | None = None
     message: str = ""
     good: bool = False
+    tags: list[tuple[FaceBox, str, bool]] = field(default_factory=list)
 
 
 @dataclass
@@ -235,8 +253,12 @@ class _Try:
 
     faces: list[np.ndarray]
     seconds: float
-    score: float
+    match: MatchResult
     real: float
+
+    @property
+    def score(self) -> float:
+        return self.match.skor_match
 
 
 @dataclass
@@ -258,6 +280,17 @@ class _Appearance:
     center: tuple[float, float] | None = None
     speeds: list[float] = field(default_factory=list)
     tries: list[_Try] = field(default_factory=list)
+    recognized: str | None = None
+
+    @property
+    def tag(self) -> str:
+        """Tulisan pendek di atas kotak wajah."""
+
+        score = self.scores.get("skor_kenal")
+        text = "" if score is None else f" {score:.2f}"
+        if self.recognized:
+            return person_name(self.recognized) + text
+        return ("Tidak dikenali" if self.done_at is not None else "...") + text
 
     def move(self, box: FaceBox, now: float) -> None:
         """Kecepatan wajah dalam lebar wajah per detik; 0 berarti diam."""
@@ -328,7 +361,8 @@ class FaceTrial:
         self.enroll_check_pad = True
         self._session: EnrollmentSession | None = None
         self._single_session: EnrollmentSession | None = None
-        self._appearance: _Appearance | None = None
+        self._live: dict[int, _Appearance] = {}
+        self._tracker = ByteTracker()
         self._pipeline: VisionPipeline | None = None
         self._tracing = TracingGate()
         self._passage: _Passage | None = None
@@ -345,10 +379,14 @@ class FaceTrial:
     def missing_poses(self) -> tuple[Pose, ...]:
         return self._session.missing_poses if self._session else ()
 
-    def start_enrollment(self) -> None:
-        """Hapus template lama dan mulai pendaftaran dari awal."""
+    def start_enrollment(self, *, add: bool = False) -> None:
+        """Mulai dari awal, atau ``add`` untuk menambah satu orang tanpa menghapus yang lama."""
 
         self._reset_passages()
+        if not add:
+            for store in (self.templates, self.single, *self.others.values()):
+                store.vectors.clear()
+        self.person = f"R{min(len(self.templates.vectors) + 1, MAX_PEOPLE):02d}"
         self._session = self._begin(self.templates, DEFAULT_FRAMES_PER_POSE)
         self._single_session = self._begin(self.single, 1)
         self._other_sessions = [
@@ -359,9 +397,9 @@ class FaceTrial:
     def _begin(
         self, store: MemoryTemplates, frames_per_pose: int, recognizer: Recognizer | None = None
     ) -> EnrollmentSession:
-        store.delete(PERSON)
+        store.delete(self.person)
         mode = EnrollmentMode(
-            roster={PERSON: True},
+            roster={self.person: True},
             detector=self.detector,
             recognizer=recognizer or self.models.recognizer,
             pad=self.models.pad,
@@ -370,12 +408,13 @@ class FaceTrial:
             tau_pad=TAU_PAD if self.enroll_check_pad else 0.0,
             frames_per_pose=frames_per_pose,
         )
-        return mode.begin({"type": COMMAND_ENROLL_START, "args": {"siswa_id": PERSON}})
+        return mode.begin({"type": COMMAND_ENROLL_START, "args": {"siswa_id": self.person}})
 
     def _reset_passages(self) -> None:
         self._pipeline = None
         self._passage = None
-        self._appearance = None
+        self._live = {}
+        self._tracker = ByteTracker()
 
     def set_live(self, live: bool) -> None:
         """Uji langsung menilai tiap kemunculan wajah; tanpa itu garis pintu yang dipakai."""
@@ -513,8 +552,7 @@ class FaceTrial:
         if len(boxes) == 1:
             sight.quality = self.gate.assess(frame, boxes[0])
             if sight.quality.eligible and self._ruler is None:
-                context, _ = context_crop(*full_view(frame, boxes[0]))
-                sight.pad = float(self.models.pad.score([context]))
+                _, sight.pad = self._look(frame, boxes[0])
         if self._ruler is not None:
             self._measure(frame, sight, now)
             return sight
@@ -534,81 +572,133 @@ class FaceTrial:
     # --- uji langsung -----------------------------------------------------
 
     def _recognize(self, frame: Frame, sight: Sight, now: float) -> None:
-        """Nilai wajah secepat node, tanpa garis pintu; diulang sendiri setelah tiap hasil."""
+        """Nilai tiap wajah secepat node, tanpa garis pintu; diulang sendiri setelah hasil."""
 
-        seen = self._appearance
-        if seen is not None and now - seen.last_seen > LIVE_GAP_S:
-            self._close_appearance(seen)
-            seen = None
-        if seen is not None and seen.done_at is not None and now - seen.done_at >= LIVE_PAUSE_S:
-            self._compare_models(seen)
-            seen = self._appearance = None
-        if sight.quality is None:
-            if len(sight.boxes) > 1:
-                sight.message = "Lebih dari satu wajah. Uji satu orang dulu."
-            elif seen is None:
+        for key, seen in list(self._live.items()):
+            if now - seen.last_seen > LIVE_GAP_S:
+                self._close_appearance(self._live.pop(key))
+            elif seen.done_at is not None and now - seen.done_at >= LIVE_PAUSE_S:
+                self._compare_models(self._live.pop(key))
+        faces = self._follow(sight.boxes, now)
+        if not faces:
+            if not self._live:
                 sight.message = "Siap. Silakan lewat di depan kamera."
             return
-        if seen is None:
-            self._appearances += 1
-            seen = self._appearance = _Appearance(self._appearances, self.label, now, now)
-        box = sight.boxes[0]
+        states = []
+        for key, box in faces.items():
+            quality, pad = sight.quality, sight.pad
+            if quality is None:
+                quality, pad = self._look(frame, box)
+            seen = self._live.get(key)
+            if seen is None:
+                self._appearances += 1
+                seen = self._live[key] = _Appearance(self._appearances, self.label, now, now)
+            self._judge(frame, box, quality, pad, seen, now)
+            text, good = self._status(seen, quality, now)
+            states.append((text, good))
+            sight.tags.append((box, seen.tag, good))
+        sight.message = states[0][0]
+        if len(states) > 1:
+            names = "  |  ".join(tag for _, tag, _ in sight.tags)
+            sight.message = f"{len(states)} wajah: {names}"
+        sight.good = all(good for _, good in states)
+
+    def _follow(self, boxes: Sequence[FaceBox], now: float) -> dict[int, FaceBox]:
+        """Pasangkan wajah ke kemunculannya dengan pelacak node."""
+
+        tracks = self._tracker.update(list(boxes), ts=now)
+        faces = dict(associate_detections(tracks, list(boxes)))
+        if len(boxes) == 1 and len(self._live) <= 1:
+            # Satu orang saja: lintasan yang terputus tetap satu percobaan.
+            old = next(iter(self._live), -1)
+            key = next(iter(faces), old)
+            if old in self._live and key != old:
+                self._live[key] = self._live.pop(old)
+            return {key: boxes[0]}
+        return faces
+
+    def _look(self, frame: Frame, box: FaceBox) -> tuple[CropQuality, float | None]:
+        quality = self.gate.assess(frame, box)
+        if not quality.eligible:
+            return quality, None
+        context, _ = context_crop(*full_view(frame, box))
+        return quality, float(self.models.pad.score([context]))
+
+    def _judge(
+        self,
+        frame: Frame,
+        box: FaceBox,
+        quality: CropQuality,
+        pad: float | None,
+        seen: _Appearance,
+        now: float,
+    ) -> None:
         seen.move(box, now)
-        self._log_frame(frame, box, sight, seen, now)
-        if seen.done_at is not None and self.compare and seen.clear_at is not None:
-            # Model lain dinilai dari seluruh lintasan, bukan hanya sampai SFace berhasil.
-            seen.gate.observe(frame, box, track_id=0)
-            if seen.next_try <= now < seen.clear_at + LIVE_LIMIT_S:
-                self._score(seen, now)
-        if seen.done_at is None:
-            seen.trace.add(seen.gate.observe(frame, box, track_id=0))
-            if seen.clear_at is None and sight.quality.eligible:
-                seen.clear_at = now
-            if now >= seen.next_try:
-                self._try(seen, now)
-            if (
-                seen.done_at is None
-                and seen.clear_at is not None
-                and now - seen.clear_at >= LIVE_LIMIT_S
-            ):
-                self._conclude(seen, now)
+        self._log_frame(frame, box, quality, pad, seen, now)
+        if seen.done_at is not None:
+            if self.compare and seen.clear_at is not None:
+                # Model lain dinilai dari seluruh lintasan, bukan hanya sampai SFace berhasil.
+                seen.gate.observe(frame, box, track_id=0)
+                if seen.next_try <= now < seen.clear_at + LIVE_LIMIT_S:
+                    self._score(seen, now)
+            return
+        seen.trace.add(seen.gate.observe(frame, box, track_id=0))
+        if seen.clear_at is None and quality.eligible:
+            seen.clear_at = now
+        if now >= seen.next_try:
+            self._try(seen, now)
+        if (
+            seen.done_at is None
+            and seen.clear_at is not None
+            and now - seen.clear_at >= LIVE_LIMIT_S
+        ):
+            self._conclude(seen, now)
+
+    def _status(self, seen: _Appearance, quality: CropQuality, now: float) -> tuple[str, bool]:
         score = seen.scores.get("skor_kenal")
         if seen.done_at is not None:
             wait = max(0.0, LIVE_PAUSE_S - (now - seen.done_at))
-            sight.good = seen.recognized_s is not None
-            sight.message = f"{seen.outcome}. Ulang dalam {np.ceil(wait):.0f} detik"
-        elif sight.quality.eligible and score is not None:
-            sight.message = f"Belum dikenali: skor {score:.2f}, perlu {self.matcher.tau_match:.2f}"
-        elif not sight.quality.eligible:
-            sight.message = "Belum jelas: " + ", ".join(
-                REASONS.get(reason, reason) for reason in sight.quality.reasons
-            )
-        else:
-            sight.message = "Mengenali..."
+            return f"{seen.outcome}. Ulang dalam {np.ceil(wait):.0f} detik", bool(seen.recognized)
+        if not quality.eligible:
+            return "Belum jelas: " + ", ".join(
+                REASONS.get(reason, reason) for reason in quality.reasons
+            ), False
+        if score is not None:
+            return f"Belum dikenali: skor {score:.2f}, perlu {self.matcher.tau_match:.2f}", False
+        return "Mengenali...", False
 
     def _log_frame(
-        self, frame: Frame, box: FaceBox, sight: Sight, seen: _Appearance, now: float
+        self,
+        frame: Frame,
+        box: FaceBox,
+        quality: CropQuality,
+        pad: float | None,
+        seen: _Appearance,
+        now: float,
     ) -> None:
         """Angka per gambar, untuk membandingkan cara memilih gambar tanpa menyimpan wajah."""
 
-        quality = sight.quality
-        assert quality is not None
         if quality.yaw_deg is None or quality.pitch_deg is None:
             return
         image, scaled = full_view(frame, box)
         vector = self.models.recognizer.embed([align_face(image, scaled.landmarks)])[0]
+        person, views = max(
+            ((name, rows @ vector) for name, rows in self.templates.vectors.items()),
+            key=lambda item: float(item[1].max()),
+        )
         numbers = (
             now - seen.started,
             quality.width_px,
             quality.yaw_deg,
             quality.pitch_deg,
             quality.sharpness,
-            -1.0 if sight.pad is None else sight.pad,
-            *(templates @ vector for templates in self.templates.vectors[PERSON]),
+            -1.0 if pad is None else pad,
+            *views,
         )
         self.on_frame(
             f"{seen.number},{seen.label},{int(quality.eligible)},"
             + ",".join(f"{float(value):.3f}" for value in numbers)
+            + f",{person}"
         )
 
     def _score(self, seen: _Appearance, now: float) -> _Try | None:
@@ -622,7 +712,7 @@ class FaceTrial:
         faces = align_candidates(quality.selected)
         match = self.matcher.match_crops(self.models.recognizer, faces, self.templates.vectors)
         real = float(self.models.pad.score(quality.pad_crops))
-        attempt = _Try(faces, now - seen.clear_at, match.skor_match, real)
+        attempt = _Try(faces, now - seen.clear_at, match, real)
         if self.compare:
             seen.tries.append(attempt)
         return attempt
@@ -647,23 +737,32 @@ class FaceTrial:
         rosters: Mapping[str, Mapping[str, np.ndarray]],
     ) -> None:
         # Model utama tidak dipanggil di sini: objek OpenCV tidak aman dipakai dua utas.
-        scores = {MAIN_MODEL: [attempt.score for attempt in tries]}
+        found = {MAIN_MODEL: [attempt.match for attempt in tries]}
         for name, recognizer in self.compare.items():
             known: dict[bytes, np.ndarray] = {}
-            rows = scores[name] = []
+            rows = found[name] = []
             for attempt in tries:
                 for face in attempt.faces:
                     if face.tobytes() not in known:
                         known[face.tobytes()] = recognizer.embed([face])[0]
                 mean = aggregate_embeddings([known[face.tobytes()] for face in attempt.faces])
-                rows.append(self.matcher.match_embedding(mean, rosters[name]).skor_match)
-        for name, values in scores.items():
-            for attempt, value in zip(tries, values, strict=True):
+                rows.append(self.matcher.match_embedding(mean, rosters[name]))
+        record: Record = {"jenis": "perbandingan", "hasil": "-", "label": label}
+        for name, matches in found.items():
+            for attempt, match in zip(tries, matches, strict=True):
+                other = runner_up(match)
                 self.on_try(
-                    f"{number},{label},{name},{attempt.seconds:.3f},{value:.3f},{attempt.real:.3f}"
+                    f"{number},{label},{name},{attempt.seconds:.3f},{match.skor_match:.3f},"
+                    f"{attempt.real:.3f},{match.top1_siswa_id},"
+                    + ("" if other is None else f"{other:.3f}")
                 )
-        best = {name: round(max(values), 3) for name, values in scores.items()}
-        self._record({"jenis": "perbandingan", "hasil": "-", "label": label, "skor": best})
+            best = max(matches, key=lambda match: match.skor_match)
+            record.setdefault("skor", {})[name] = round(best.skor_match, 3)
+            other = runner_up(best)
+            if other is not None:
+                record.setdefault("skor_orang_lain", {})[name] = round(other, 3)
+                record.setdefault("orang", {})[name] = person_name(best.top1_siswa_id)
+        self._record(record)
 
     def _try(self, seen: _Appearance, now: float) -> None:
         attempt = self._score(seen, now)
@@ -673,20 +772,23 @@ class FaceTrial:
         single = self.matcher.match_crops(
             self.models.recognizer, attempt.faces, self.single.vectors
         )
-        if attempt.score >= seen.scores.get("skor_kenal", -1.0):
+        recognized = attempt.match.matched and real >= TAU_PAD
+        if recognized or attempt.score >= seen.scores.get("skor_kenal", -1.0):
             seen.scores = {
                 "skor_kenal": round(attempt.score, 3),
                 "skor_kenal_1_gambar": round(single.skor_match, 3),
                 "skor_asli": round(real, 3),
             }
-        # Hanya satu orang terdaftar, jadi selisih ke orang kedua tidak berlaku.
-        if attempt.score >= self.matcher.tau_match and real >= TAU_PAD:
+            other = runner_up(attempt.match)
+            if other is not None:
+                seen.scores["skor_orang_lain"] = round(other, 3)
+        if recognized:
             assert seen.clear_at is not None
+            seen.recognized = attempt.match.siswa_id
             seen.recognized_s = now - seen.clear_at
             self._conclude(seen, now)
 
     def _close_appearance(self, seen: _Appearance) -> None:
-        self._appearance = None
         if seen.done_at is None and seen.trace.frames >= DEFAULT_N_MIN:
             self._conclude(seen, seen.last_seen)
         self._compare_models(seen)
@@ -695,7 +797,10 @@ class FaceTrial:
         seen.done_at = now
         score = seen.scores.get("skor_kenal", 0.0)
         if seen.recognized_s is not None:
-            seen.outcome = f"DIKENALI dalam {seen.recognized_s:.1f} detik (skor {score:.2f})"
+            seen.outcome = (
+                f"{person_name(seen.recognized)} DIKENALI dalam {seen.recognized_s:.1f} detik"
+                f" (skor {score:.2f})"
+            )
             self._record_appearance(seen, "DIKENALI")
         elif not seen.scores:
             seen.outcome = f"Wajah kurang jelas: {seen.trace.cause()}"
@@ -712,6 +817,7 @@ class FaceTrial:
         if result == "WAJAH KURANG JELAS":
             record["sebab"] = seen.trace.cause()
         if seen.recognized_s is not None:
+            record["orang"] = person_name(seen.recognized)
             record["detik_sejak_jelas"] = round(seen.recognized_s, 2)
             record["detik_sejak_terlihat"] = round(seen.last_seen - seen.started, 2)
         speed = {"kecepatan_wajah": _median(seen.speeds)}
@@ -729,7 +835,14 @@ class FaceTrial:
         missing = self._session.missing_poses
         if result is not None:
             self._session = None
-            self._record({"jenis": "pendaftaran", "hasil": "SELESAI", "frame": result.frames_seen})
+            self._record(
+                {
+                    "jenis": "pendaftaran",
+                    "hasil": "SELESAI",
+                    "orang": person_name(self.person),
+                    "frame": result.frames_seen,
+                }
+            )
             sight.message = "Pendaftaran selesai. Silakan berjalan melewati kamera."
             return
         if len(missing) < before:
@@ -860,6 +973,12 @@ def summarize(records: Sequence[Record]) -> list[str]:
                     f" (median {statistics.median(values):.2f}, n={len(values)})"
                 )
         lines.append(f"model {name}: " + "; ".join(parts))
+        others = [item["skor_orang_lain"][name] for item in compared if "skor_orang_lain" in item]
+        if others:
+            lines.append(
+                f"model {name}: skor ke orang terdaftar lain {min(others):.2f}-{max(others):.2f}"
+                f" (median {statistics.median(others):.2f}, n={len(others)})"
+            )
     missed = sum(item["jenis"] == "tidak melewati garis" for item in records)
     if missed:
         lines.append(f"wajah terlihat tetapi tidak melewati garis: {missed}")
@@ -907,6 +1026,7 @@ __all__ = [
     "FRAME_COLUMNS",
     "LABELS",
     "MAIN_MODEL",
+    "MAX_PEOPLE",
     "PERSON",
     "TRY_COLUMNS",
     "CachedDetector",
@@ -914,6 +1034,7 @@ __all__ = [
     "MemoryTemplates",
     "Sight",
     "TracingGate",
+    "person_name",
     "record_line",
     "summarize",
     "write_log",

@@ -12,7 +12,7 @@ import tkinter as tk
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
 import cv2
 import numpy as np
@@ -28,6 +28,7 @@ from . import (
     DIRECTIONS,
     FRAME_COLUMNS,
     LABELS,
+    MAX_PEOPLE,
     TRY_COLUMNS,
     FaceTrial,
     Record,
@@ -72,11 +73,16 @@ def draw(image: np.ndarray, sight: Sight, trial: FaceTrial) -> bytes:
 
     scale = VIEW[0] / image.shape[1]
     view = cv2.resize(image, VIEW)
-    for box in sight.boxes:
-        good = sight.quality is not None and sight.quality.eligible
+    tags = sight.tags or [(box, "", False) for box in sight.boxes]
+    for box, text, recognized in tags:
+        good = recognized or (sight.quality is not None and sight.quality.eligible)
         corner = (int(box.x * scale), int(box.y * scale))
         end = (int((box.x + box.w) * scale), int((box.y + box.h) * scale))
         cv2.rectangle(view, corner, end, (90, 220, 90) if good else (60, 140, 255), 2)
+        if text:
+            place = (corner[0], max(18, corner[1] - 8))
+            for color, width in (((0, 0, 0), 4), ((255, 255, 255), 1)):
+                cv2.putText(view, text, place, cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, width)
     if not trial.enrolling and not trial.live:
         first, second = trial.gate_line()
         cv2.line(
@@ -185,6 +191,7 @@ class Window:
         put(ttk.Button(bar, text="Uji pengenalan", command=lambda: self._set_live(True)))
         put(ttk.Button(bar, text="Uji garis pintu", command=lambda: self._set_live(False)))
         put(ttk.Button(bar, text="Daftar ulang", command=self._enroll_again))
+        put(ttk.Button(bar, text="Tambah orang", command=self._add_person))
         put(ttk.Button(bar, text="Ukur jarak", command=self._distances))
         put(
             ttk.Checkbutton(
@@ -214,6 +221,14 @@ class Window:
             self.trial.start_enrollment()
 
         self.camera.actions.put(restart)
+
+    def _add_person(self) -> None:
+        """Orang berikutnya menyetujui sendiri; yang sudah terdaftar tetap tersimpan."""
+
+        if len(self.trial.templates.vectors) >= MAX_PEOPLE:
+            messagebox.showinfo("ClassGate", f"Paling banyak {MAX_PEOPLE} orang.", parent=self.root)
+        elif messagebox.askyesno("ClassGate — persetujuan", CONSENT, parent=self.root):
+            self.camera.actions.put(lambda: self.trial.start_enrollment(add=True))
 
     def _distances(self) -> None:
         self.camera.actions.put(lambda: self.trial.start_distances(time.monotonic()))
@@ -254,11 +269,15 @@ class Window:
         result = str(record["hasil"])
         if record["jenis"] == "pendaftaran":
             beep((1000, 120)) if result != "SELESAI" else beep((900, 120), (1200, 120), (1500, 250))
-            text = f"pendaftaran: {result.lower()}"
+            text = f"pendaftaran {record.get('orang', '')}: {result.lower()}"
         elif record["jenis"] == "perbandingan":
             text = f"{record['label']}: skor per model " + "  ".join(
                 f"{name}={value:.2f}" for name, value in record["skor"].items()
             )
+            if "skor_orang_lain" in record:
+                text += "  ke orang lain " + "/".join(
+                    f"{value:.2f}" for value in record["skor_orang_lain"].values()
+                )
         elif record["jenis"] == "jarak":
             text = (
                 f"jarak {result}: lebar {record['lebar_wajah_px']} px, "
@@ -272,7 +291,8 @@ class Window:
             cause = f" ({record['sebab']})" if record.get("sebab") else ""
             text = (
                 f"{record['label']}: {result if result != '-' else record['jenis']}{cause}"
-                f"  kenal={record.get('skor_kenal')}  asli={record.get('skor_asli')}"
+                f"  {record.get('orang', '')}  kenal={record.get('skor_kenal')}"
+                f"  asli={record.get('skor_asli')}"
                 f"  detik={record.get('detik_sejak_jelas')}"
                 f"  frame layak={record['frame_layak']}  lebar={record['lebar_wajah_px']}"
             )

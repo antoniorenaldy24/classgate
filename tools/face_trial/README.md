@@ -14,6 +14,8 @@ uv run --env-file .env --all-packages python -m tools.face_trial
 ```
 
 1. Tekan **Saya setuju, mulai**, lalu ikuti tiga pose. Tiap pose yang tertangkap berbunyi.
+   Tiap pose direkam sepuluh gambar (±1,5 detik), lalu lima yang terbaik dipakai. Bila hasilnya
+   kurang bagus, layar meminta pose itu diulang.
 2. **Uji pengenalan** (langsung aktif setelah pendaftaran): lewat di depan kamera tanpa
    berhenti. Satu percobaan paling lama 5 detik sejak wajah jelas, lalu diulang sendiri
    setelah jeda 3 detik. Jangan menutup kamera: gambarnya berbintik saat dibuka lagi dan
@@ -31,7 +33,8 @@ uv run --env-file .env --all-packages python -m tools.face_trial
    ikut diukur di tiap jarak.
 6. Tutup jendela; ringkasan ditulis di akhir catatan.
 
-`skor_kenal` memakai template rata-rata lima gambar per pose; `skor_kenal_1_gambar` memakai
+Catatan pendaftaran memuat `diulang` (jumlah pengulangan per model), `pose_lemah`, dan
+`kemiripan_acuan` antarpose. `skor_kenal` memakai template rata-rata lima gambar per pose; `skor_kenal_1_gambar` memakai
 cara daftar lama pada wajah yang sama. `detik_sejak_jelas` dihitung dari gambar layak pertama,
 `kecepatan_wajah` dalam lebar wajah per detik (0 berarti diam).
 

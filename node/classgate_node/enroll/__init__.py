@@ -4,15 +4,17 @@ Pemilik: SC — SC-11.
 Rujukan: SSOT §5.2, §8.4, §8.5, §8.7, §9.1, §13, §14.2 (TC-02, TC-36).
 
 Modul ini menangani perintah ``ENROLL_START {siswa_id}`` dari ConfigSync.
-Selama sesi enrolmen, node menangkap ``frames_per_pose`` gambar untuk setiap pose dan
-merata-ratakan vektornya, agar satu gambar yang kabur tidak menjadi acuan:
+Selama sesi enrolmen, node menangkap ``candidates_per_pose`` gambar untuk setiap pose,
+memilih ``frames_per_pose`` yang tajam dan paling mirip satu sama lain, lalu merata-ratakan
+vektornya, agar gambar yang buruk tidak menjadi acuan:
 
 - frontal (yaw 0°),
 - yaw kiri (−15°),
 - yaw kanan (+15°).
 
 Setiap pose harus lolos QualityGate (lebar wajah, yaw/pitch, ketajaman) dan
-PAD (skor rata-rata >= ``tau_pad``). Setelah ketiga pose terkumpul, node
+PAD (skor rata-rata >= ``tau_pad``). Setelah ketiga pose terkumpul, acuannya diperiksa
+silang; pose yang lemah direkam ulang paling banyak ``max_retakes`` kali. Lalu node
 menyimpan tiga vektor template lewat ``TemplateStore.put()`` lalu mengirim
 event ``ENROLLED`` berisi ``siswa_id``, ``model_version``, dan
 ``jumlah_template``.
@@ -35,6 +37,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 import numpy as np
+from classgate_common.timeutil import parse_timestamp
 
 from ..interfaces import (
     Emitter,
@@ -46,7 +49,7 @@ from ..interfaces import (
     TemplateStore,
 )
 from ..vision.quality import CropQuality, QualityGate, context_crop, full_view
-from ..vision.recognize import align_face
+from ..vision.recognize import DEFAULT_TAU_MATCH, align_face
 
 DEFAULT_TAU_PAD = 0.70
 DEFAULT_POSE_TOLERANCE_DEG = 5.0
@@ -55,6 +58,12 @@ EVENT_ENROLLED = "ENROLLED"
 COMMAND_ENROLL_START = "ENROLL_START"
 DEFAULT_FRAMES_PER_POSE = 5
 """Template tiap pose adalah rata-rata sebanyak ini gambar, bukan satu gambar pertama."""
+DEFAULT_CANDIDATES_PER_POSE = 10
+"""Gambar yang direkam per pose sebelum dipilih."""
+DEFAULT_SAMPLE_INTERVAL_S = 0.15
+"""Jarak antargambar, supaya sepuluh gambar tidak berasal dari satu gerakan yang sama."""
+DEFAULT_MAX_RETAKES = 2
+_SHARP_SHARE = 0.8
 _EPS = 1e-12
 
 
@@ -107,6 +116,9 @@ class EnrollmentResult:
     frames_seen: int
     event_id: str | None = None
     payload: dict[str, object] | None = None
+    retakes: int = 0
+    weak_poses: tuple[Pose, ...] = ()
+    """Pose yang acuannya masih lemah walau sudah direkam ulang."""
 
     @property
     def enrolled(self) -> bool:
@@ -234,6 +246,38 @@ def _average(vectors: Sequence[np.ndarray]) -> np.ndarray:
     return (mean / norm).astype(np.float32)
 
 
+@dataclass(frozen=True)
+class _Sample:
+    vector: np.ndarray
+    sharpness: float
+
+
+@dataclass(frozen=True)
+class _Reference:
+    """Acuan satu pose; ``agreement`` adalah kemiripan rata-rata antargambar pembentuknya."""
+
+    vector: np.ndarray
+    agreement: float
+
+
+def _choose(samples: Sequence[_Sample], keep: int) -> _Reference:
+    """Buang gambar paling kabur, lalu rata-ratakan ``keep`` gambar yang paling mirip."""
+
+    share = max(keep, math.ceil(_SHARP_SHARE * len(samples)))
+    sharp = sorted(samples, key=lambda item: item.sharpness, reverse=True)[:share]
+    vectors = np.stack([item.vector for item in sharp]).astype(np.float64)
+    similar = vectors @ vectors.T
+    best, agreement = list(range(keep)), -math.inf
+    for row in similar:
+        group = np.argsort(-row, kind="stable")[:keep]
+        block = similar[np.ix_(group, group)]
+        pairs = keep * (keep - 1)
+        score = 1.0 if pairs == 0 else float((block.sum() - np.trace(block)) / pairs)
+        if score > agreement:
+            best, agreement = list(group), score
+    return _Reference(_average([vectors[index] for index in best]), agreement)
+
+
 class EnrollmentSession:
     """Satu sesi enrolmen untuk satu siswa; hanya menyimpan vektor di RAM."""
 
@@ -241,7 +285,11 @@ class EnrollmentSession:
         self._mode = mode
         self.siswa_id = siswa_id
         self.model_version = mode.model_version
-        self._samples: dict[Pose, list[np.ndarray]] = {}
+        self._samples: dict[Pose, list[_Sample]] = {}
+        self._references: dict[Pose, _Reference] = {}
+        self._replaced: dict[Pose, _Reference] = {}
+        self._last_sample_s: float | None = None
+        self.retakes = 0
         self._frames_seen = 0
         self._result: EnrollmentResult | None = None
         self._closed = False
@@ -265,12 +313,17 @@ class EnrollmentSession:
         return tuple(pose for pose in POSE_ORDER if not self._complete(pose))
 
     def _complete(self, pose: Pose) -> bool:
-        return len(self._samples.get(pose, ())) >= self._mode.frames_per_pose
+        return pose in self._references or self._full(pose)
+
+    def _full(self, pose: Pose) -> bool:
+        return len(self._samples.get(pose, ())) >= self._mode.candidates_per_pose
 
     def progress(self, pose: Pose) -> float:
         """Bagian gambar yang sudah terkumpul untuk satu pose, 0..1."""
 
-        return min(1.0, len(self._samples.get(pose, ())) / self._mode.frames_per_pose)
+        if pose in self._references:
+            return 1.0
+        return min(1.0, len(self._samples.get(pose, ())) / self._mode.candidates_per_pose)
 
     @property
     def done(self) -> bool:
@@ -302,9 +355,56 @@ class EnrollmentSession:
             raise ValueError("embedding bernorma nol")
         return (vector / norm).astype(np.float32)
 
-    def _finish_enrollment(self) -> EnrollmentResult:
+    def _weak_poses(self, references: Mapping[Pose, _Reference]) -> tuple[Pose, ...]:
+        """Pose yang acuannya tidak konsisten.
+
+        Gambar satu pose harus saling dikenali pada ``tau_match``. Wajah depan berada di antara
+        kiri dan kanan, jadi harus lebih mirip ke keduanya daripada kiri ke kanan.
+        """
+
+        weak = {pose for pose, item in references.items() if item.agreement < self._mode.tau_match}
+        front, left, right = (references[pose].vector for pose in POSE_ORDER)
+        # Selisih sekecil beda antargambar pada pose yang sama bukan tanda acuan lemah.
+        spread = 1.0 - min(item.agreement for item in references.values())
+        slack = max(0.0, spread) + 1e-6
+        if min(float(front @ left), float(front @ right)) < float(left @ right) - slack:
+            weak.add(Pose.FRONTAL)
+        return tuple(pose for pose in POSE_ORDER if pose in weak)
+
+    def _review(self) -> EnrollmentResult | None:
+        """Pilih acuan tiap pose; rekam ulang yang lemah, atau selesaikan pendaftaran."""
+
+        for pose, samples in self._samples.items():
+            fresh = _choose(samples, self._mode.frames_per_pose)
+            old = self._replaced.pop(pose, None)
+            if old is not None:
+                others = [self._references[other].vector for other in self._references]
+                fresh = max(
+                    (fresh, old),
+                    key=lambda item: (
+                        item.agreement >= self._mode.tau_match,
+                        sum(float(item.vector @ vector) for vector in others),
+                    ),
+                )
+            self._references[pose] = fresh
+        self._samples.clear()
+        weak = self._weak_poses(self._references)
+        if weak and self.retakes < self._mode.max_retakes:
+            self.retakes += 1
+            for pose in weak:
+                self._replaced[pose] = self._references.pop(pose)
+            return None
+        return self._finish_enrollment(weak)
+
+    @property
+    def repeating(self) -> tuple[Pose, ...]:
+        """Pose yang sedang direkam ulang karena acuannya lemah."""
+
+        return tuple(pose for pose in POSE_ORDER if pose in self._replaced)
+
+    def _finish_enrollment(self, weak: tuple[Pose, ...]) -> EnrollmentResult:
         vectors = np.stack(
-            [_average(self._samples[pose]) for pose in POSE_ORDER],
+            [self._references[pose].vector for pose in POSE_ORDER],
             axis=0,
         ).astype(np.float32)
         self._mode.template_store.put(
@@ -328,12 +428,19 @@ class EnrollmentSession:
             frames_seen=self._frames_seen,
             event_id=event_id,
             payload=dict(payload),
+            retakes=self.retakes,
+            weak_poses=weak,
         )
         # Vektor tidak perlu ditahan lagi di RAM setelah disimpan terenkripsi.
-        self._samples.clear()
+        self._clear()
         self._result = result
         self._closed = True
         return result
+
+    def _clear(self) -> None:
+        self._samples.clear()
+        self._references.clear()
+        self._replaced.clear()
 
     def process_frame(self, frame: Frame) -> EnrollmentResult | None:
         """Proses satu frame; kembalikan hasil hanya saat ketiga pose lengkap."""
@@ -355,6 +462,11 @@ class EnrollmentSession:
         pose = _pose_for_quality(quality, self._mode.pose_tolerance_deg)
         if pose is None or self._complete(pose):
             return None
+        now = parse_timestamp(frame.ts).timestamp()
+        interval = self._mode.sample_interval_s
+        # Jam yang mundur (sinkronisasi waktu) tidak boleh menghentikan perekaman.
+        if self._last_sample_s is not None and 0 <= now - self._last_sample_s < interval:
+            return None
 
         image, box = full_view(frame, box)
         context, _ = context_crop(image, box)
@@ -364,10 +476,10 @@ class EnrollmentSession:
             return None
 
         aligned = align_face(image, box.landmarks)
-        self._samples.setdefault(pose, []).append(self._embed(aligned))
-        if not self.missing_poses:
-            return self._finish_enrollment()
-        return None
+        sample = _Sample(self._embed(aligned), float(quality.sharpness))
+        self._samples.setdefault(pose, []).append(sample)
+        self._last_sample_s = now
+        return None if self.missing_poses else self._review()
 
     def finish(self) -> EnrollmentResult:
         """Tutup sesi; sesi tidak lengkap tidak menyimpan template atau event."""
@@ -376,7 +488,7 @@ class EnrollmentSession:
             return self._result
         captured = self.captured_poses
         missing = self.missing_poses
-        self._samples.clear()
+        self._clear()
         result = EnrollmentResult(
             siswa_id=self.siswa_id,
             status=EnrollmentStatus.INCOMPLETE,
@@ -407,6 +519,10 @@ class EnrollmentMode:
         tau_pad: object = DEFAULT_TAU_PAD,
         pose_tolerance_deg: object = DEFAULT_POSE_TOLERANCE_DEG,
         frames_per_pose: int = DEFAULT_FRAMES_PER_POSE,
+        candidates_per_pose: int = DEFAULT_CANDIDATES_PER_POSE,
+        sample_interval_s: float = DEFAULT_SAMPLE_INTERVAL_S,
+        max_retakes: int = DEFAULT_MAX_RETAKES,
+        tau_match: object = DEFAULT_TAU_MATCH,
     ) -> None:
         if not hasattr(detector, "detect") or not callable(detector.detect):
             raise TypeError("detector harus memiliki metode detect(frame)")
@@ -441,7 +557,15 @@ class EnrollmentMode:
             or frames_per_pose < 1
         ):
             raise ValueError("frames_per_pose harus bilangan bulat >= 1")
+        if candidates_per_pose < frames_per_pose:
+            raise ValueError("candidates_per_pose harus >= frames_per_pose")
         self.frames_per_pose = frames_per_pose
+        self.candidates_per_pose = candidates_per_pose
+        self.sample_interval_s = _require_number(
+            "sample_interval_s", sample_interval_s, minimum=0.0
+        )
+        self.max_retakes = max_retakes
+        self.tau_match = _require_number("tau_match", tau_match, minimum=0.0, maximum=1.0)
 
     @classmethod
     def from_config(
@@ -457,6 +581,9 @@ class EnrollmentMode:
         tau_pad: object = None,
         pose_tolerance_deg: object = DEFAULT_POSE_TOLERANCE_DEG,
         frames_per_pose: int = DEFAULT_FRAMES_PER_POSE,
+        candidates_per_pose: int = DEFAULT_CANDIDATES_PER_POSE,
+        sample_interval_s: float = DEFAULT_SAMPLE_INTERVAL_S,
+        max_retakes: int = DEFAULT_MAX_RETAKES,
     ) -> EnrollmentMode:
         """Buat mode enrolmen dari dokumen konfigurasi ConfigSync."""
 
@@ -484,6 +611,10 @@ class EnrollmentMode:
             tau_pad=resolved_tau,
             pose_tolerance_deg=pose_tolerance_deg,
             frames_per_pose=frames_per_pose,
+            candidates_per_pose=candidates_per_pose,
+            sample_interval_s=sample_interval_s,
+            max_retakes=max_retakes,
+            tau_match=param_map.get("tau_match", DEFAULT_TAU_MATCH),
         )
 
     def is_eligible(self, siswa_id: str) -> bool:

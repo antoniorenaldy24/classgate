@@ -227,7 +227,9 @@ class VisionWorker:
             self._finish_job(job, "GAGAL", type(exc).__name__)
             return
         if result.enrolled:
-            self._finish_job(job, "SELESAI", None)
+            weak = ", ".join(pose.value for pose in result.weak_poses)
+            detail = f"tersimpan, tetapi sebaiknya diulang; pose lemah: {weak}" if weak else None
+            self._finish_job(job, "SELESAI", detail)
         else:
             poses = ", ".join(pose.value for pose in result.missing_poses)
             self._finish_job(job, "GAGAL", f"waktu habis; pose belum lengkap: {poses}")
@@ -396,6 +398,7 @@ class NodeService:
             emitter=self.emitter,
             quality_gate=QualityGate.from_parameters(quality),
             tau_pad=self.runtime.param("tau_pad"),
+            tau_match=self.runtime.param("tau_match"),
         )
         try:
             session = mode.begin({"type": command.type, "args": command.args})

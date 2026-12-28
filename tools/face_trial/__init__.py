@@ -21,7 +21,6 @@ from typing import Any, Final
 import numpy as np
 from classgate_node.enroll import (
     COMMAND_ENROLL_START,
-    DEFAULT_FRAMES_PER_POSE,
     POSE_ORDER,
     EnrollmentMode,
     EnrollmentSession,
@@ -74,6 +73,11 @@ POSE_HINTS: Final = {
     Pose.FRONTAL: "lihat lurus ke kamera",
     Pose.YAW_KIRI: "tengok pelan ke satu sisi",
     Pose.YAW_KANAN: "tengok pelan ke sisi lainnya",
+}
+POSE_NAMES: Final = {
+    Pose.FRONTAL: "depan",
+    Pose.YAW_KIRI: "sisi pertama",
+    Pose.YAW_KANAN: "sisi kedua",
 }
 REASONS: Final = {
     "lebar_wajah_kurang": "terlalu jauh",
@@ -345,7 +349,6 @@ class FaceTrial:
         self.on_try = on_try
         self.background = background
         self.others = {name: MemoryTemplates() for name in self.compare}
-        self._other_sessions: list[EnrollmentSession] = []
         self._appearances = 0
         self.idle_s = idle_s
         self.live = live
@@ -359,7 +362,7 @@ class FaceTrial:
         self.line_fraction = 0.55
         self.direction = "turun"
         self.enroll_check_pad = True
-        self._session: EnrollmentSession | None = None
+        self._sessions: dict[str, EnrollmentSession] = {}
         self._single_session: EnrollmentSession | None = None
         self._live: dict[int, _Appearance] = {}
         self._tracker = ByteTracker()
@@ -373,11 +376,24 @@ class FaceTrial:
 
     @property
     def enrolling(self) -> bool:
-        return self._session is not None
+        return any(not session.done for session in self._sessions.values())
 
     @property
     def missing_poses(self) -> tuple[Pose, ...]:
-        return self._session.missing_poses if self._session else ()
+        waiting = {
+            pose
+            for session in self._sessions.values()
+            if not session.done
+            for pose in session.missing_poses
+        }
+        return tuple(pose for pose in POSE_ORDER if pose in waiting)
+
+    @property
+    def repeating(self) -> tuple[Pose, ...]:
+        """Pose yang direkam ulang karena acuannya lemah pada salah satu model."""
+
+        again = {pose for session in self._sessions.values() for pose in session.repeating}
+        return tuple(pose for pose in POSE_ORDER if pose in again)
 
     def start_enrollment(self, *, add: bool = False) -> None:
         """Mulai dari awal, atau ``add`` untuk menambah satu orang tanpa menghapus yang lama."""
@@ -387,15 +403,15 @@ class FaceTrial:
             for store in (self.templates, self.single, *self.others.values()):
                 store.vectors.clear()
         self.person = f"R{min(len(self.templates.vectors) + 1, MAX_PEOPLE):02d}"
-        self._session = self._begin(self.templates, DEFAULT_FRAMES_PER_POSE)
-        self._single_session = self._begin(self.single, 1)
-        self._other_sessions = [
-            self._begin(self.others[name], DEFAULT_FRAMES_PER_POSE, recognizer)
-            for name, recognizer in self.compare.items()
-        ]
+        self._single_session = self._begin(
+            self.single, frames_per_pose=1, candidates_per_pose=1, max_retakes=0
+        )
+        self._sessions = {MAIN_MODEL: self._begin(self.templates)}
+        for name, recognizer in self.compare.items():
+            self._sessions[name] = self._begin(self.others[name], recognizer)
 
     def _begin(
-        self, store: MemoryTemplates, frames_per_pose: int, recognizer: Recognizer | None = None
+        self, store: MemoryTemplates, recognizer: Recognizer | None = None, **options: int
     ) -> EnrollmentSession:
         store.delete(self.person)
         mode = EnrollmentMode(
@@ -406,7 +422,7 @@ class FaceTrial:
             template_store=store,
             emitter=_Silent(),
             tau_pad=TAU_PAD if self.enroll_check_pad else 0.0,
-            frames_per_pose=frames_per_pose,
+            **options,
         )
         return mode.begin({"type": COMMAND_ENROLL_START, "args": {"siswa_id": self.person}})
 
@@ -556,7 +572,7 @@ class FaceTrial:
         if self._ruler is not None:
             self._measure(frame, sight, now)
             return sight
-        if self._session is not None:
+        if self.enrolling:
             self._enroll(frame, sight)
             return sight
         if self.live:
@@ -824,28 +840,34 @@ class FaceTrial:
         self._record(record | seen.scores | seen.trace.numbers() | speed)
 
     def _enroll(self, frame: Frame, sight: Sight) -> None:
-        assert self._session is not None
         if self._single_session is not None and not self._single_session.done:
             self._single_session.process_frame(frame)
-        for session in self._other_sessions:
+        before, repeated = len(self.missing_poses), self.repeating
+        for session in self._sessions.values():
             if not session.done:
                 session.process_frame(frame)
-        before = len(self._session.missing_poses)
-        result = self._session.process_frame(frame)
-        missing = self._session.missing_poses
-        if result is not None:
-            self._session = None
+        missing = self.missing_poses
+        if not self.enrolling:
+            results = {name: item.result for name, item in self._sessions.items()}
+            main = results[MAIN_MODEL]
+            assert main is not None
             self._record(
                 {
                     "jenis": "pendaftaran",
                     "hasil": "SELESAI",
                     "orang": person_name(self.person),
-                    "frame": result.frames_seen,
+                    "frame": main.frames_seen,
+                    "diulang": {name: item.retakes for name, item in results.items() if item},
+                    "pose_lemah": [pose.value for pose in main.weak_poses],
+                    "kemiripan_acuan": self._likeness(self.templates.vectors[self.person]),
                 }
             )
             sight.message = "Pendaftaran selesai. Silakan berjalan melewati kamera."
             return
-        if len(missing) < before:
+        if set(self.repeating) - set(repeated):
+            names = [POSE_NAMES[pose] for pose in self.repeating]
+            self._record({"jenis": "pendaftaran", "hasil": "ULANGI " + ", ".join(names)})
+        elif len(missing) < before:
             self._record({"jenis": "pendaftaran", "hasil": f"sisa {len(missing)} pose"})
         if len(sight.boxes) > 1:
             sight.message = "Lebih dari satu wajah. Hanya satu orang saat pendaftaran."
@@ -857,6 +879,8 @@ class FaceTrial:
             )
         elif sight.pad is not None and self.enroll_check_pad and sight.pad < TAU_PAD:
             sight.message = f"Dikira foto (skor {sight.pad:.2f}, minimal 0,70)."
+        elif self.repeating:
+            sight.message = "Hasilnya kurang bagus, ulangi: " + self._hint(missing[0])
         elif Pose.FRONTAL in missing:
             sight.message = "Pose 1 dari 3: " + self._hint(Pose.FRONTAL)
         else:
@@ -864,8 +888,21 @@ class FaceTrial:
             sight.message = f"Pose {done + 1} dari 3: " + self._hint(missing[0])
 
     def _hint(self, pose: Pose) -> str:
-        assert self._session is not None
-        return f"{POSE_HINTS[pose]} ({self._session.progress(pose):.0%})"
+        progress = min(
+            session.progress(pose)
+            for session in self._sessions.values()
+            if pose in session.missing_poses
+        )
+        return f"{POSE_HINTS[pose]} ({progress:.0%})"
+
+    @staticmethod
+    def _likeness(vectors: np.ndarray) -> Record:
+        """Kemiripan antarpose: depan seharusnya lebih mirip ke tiap sisi daripada antarsisi."""
+
+        front, left, right = vectors
+        pairs = {"depan_kiri": (front, left), "depan_kanan": (front, right)}
+        pairs["kiri_kanan"] = (left, right)
+        return {name: round(float(a @ b), 3) for name, (a, b) in pairs.items()}
 
     def _observe(self, sight: Sight, now: float) -> None:
         if not sight.boxes:

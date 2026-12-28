@@ -196,6 +196,9 @@ def make_mode(
     quality_gate: QualityGate | None = None,
     template_store: FakeTemplateStore | None = None,
     frames_per_pose: int = 1,
+    candidates_per_pose: int | None = None,
+    sample_interval_s: float = 0.0,
+    max_retakes: int = 0,
 ) -> tuple[
     EnrollmentMode, FakeDetector, FakeTemplateStore, RecordingEmitter, FakePad, SequenceBackend
 ]:
@@ -231,6 +234,9 @@ def make_mode(
         ),
         tau_pad=tau_pad,
         frames_per_pose=frames_per_pose,
+        candidates_per_pose=candidates_per_pose or frames_per_pose,
+        sample_interval_s=sample_interval_s,
+        max_retakes=max_retakes,
     )
     return mode, detector, store, emitter, pad, backend
 
@@ -330,6 +336,93 @@ def test_enroll_averages_several_frames_per_pose() -> None:
     assert vectors.shape == (3, 2)
     np.testing.assert_allclose(np.linalg.norm(vectors, axis=1), 1.0, atol=1e-6)
     np.testing.assert_allclose(vectors[0], np.array([0.8, 0.4]) / np.hypot(0.8, 0.4), atol=1e-6)
+
+
+def unit(degrees: float) -> list[float]:
+    return [math.cos(math.radians(degrees)), math.sin(math.radians(degrees))]
+
+
+def test_enroll_keeps_the_most_alike_pictures_of_a_pose() -> None:
+    """Dari empat gambar, dua yang menyimpang tidak ikut membentuk acuan."""
+
+    boxes = [[face_box(yaw)] for yaw in (0.0,) * 4 + (-15.0,) * 4 + (15.0,) * 4]
+    front = [unit(80), unit(1), unit(-1), unit(-70)]
+    vectors = front + [unit(-20)] * 4 + [unit(20)] * 4
+    mode, _, store, _, _, _ = make_mode(
+        boxes, vectors=vectors, frames_per_pose=2, candidates_per_pose=4
+    )
+    result = mode.enroll(command(), make_frames(len(boxes)))
+    assert result.enrolled and result.weak_poses == () and result.retakes == 0
+    np.testing.assert_allclose(store.puts[0][2][0], [1.0, 0.0], atol=1e-6)
+
+
+def test_enroll_drops_blurred_pictures_even_when_they_agree() -> None:
+    boxes = [[face_box(yaw)] for yaw in (0.0,) * 10 + (-15.0,) * 10 + (15.0,) * 10]
+    vectors = [unit(40)] * 2 + [unit(2 * i - 7) for i in range(8)] + [unit(0)] * 20
+    mode, _, store, _, _, _ = make_mode(
+        boxes, vectors=vectors, frames_per_pose=2, candidates_per_pose=10
+    )
+    frames = make_frames(len(boxes))
+    for index in (0, 1):
+        soft = cv2.GaussianBlur(frames[index].image, (5, 5), 0)
+        frames[index] = Frame(soft, frames[index].ts, index, 0)
+    mode.enroll(command(), frames)
+    assert store.puts[0][2][0] @ np.array(unit(40)) < 0.9
+
+
+def test_enroll_repeats_a_front_pose_that_does_not_fit_the_sides() -> None:
+    """Wajah depan harus berada di antara kiri dan kanan; bila tidak, hanya ia yang diulang."""
+
+    boxes = [[face_box(yaw)] for yaw in (0.0, -15.0, 15.0, -15.0, 0.0)]
+    vectors = [unit(120), unit(-20), unit(20), unit(0)]
+    mode, _, store, emitter, _, backend = make_mode(boxes, vectors=vectors, max_retakes=2)
+    session = mode.begin(command())
+    frames = make_frames(len(boxes))
+    for frame in frames[:3]:
+        assert session.process_frame(frame) is None
+    assert store.puts == [] and emitter.events == []
+    assert session.repeating == session.missing_poses == (Pose.FRONTAL,)
+    assert session.progress(Pose.FRONTAL) == 0.0 and session.progress(Pose.YAW_KIRI) == 1.0
+    assert session.process_frame(frames[3]) is None  # sisi kiri sudah punya acuan
+    result = session.process_frame(frames[4])
+    assert result is not None and result.enrolled
+    assert (result.retakes, result.weak_poses, session.repeating) == (1, (), ())
+    assert backend.calls == 4
+    np.testing.assert_allclose(store.puts[0][2][0], [1.0, 0.0], atol=1e-6)
+
+
+def test_enroll_ignores_a_difference_smaller_than_the_spread() -> None:
+    boxes = [[face_box(yaw)] for yaw in (0.0, 0.0, -15.0, -15.0, 15.0, 15.0)]
+    for offset, retakes in ((10, 0), (25, 1)):
+        vectors = [unit(8), unit(-8)] + [unit(offset)] * 4
+        mode, _, _, _, _, _ = make_mode(boxes, vectors=vectors, frames_per_pose=2, max_retakes=1)
+        session = mode.begin(command())
+        for frame in make_frames(len(boxes)):
+            session.process_frame(frame)
+        assert session.retakes == retakes
+
+
+def test_enroll_repeats_inconsistent_side_then_stops_and_keeps_the_better() -> None:
+    """Pengulangan dibatasi; acuan yang lebih cocok disimpan dan ditandai lemah."""
+
+    boxes = [[face_box(yaw)] for yaw in (0.0, 0.0, -15.0, -15.0, 15.0, 15.0, -15.0, -15.0)]
+    vectors = [unit(0)] * 2 + [unit(-60), unit(20)] + [unit(20)] * 2 + [unit(-170), unit(100)]
+    mode, _, store, _, _, _ = make_mode(boxes, vectors=vectors, frames_per_pose=2, max_retakes=1)
+    result = mode.enroll(command(), make_frames(len(boxes)))
+    assert result.enrolled and result.retakes == 1
+    assert Pose.YAW_KIRI in result.weak_poses
+    np.testing.assert_allclose(store.puts[0][2][1], unit(-20), atol=1e-6)
+
+
+def test_enroll_spaces_out_the_pictures() -> None:
+    boxes = [[face_box(0.0)] for _ in range(7)]
+    mode, _, _, _, _, backend = make_mode(
+        boxes, vectors=[unit(0)], frames_per_pose=5, sample_interval_s=0.15
+    )
+    session = mode.begin(command())
+    for frame in make_frames(7):  # tiap 0,1 detik
+        session.process_frame(frame)
+    assert backend.calls == 4
 
 
 def test_enroll_out_of_order_poses_written_in_canonical_order() -> None:
@@ -563,6 +656,9 @@ def test_enroll_from_config_and_parameters() -> None:
         template_store=store,
         emitter=emitter,
         frames_per_pose=1,
+        candidates_per_pose=1,
+        sample_interval_s=0.0,
+        max_retakes=0,
     )
 
     assert mode.tau_pad == pytest.approx(0.80)
@@ -588,6 +684,9 @@ def test_enroll_from_config_and_parameters() -> None:
         template_store=FakeTemplateStore(),
         emitter=RecordingEmitter(),
         frames_per_pose=1,
+        candidates_per_pose=1,
+        sample_interval_s=0.0,
+        max_retakes=0,
     )
     failed = mode_fail.enroll(command(), make_frames(3))
     assert failed.status is EnrollmentStatus.INCOMPLETE

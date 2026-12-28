@@ -225,10 +225,16 @@ def _worker(session: object) -> tuple[VisionWorker, list[tuple[str, str, str | N
 
 
 def test_enrollment_success_and_timeout() -> None:
-    success = SimpleNamespace(enrolled=True, missing_poses=())
+    success = SimpleNamespace(enrolled=True, missing_poses=(), weak_poses=())
     worker, done = _worker(SimpleNamespace(process_frame=lambda frame: success))
     wait_for(lambda: done)
     assert done == [("cmd-1", "SELESAI", None)]
+    assert worker.stop(5)
+
+    success.weak_poses = (SimpleNamespace(value="frontal"),)
+    worker, done = _worker(SimpleNamespace(process_frame=lambda frame: success))
+    wait_for(lambda: done)
+    assert done[0][1] == "SELESAI" and "frontal" in str(done[0][2])
     assert worker.stop(5)
 
     failed = SimpleNamespace(enrolled=False, missing_poses=(SimpleNamespace(value="KIRI"),))

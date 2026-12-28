@@ -96,7 +96,7 @@ class Rig:
         self.scene.position = (500, 250)
         for turn in (0.0, -0.27, 0.27):
             self.scene.turn = turn
-            self.step(6)
+            self.step(20)  # sepuluh gambar per pose, berjarak 0,15 detik
         self.scene.turn, self.scene.position = 0.0, None
         self.step(20)
 
@@ -352,3 +352,25 @@ def test_faces_too_alike_are_not_given_a_name() -> None:
     rig.scene.position = (200, 250)
     rig.step(75)
     assert {item["hasil"] for item in rig.records} == {"TIDAK DIKENALI"}
+
+
+def test_weak_front_pose_is_announced_and_repeated() -> None:
+    """Acuan depan yang tidak cocok dengan kedua sisi direkam ulang, bukan disimpan."""
+
+    rig = Rig()
+    side = rig.embedder.vector
+    rig.embedder.vector = np.array([0.5, 0.866], dtype=np.float32)
+    rig.scene.position = (500, 250)
+    rig.step(20)
+    rig.embedder.vector = side
+    for turn in (-0.27, 0.27):
+        rig.scene.turn = turn
+        message = rig.step(20)
+    assert rig.records[-1]["hasil"] == "ULANGI depan" and rig.trial.enrolling
+    assert "ulangi: lihat lurus ke kamera" in message
+    rig.scene.turn = 0.0
+    rig.step(20)
+    done = rig.records[-1]
+    assert done["hasil"] == "SELESAI" and done["diulang"] == {"sface": 1}
+    assert done["pose_lemah"] == [] and done["kemiripan_acuan"]["depan_kiri"] == 1.0
+    record_line(done)

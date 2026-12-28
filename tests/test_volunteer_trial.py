@@ -169,6 +169,17 @@ def test_camera_dropout_discards_the_clip(rig: Rig) -> None:
     assert not list((rig.store.root / "klip").iterdir())
 
 
+def test_clock_moving_back_discards_the_clip(rig: Rig) -> None:
+    code = rig.person(terdaftar=False)
+    rig.now = 10.0
+    rig.trial.start_passage(ENTER, code, "jalan biasa", rig.now)
+    rig.step([("R03", 500, 80)])
+    image = np.zeros((720, 1280, 3), dtype=np.uint8)
+    earlier = Frame(image, "2026-12-29T08:59:59.000+07:00", rig.index + 1, 0)
+    assert "Jam komputer" in rig.trial.feed(earlier, rig.now + 0.1).message
+    assert not rig.trial.recording and not rig.store.clips
+
+
 def test_report_measures_right_wrong_and_fake(rig: Rig) -> None:
     first = rig.person(tim=True, boleh_tampil=True)
     second = rig.person(kacamata=True)
@@ -285,7 +296,7 @@ def test_window_adds_a_volunteer_and_shows_progress(
     camera.actions.get()()
     assert rig.trial.recording
     rig.step([("R03", 500, 200)])
-    frame = Frame(np.zeros((720, 1280, 3), dtype=np.uint8), "2026-12-29T09:00:00+07:00", 1, 0)
+    frame = Frame(np.zeros((720, 1280, 3), dtype=np.uint8), "2026-12-29T10:00:00+07:00", 9, 0)
     sight = rig.trial.feed(frame, rig.now)
     camera.views.put((draw(frame.image, sight, rig.trial), sight))  # type: ignore[arg-type]
     window.refresh()

@@ -403,6 +403,9 @@ class VolunteerTrial:
             # Klip yang bolong akan terhitung sebagai kegagalan pengenalan, padahal jaringannya.
             self._abort("Kamera sempat terputus, rekaman dibuang. Ulangi.")
             return frame
+        if parse_timestamp(frame.ts) < parse_timestamp(recording.last_ts or frame.ts):
+            self._abort("Jam komputer berubah, rekaman dibuang. Ulangi.")
+            return frame
         recording.last_frame = now
         boxes = self.detector.detect(frame)
         if recording.kind == ENROLL and len(boxes) != 1:

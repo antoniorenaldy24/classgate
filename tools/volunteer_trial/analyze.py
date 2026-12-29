@@ -20,6 +20,7 @@ from classgate_node.vision.models import VisionModels
 from classgate_node.vision.pipeline import VisionPipeline
 from classgate_node.vision.quality import QualityGate, QualityResult
 from classgate_node.vision.recognize import FaceMatcher, align_candidates
+from classgate_node.vision.tracker import ByteTracker, GateLine
 
 from tools.calibrate import (
     MATCH_LABEL_GENUINE,
@@ -32,7 +33,7 @@ from tools.calibrate import (
     calibrate_match,
     calibrate_pad,
 )
-from tools.face_trial import MAIN_MODEL, CachedDetector, MemoryTemplates
+from tools.face_trial import DIRECTIONS, MAIN_MODEL, CachedDetector, MemoryTemplates
 from tools.sc02 import MIN_LINTASAN_KELUAR, MIN_LINTASAN_MASUK, MIN_RELAWAN, MIN_SERANGAN
 
 from . import ATTACKS, ENROLL, ENTER, LEAVE, PAIR, Clip, Person, Store, placement, read_clip
@@ -40,6 +41,9 @@ from . import ATTACKS, ENROLL, ENTER, LEAVE, PAIR, Clip, Person, Store, placemen
 TAU_MATCH: Final = 0.65
 DELTA_MARGIN: Final = 0.05
 TAU_PAD: Final = 0.70
+MIN_SPOTS: Final = 5
+STILL_PX: Final = 60
+GROWTH: Final = 1.3
 TARGET_FMR: Final = 0.01
 TARGET_FRR: Final = 0.05
 TARGET_LATENCY_S: Final = 0.75
@@ -79,12 +83,23 @@ class Outcome:
     person: str | None = None
 
 
+@dataclass(frozen=True)
+class Spot:
+    """Letak satu wajah pada satu gambar (piksel gambar 1280x720)."""
+
+    track: int
+    x: float
+    y: float
+    w: float
+
+
 @dataclass
 class ClipResult:
     clip: Clip
     tracks: list[Track]
     whole: Look | None
     """Penilaian wajah terbaik di seluruh klip, tanpa syarat melewati garis."""
+    path: list[list[Spot]] = field(default_factory=list)
 
 
 class _Runtime:
@@ -261,15 +276,19 @@ def replay(
     )
     base.decider = decider
     whole = QualityGate()
+    tracker = ByteTracker()
+    path = []
     for frame in frames:
         base.process_frame(frame)
         boxes = detector.detect(frame)
+        seen = tracker.update(boxes, ts=frame.ts)
+        path.append([Spot(track.track_id, *track.center, track.w) for track in seen])
         if boxes:
             whole.observe(frame, max(boxes, key=lambda box: box.w), track_id=1)
     base.finish()
     quality = whole.finalize(1)
     look = None if quality.t1 or not quality.selected else judge.look(quality)
-    return ClipResult(clip, list(decider.tracks.values()), look)
+    return ClipResult(clip, list(decider.tracks.values()), look, path)
 
 
 @dataclass
@@ -540,6 +559,7 @@ def report(data: Dataset, *, machine: str, today: str) -> tuple[str, dict[str, A
     )
     lines += _sweep(data)
     lines += _captures(data)
+    lines += _line_analysis(data, summary)
     lines += _variations(data)
     lines += _leaving(data)
     lines += _attacks(data, summary)
@@ -589,6 +609,175 @@ def _captures(data: Dataset) -> list[str]:
         "",
         *_table(("Hasil", "Jumlah", "Arti"), rows),
     ]
+
+
+# --- garis pintu --------------------------------------------------------------------
+
+
+def crosses(result: ClipResult, fraction: float, direction: str) -> bool:
+    """Apakah ada wajah yang melewati garis ini ke arah masuk, dengan aturan node."""
+
+    line = GateLine.from_profile(placement(fraction, direction))
+    return any(
+        line.observe(spot.track, (spot.x, spot.y), frame_index=index) is not None
+        for index, spots in enumerate(result.path)
+        for spot in spots
+    )
+
+
+def _longest(result: ClipResult) -> list[Spot]:
+    tracks: dict[int, list[Spot]] = {}
+    for spots in result.path:
+        for spot in spots:
+            tracks.setdefault(spot.track, []).append(spot)
+    return max(tracks.values(), key=len, default=[])
+
+
+def _ends(spots: Sequence[Spot]) -> tuple[Spot, Spot]:
+    """Letak awal dan akhir, masing-masing median tiga gambar agar tahan getaran."""
+
+    def middle(part: Sequence[Spot]) -> Spot:
+        return Spot(
+            part[0].track,
+            statistics.median(spot.x for spot in part),
+            statistics.median(spot.y for spot in part),
+            statistics.median(spot.w for spot in part),
+        )
+
+    return middle(spots[:3]), middle(spots[-3:])
+
+
+def movement(result: ClipResult) -> str:
+    """Gerak wajah terlama di layar, dalam kata."""
+
+    spots = _longest(result)
+    if not spots:
+        return "wajah tidak terlihat"
+    if len(spots) < MIN_SPOTS:
+        return f"terlihat kurang dari {MIN_SPOTS} gambar"
+    first, last = _ends(spots)
+    dx, dy = last.x - first.x, last.y - first.y
+    if max(abs(dx), abs(dy)) < STILL_PX:
+        return "hampir diam di layar"
+    if abs(dy) >= abs(dx):
+        return "turun" if dy > 0 else "naik"
+    return "ke kanan" if dx > 0 else "ke kiri"
+
+
+def approaches(result: ClipResult) -> bool:
+    """Wajah membesar, yaitu mendekati kamera; calon pengganti garis, belum dipakai node."""
+
+    spots = _longest(result)
+    if len(spots) < MIN_SPOTS:
+        return False
+    first, last = _ends(spots)
+    return last.w >= GROWTH * first.w
+
+
+def best_lines(data: Dataset) -> list[tuple[str, float, int, int]]:
+    """Letak garis terbaik tiap arah: (arah, letak, masuk tercatat, keluar ikut tercatat)."""
+
+    entering = [r for r in data.results if r.clip.jenis == ENTER]
+    leaving = [r for r in data.results if r.clip.jenis == LEAVE]
+    found = []
+    for direction in DIRECTIONS:
+        options = []
+        for percent in range(10, 95, 5):
+            fraction = percent / 100
+            right = sum(crosses(result, fraction, direction) for result in entering)
+            wrong = sum(crosses(result, fraction, direction) for result in leaving)
+            score = right / max(1, len(entering)) - wrong / max(1, len(leaving))
+            options.append((score, -abs(fraction - 0.5), fraction, right, wrong))
+        _, _, fraction, right, wrong = max(options)
+        found.append((direction, fraction, right, wrong))
+    rates = max(1, len(entering)), max(1, len(leaving))
+    return sorted(found, key=lambda item: item[3] / rates[1] - item[2] / rates[0])
+
+
+def _anywhere(result: ClipResult, tau_match: float) -> str | None:
+    """Orang yang dikenali dari wajah terbaik di klip, di mana pun letaknya."""
+
+    look = result.whole
+    if look is None or look.pad < TAU_PAD:
+        return None
+    return _best(look.scores[MAIN_MODEL], tau_match, DELTA_MARGIN)
+
+
+def _line_analysis(data: Dataset, summary: dict[str, Any]) -> list[str]:
+    entering = [r for r in data.results if r.clip.jenis == ENTER]
+    leaving = [r for r in data.results if r.clip.jenis == LEAVE]
+    used: dict[tuple[str, str, float], list[bool]] = {}
+    moves: dict[str, Counter[bool]] = {}
+    for result in entering:
+        clip = result.clip
+        crossed = crosses(result, clip.garis, clip.arah)
+        used.setdefault((clip.mulai[:10], clip.arah, clip.garis), []).append(crossed)
+        moves.setdefault(movement(result), Counter())[crossed] += 1
+    lines = ["## Garis pintu", "", "Garis yang dipakai saat merekam:", ""]
+    lines += _table(
+        ("Tanggal", "Arah masuk", "Letak", "Lintasan masuk yang melewati garis"),
+        [
+            [day, direction, f"{fraction:.0%}", _rate(sum(hits), len(hits))]
+            for (day, direction, fraction), hits in sorted(used.items())
+        ],
+    )
+    lines += ["Gerak wajah di layar pada lintasan masuk:", ""]
+    lines += _table(
+        ("Gerak", "Melewati garis", "Tidak melewati"),
+        [
+            [name, str(counts[True]), str(counts[False])]
+            for name, counts in sorted(moves.items(), key=lambda i: -sum(i[1].values()))
+        ],
+    )
+    options = best_lines(data)
+    lines += ["Letak terbaik tiap arah bila garis dipindah, dihitung dari rekaman yang sama:", ""]
+    rows = [
+        [name, f"{fraction:.0%}", _rate(right, len(entering)), _rate(wrong, len(leaving))]
+        for name, fraction, right, wrong in options
+    ]
+    near = sum(map(approaches, entering)), sum(map(approaches, leaving))
+    rows.append(
+        ["(tanpa garis) wajah membesar", "–", _rate(near[0], len(entering))]
+        + [_rate(near[1], len(leaving))]
+    )
+    lines += _table(("Arah masuk", "Letak", "Masuk tercatat", "Keluar ikut tercatat"), rows)
+    lines += [
+        "Pilihan ini memakai data yang sama untuk mencari dan menilai, jadi hasilnya optimistis.",
+        "Baris terakhir adalah calon aturan baru dan belum dipakai node.",
+        "",
+        f"Pengenalan {MAIN_MODEL} bila garis tidak disyaratkan:",
+        "",
+    ]
+    singles = [r for r in _single(data) if r.clip.variasi != MASK]
+    known = [r for r in singles if r.clip.orang[0] in data.registered[MAIN_MODEL]]
+    strangers = [r for r in singles if not data.people[r.clip.orang[0]].terdaftar]
+    rows = []
+    free = {}
+    for tau in SWEEP:
+        right = sum(_anywhere(r, tau) == r.clip.orang[0] for r in known)
+        wrong = sum(_anywhere(r, tau) is not None for r in strangers)
+        out = sum(_anywhere(r, tau) is not None for r in leaving)
+        free[f"{tau:.2f}"] = [right, len(known), wrong, len(strangers), out, len(leaving)]
+        rows.append(
+            [_number(tau), _rate(right, len(known)), _rate(wrong, len(strangers))]
+            + [_rate(out, len(leaving))]
+        )
+    lines += _table(
+        (
+            "Ambang",
+            "Terdaftar dikenali benar",
+            "Tak terdaftar salah dikenali",
+            "Dikenali saat keluar",
+        ),
+        rows,
+    )
+    summary["garis"] = {
+        "terbaik": [list(option) for option in options],
+        "wajah_membesar": list(near),
+        "jumlah": [len(entering), len(leaving)],
+        "tanpa_garis": free,
+    }
+    return lines
 
 
 def _groups(data: Dataset, clip: Clip, code: str) -> list[str]:

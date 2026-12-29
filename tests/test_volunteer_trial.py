@@ -15,13 +15,18 @@ from cryptography.exceptions import InvalidTag
 from tools.volunteer_trial import ENTER, LEAVE, Store, TrialError, VolunteerTrial, read_clip
 from tools.volunteer_trial.analyze import (
     FACE,
+    NO_CROSSING,
     PHOTO,
     UNKNOWN,
+    Outcome,
+    approaches,
     attacks_csv,
+    best_lines,
     clip_outcome,
     evidence,
     labels_csv,
     match_samples,
+    movement,
     report,
     run,
     tally,
@@ -231,6 +236,27 @@ def test_report_works_for_the_first_try_with_one_person(rig: Rig) -> None:
     text, summary = report(run(rig.store, rig.models, {}), machine="uji", today="2026-12-29")
     assert summary["model"]["sface"]["ambang_sekarang"]["benar"] == 1
     assert "Relawan 1 dari target 15." in text and "Belum ada orang tidak terdaftar." in text
+
+
+def test_report_finds_a_better_line_from_the_same_clips(rig: Rig) -> None:
+    code = rig.person()
+    rig.trial.set_line(0.9, "turun")
+    rig.walk(code)
+    rig.walk(code, kind=LEAVE)
+    assert "tidak melewati garis" not in rig.trial.message
+    data = run(rig.store, rig.models, {})  # type: ignore[arg-type]
+    entry, exit_ = data.results
+    assert clip_outcome(entry, "sface").result == NO_CROSSING
+    assert (movement(entry), movement(exit_)) == ("turun", "naik")
+    assert not approaches(entry)
+    direction, fraction, right, wrong = best_lines(data)[0]
+    assert (direction, right, wrong) == ("turun", 1, 0)
+    text, summary = report(data, machine="uji", today="2026-12-29")
+    assert "| 2026-12-29 | turun | 90% | 0/1 (0,0%) |" in text
+    assert summary["garis"]["tanpa_garis"]["0.65"][:2] == [1, 1]
+
+    moved = run(rig.store, rig.models, {}, line=(fraction, direction))
+    assert clip_outcome(moved.results[0], "sface") == Outcome(FACE, code)
 
 
 def test_evidence_blurs_unless_allowed(rig: Rig, tmp_path: Path) -> None:

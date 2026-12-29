@@ -36,6 +36,13 @@ Hasilnya `docs/c500/akurasi-internal.md` (hanya kode dan angka), sedangkan `labe
 `log-serangan.csv`, dan ringkasan JSON ada di folder rekaman. Laporan bisa diulang kapan saja
 dengan model atau letak garis lain (`--garis 60 --arah turun`) tanpa memanggil relawan lagi.
 
+Bagian "Garis pintu" di laporan menunjukkan letak garis yang lebih baik dari rekaman yang sama.
+Untuk melihat seluruh angka dengan garis itu, tanpa menimpa laporan pertama:
+
+```sh
+uv run --all-packages python -m tools.volunteer_trial laporan --garis 40 --arah turun --out docs/c500/akurasi-internal-garis.md
+```
+
 ## Gambar bukti
 
 ```powershell

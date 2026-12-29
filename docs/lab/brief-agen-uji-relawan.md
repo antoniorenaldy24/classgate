@@ -137,6 +137,9 @@ Tiap orang, sesudah tanda tangan:
    punya kacamata atau tidak mau bermasker, ganti dengan jalan biasa.
 3. **3 kali keluar:** berjalan ke arah sebaliknya. Wajahnya sering tidak terlihat, jadi tekan Spasi setelah orangnya lewat.
 
+**Periksa pesannya setelah tiga lintasan pertama tiap orang.** Bila lebih dari satu kali muncul "tidak melewati garis biru",
+berhenti dan bahas dulu; jangan teruskan sampai sepuluh.
+
 "Berdua" terhitung untuk kedua orang, jadi cukup direkam sekali per pasangan. Yang lain menunggu di luar gambar. Bila bisa,
 rekam sebagian sebelum pukul 11.00 dan sebagian sesudahnya; waktunya tercatat sendiri.
 
@@ -160,6 +163,10 @@ Bantu Hersanda membaca `docs/c500/akurasi-internal.md`:
 - **Hasil per variasi:** menunjukkan penyebabnya, misalnya hanya buruk saat menunduk atau bermasker.
 
 Bedakan yang terbukti dari angka dan yang masih dugaan. Jangan menyebut hasil ini akurasi di sekolah.
+
+- **Garis pintu:** bila banyak lintasan masuk "tidak melewati garis", bagian ini menunjukkan gerak wajahnya dan letak garis
+  terbaik. Jalankan `laporan` sekali lagi dengan `--garis` dan `--arah` itu serta `--out docs/c500/akurasi-internal-garis.md`.
+  Relawan tidak perlu dipanggil lagi, dan garis di jendela perekaman tidak perlu diubah.
 
 Bila gambar untuk laporan capstone diperlukan, jalankan `python -m tools.volunteer_trial bukti` dengan awalan `uv run` yang
 sama. Hasilnya di `~/classgate-data/sc02/bukti/` dan tidak terenkripsi.

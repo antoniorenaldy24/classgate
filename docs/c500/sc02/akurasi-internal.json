@@ -1,0 +1,75 @@
+{
+ "tanggal": "2026-12-29",
+ "mesin": "MacBook Pro (Apple Silicon)",
+ "model": {
+  "sface": {
+   "latensi_median_s": 0.0153,
+   "ambang_sekarang": {
+    "terdaftar": 85,
+    "benar": 19,
+    "salah_orang": 0,
+    "gagal": 66,
+    "tak_terdaftar": 19,
+    "asing_dikenali": 0
+   },
+   "ambang_usulan": 0.444483,
+   "ambang_fmr_target": 0.40208,
+   "pembanding_orang_lain": 408,
+   "aturan_tiga": true,
+   "hasil_usulan": {
+    "terdaftar": 85,
+    "benar": 41,
+    "salah_orang": 0,
+    "gagal": 44,
+    "tak_terdaftar": 19,
+    "asing_dikenali": 0
+   }
+  },
+  "mobilefacenet": {
+   "latensi_median_s": 0.0147,
+   "ambang_sekarang": {
+    "terdaftar": 85,
+    "benar": 11,
+    "salah_orang": 0,
+    "gagal": 74,
+    "tak_terdaftar": 19,
+    "asing_dikenali": 0
+   },
+   "ambang_usulan": 0.349143,
+   "ambang_fmr_target": 0.288858,
+   "pembanding_orang_lain": 408,
+   "aturan_tiga": true,
+   "hasil_usulan": {
+    "terdaftar": 85,
+    "benar": 44,
+    "salah_orang": 0,
+    "gagal": 41,
+    "tak_terdaftar": 19,
+    "asing_dikenali": 0
+   }
+  },
+  "iresnet50": {
+   "latensi_median_s": 0.1162,
+   "ambang_sekarang": {
+    "terdaftar": 85,
+    "benar": 18,
+    "salah_orang": 0,
+    "gagal": 67,
+    "tak_terdaftar": 19,
+    "asing_dikenali": 0
+   },
+   "ambang_usulan": 0.385375,
+   "ambang_fmr_target": 0.289629,
+   "pembanding_orang_lain": 408,
+   "aturan_tiga": true,
+   "hasil_usulan": {
+    "terdaftar": 85,
+    "benar": 44,
+    "salah_orang": 0,
+    "gagal": 41,
+    "tak_terdaftar": 19,
+    "asing_dikenali": 0
+   }
+  }
+ }
+}

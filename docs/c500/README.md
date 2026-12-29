@@ -16,3 +16,10 @@ Berkas yang sudah ada:
   "belum ada data lapangan"; dihasilkan/diperbarui oleh
   `python -m tools.field_accuracy`. Pengujian lapangan TC-03/TC-33 dan
   verifikasi manusia belum dilakukan.
+- `akurasi-internal.md` — laporan akurasi internal L2 (SC-19) dari uji relawan
+  pintu tiruan, berlabel "internal, bukan lapangan"; dihasilkan/diperbarui oleh
+  `python -m tools.volunteer_trial laporan`.
+- `sc02/labels.csv` — label kebenaran SC-02 (waktu, kode `R01..`, arah,
+  terdaftar); hanya pseudonim, tanpa nama asli.
+- `sc02/akurasi-internal.json` — angka ringkas laporan di atas. Rekaman,
+  kunci, dan formulir tetap di luar Git (`~/classgate-data/`).

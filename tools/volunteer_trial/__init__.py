@@ -12,7 +12,7 @@ import json
 import os
 import struct
 from collections.abc import Iterator, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Final
 
@@ -227,6 +227,16 @@ class Store:
         self.people[person.kode] = person
         self._save()
         return person
+
+    def set_consent(self, code: str, *, signed: bool, tim: bool, boleh_tampil: bool) -> None:
+        """Perbarui izin B dan C sesuai formulir; peran terdaftar tidak boleh berubah."""
+
+        if code not in self.people:
+            raise TrialError("Pilih relawan dulu.")
+        if not signed:
+            raise TrialError("Formulir persetujuan harus ditandatangani dulu.")
+        self.people[code] = replace(self.people[code], tim=tim, boleh_tampil=boleh_tampil)
+        self._save()
 
     def path(self, clip: Clip) -> Path:
         return self.root / "klip" / clip.berkas

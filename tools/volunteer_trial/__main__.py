@@ -105,6 +105,7 @@ class Window:
             self._check(box, texts[name], variable)
         self._check(box, "Formulir sudah ditandatangani", self.signed)
         self._button(box, "Tambah relawan", self._add_person)
+        self._button(box, "Perbarui izin B/C relawan terpilih", self._update_consent)
 
     def _passage_form(self, side: ttk.Frame) -> None:
         box = ttk.LabelFrame(side, text="2. Daftar dan rekam", padding=6)
@@ -210,6 +211,24 @@ class Window:
         messagebox.showinfo(
             "ClassGate", f"Tulis kode {person.kode} di formulir orang ini.", parent=self.root
         )
+
+    def _update_consent(self) -> None:
+        code = self.person.get()
+        team, shown = bool(self.traits["tim"].get()), bool(self.traits["boleh_tampil"].get())
+        try:
+            if self.trial.recording:
+                raise TrialError("Selesaikan rekaman ini dulu.")
+            self.store.set_consent(
+                code, signed=bool(self.signed.get()), tim=team, boleh_tampil=shown
+            )
+        except (TrialError, OSError) as exc:
+            messagebox.showerror("ClassGate", str(exc), parent=self.root)
+            return
+        self.signed.set(False)
+        self.traits["tim"].set(False)
+        self.traits["boleh_tampil"].set(False)
+        text = f"{code}: bagian B {'ya' if team else 'tidak'}, C {'ya' if shown else 'tidak'}."
+        messagebox.showinfo("ClassGate", text, parent=self.root)
 
     def _enroll(self) -> None:
         code = self.person.get()

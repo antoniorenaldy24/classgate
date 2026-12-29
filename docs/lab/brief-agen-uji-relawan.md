@@ -51,6 +51,9 @@ belum pernah dipakai dengan orang asli. Karena itu bagian 2 (coba sendiri) wajib
 | Setuju bagian C (tampil di laporan) | Di formulir ia mengizinkan wajahnya **terlihat** di laporan capstone. Tanpa ini wajahnya diburamkan |
 | Formulir sudah ditandatangani | Wajib. Bagian A di formulir adalah izin direkam; tanpa itu orangnya tidak bisa ditambahkan |
 
+Bila izin B atau C terlewat, **jangan menambah orang yang sama dua kali**. Pilih kodenya di bagian 2, centang izinnya dan
+"Formulir sudah ditandatangani", lalu tekan "Perbarui izin B/C relawan terpilih".
+
 Centang B dan C harus sama dengan formulir kertasnya. Setelah "Tambah relawan", tulis kode yang muncul di formulir itu.
 
 **2. Daftar dan rekam**

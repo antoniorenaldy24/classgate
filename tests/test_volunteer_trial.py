@@ -337,6 +337,12 @@ def test_window_adds_a_volunteer_and_shows_progress(
     window._toggle()
     camera.actions.get()()
     window.refresh()
+    window.signed.set(True)
+    window.traits["tim"].set(True)
+    window._update_consent()
+    assert "bagian B ya, C tidak" in said[-1] and rig.store.people["R01"].tim
+    window._update_consent()
+    assert "ditandatangani" in said[-1] and Store(rig.store.root, KEY).people["R01"].tim
     row = window.table.item(window.table.get_children()[0], "values")
     assert row[:3] == ("R01", "tidak", "1/10")
     root.update_idletasks()
